@@ -9,6 +9,9 @@ project('pace', ['c', 'vala'],
 
 gnome = import('gnome')
 
+cc = meson.get_compiler('c')
+m_dep = cc.find_library('m', required: false)
+
 dependencies = [
   dependency('glib-2.0', version: '>= 2.70'),
   dependency('gobject-2.0'),
@@ -16,6 +19,7 @@ dependencies = [
   dependency('gtk4', version: '>= 4.10'),
   dependency('libadwaita-1', version: '>= 1.4'),
   dependency('pango'),
+  m_dep,
 ]
 
 resources = gnome.compile_resources(
@@ -28,6 +32,8 @@ resources = gnome.compile_resources(
 sources = files(
   'src/main.vala',
   'src/window.vala',
+  'src/engine.vala',
+  'src/canvas.vala',
 )
 
 executable('pace',
