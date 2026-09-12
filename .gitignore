@@ -1,0 +1,9 @@
+# Build directory
+build/
+.cache/
+
+# Ignore extra markdown docs (only keep README.md)
+*.md
+!README.md
+docs/
+.scratch/
