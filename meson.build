@@ -73,3 +73,17 @@ test_exe = executable('test-engine',
 
 test('engine-tests', test_exe, args: ['--tap'], protocol: 'tap')
 
+canvas_test_sources = files(
+  'tests/test_canvas.vala',
+  'src/canvas.vala',
+  'src/engine.vala',
+)
+
+canvas_test_exe = executable('test-canvas',
+  canvas_test_sources,
+  resources,
+  dependencies: dependencies,
+  install: false,
+)
+
+test('canvas-tests', canvas_test_exe, args: ['--tap'], protocol: 'tap')

@@ -118,6 +118,27 @@ namespace Pace {
             }
         }
 
+        public override void size_allocate (int width, int height, int baseline) {
+            base.size_allocate (width, height, baseline);
+            if (char_width <= 0.0) {
+                update_font_metrics ();
+            }
+            double available_width = width - (2.0 * margin_x);
+            if (available_width <= char_width * 4) {
+                available_width = width;
+            }
+            partition_lines (available_width);
+            update_scroll_target ();
+            update_caret_target ();
+            if (engine.state == EngineState.IDLE) {
+                current_scroll_y = target_scroll_y;
+                current_caret_x = target_caret_x;
+                current_caret_y = target_caret_y;
+            } else {
+                start_glide ();
+            }
+        }
+
         private void update_font_metrics () {
             if (char_width > 0.0 && line_height > 0.0) {
                 return;
@@ -175,6 +196,7 @@ namespace Pace {
                 current_scroll_y = 0.0;
                 target_scroll_y = 0.0;
                 layout_dirty = true;
+                update_caret_target ();
                 current_caret_x = target_caret_x;
                 current_caret_y = target_caret_y;
                 start_blinking ();
@@ -189,9 +211,60 @@ namespace Pace {
         }
 
         private void on_engine_text_changed () {
+            update_font_metrics ();
             update_scroll_target ();
+            update_caret_target ();
             start_glide ();
             queue_draw ();
+        }
+
+        private void update_caret_target () {
+            if (engine.words.length == 0 || char_width <= 0.0) {
+                return;
+            }
+
+            int w = get_width ();
+            if (w > 0 && (lines.length == 0 || layout_dirty)) {
+                double avail_w = w - (2.0 * margin_x);
+                if (avail_w <= char_width * 4) {
+                    avail_w = w;
+                }
+                partition_lines (avail_w);
+            }
+
+            if (lines.length == 0 || word_to_line == null) {
+                return;
+            }
+
+            int k = get_active_line_index ();
+            if (k < 0 || k >= (int) lines.length) {
+                return;
+            }
+
+            CanvasLine line = lines[k];
+            target_caret_y = (double) k * line_pitch;
+
+            int cur_idx = engine.current_word_index;
+            int char_offset = 0;
+
+            for (int i = line.start_word_index; i < cur_idx && i <= line.end_word_index; i++) {
+                var pw = engine.words[i];
+                int word_len = int.max ((int) pw.text.char_count (), (int) pw.typed.char_count ());
+                char_offset += word_len + 1;
+            }
+
+            if (cur_idx >= line.start_word_index && cur_idx <= line.end_word_index) {
+                var cw = engine.words[cur_idx];
+                int typed_len = (int) cw.typed.char_count ();
+                char_offset += typed_len;
+            }
+
+            target_caret_x = margin_x + ((double) char_offset * char_width);
+
+            if (Math.fabs (target_caret_y - current_caret_y) > 1.0 || engine.state == EngineState.IDLE) {
+                current_caret_x = target_caret_x;
+                current_caret_y = target_caret_y;
+            }
         }
 
         private int get_active_line_index () {
@@ -327,6 +400,8 @@ namespace Pace {
             update_scroll_target ();
             if (engine.state == EngineState.IDLE) {
                 current_scroll_y = target_scroll_y;
+            } else if (Math.fabs (target_scroll_y - current_scroll_y) >= 0.3) {
+                start_glide ();
             }
 
             int k = get_active_line_index ();
@@ -364,6 +439,8 @@ namespace Pace {
             var text_builder = new StringBuilder ();
             var attr_list = new Pango.AttrList ();
             int caret_byte_in_line = -1;
+            int active_char_byte_start = -1;
+            int active_char_byte_end = -1;
 
             for (int i = line.start_word_index; i <= line.end_word_index; i++) {
                 var w = engine.words[i];
@@ -431,9 +508,8 @@ namespace Pace {
                             add_color_attr (attr_list, col, c_start, c_end);
                         } else if (c == typed_len) {
                             caret_byte_in_line = c_start;
-                            var col = (caret_visible && engine.state != EngineState.COMPLETED)
-                                      ? color_caret_inverted : color_text_default;
-                            add_color_attr (attr_list, col, c_start, c_end);
+                            active_char_byte_start = c_start;
+                            active_char_byte_end = c_end;
                         } else {
                             add_color_attr (attr_list, color_text_default, c_start, c_end);
                         }
@@ -455,12 +531,16 @@ namespace Pace {
                         text_builder.append (" ");
                         if (typed_len == text_len) {
                             caret_byte_in_line = sp_start; // Caret sits over trailing space
+                            active_char_byte_start = sp_start;
+                            active_char_byte_end = (int) text_builder.len;
                         }
                     } else {
                         if (typed_len == text_len) {
                             int sp_start = (int) text_builder.len;
                             text_builder.append (" ");
                             caret_byte_in_line = sp_start;
+                            active_char_byte_start = sp_start;
+                            active_char_byte_end = (int) text_builder.len;
                         }
                     }
                 } else {
@@ -477,7 +557,6 @@ namespace Pace {
             }
 
             layout.set_text (text_builder.str, (int) text_builder.len);
-            layout.set_attributes (attr_list);
 
             // Active Caret Positioning & Block Caret Rendering
             if (is_active_line && caret_byte_in_line >= 0) {
@@ -489,6 +568,22 @@ namespace Pace {
                 if (Math.fabs (target_caret_y - current_caret_y) > 1.0 || engine.state == EngineState.IDLE) {
                     current_caret_x = target_caret_x;
                     current_caret_y = target_caret_y;
+                }
+
+                // In-render fail-safe
+                if (Math.fabs (target_caret_x - current_caret_x) >= 0.3) {
+                    start_glide ();
+                }
+
+                // Defensive active glyph contrast guard:
+                // Active character only inverts to #1e1e1e when block caret encloses it
+                if (active_char_byte_start >= 0 && active_char_byte_end > active_char_byte_start) {
+                    double threshold = (char_width > 0.0) ? (char_width * 0.5) : 8.0;
+                    bool caret_encloses = caret_visible &&
+                                          engine.state != EngineState.COMPLETED &&
+                                          (Math.fabs (current_caret_x - target_caret_x) < threshold);
+                    var col = caret_encloses ? color_caret_inverted : color_text_default;
+                    add_color_attr (attr_list, col, active_char_byte_start, active_char_byte_end);
                 }
 
                 if (caret_visible && engine.state != EngineState.COMPLETED) {
@@ -510,7 +605,11 @@ namespace Pace {
                     snapshot.append_color (color_caret, caret_rect);
                     snapshot.pop ();
                 }
+            } else if (active_char_byte_start >= 0 && active_char_byte_end > active_char_byte_start) {
+                add_color_attr (attr_list, color_text_default, active_char_byte_start, active_char_byte_end);
             }
+
+            layout.set_attributes (attr_list);
 
             // Draw line text layout over background / block caret
             snapshot.save ();
@@ -548,6 +647,25 @@ namespace Pace {
             attr_col.start_index = (uint) start;
             attr_col.end_index = (uint) end;
             list.insert ((owned) attr_col);
+        }
+
+        // --- Test & Inspection Accessors ---
+        public double get_target_caret_x () { return target_caret_x; }
+        public double get_target_caret_y () { return target_caret_y; }
+        public double get_current_caret_x () { return current_caret_x; }
+        public double get_current_caret_y () { return current_caret_y; }
+        public double get_target_scroll_y () { return target_scroll_y; }
+        public double get_current_scroll_y () { return current_scroll_y; }
+        public double get_margin_x () { return margin_x; }
+        public double get_line_pitch () { return line_pitch; }
+        public double get_char_width () { return char_width; }
+        public double get_line_height () { return line_height; }
+        public unowned GenericArray<CanvasLine> get_lines () { return lines; }
+        public int get_line_for_word (int word_index) {
+            if (word_to_line != null && word_index >= 0 && word_index < word_to_line.length) {
+                return word_to_line[word_index];
+            }
+            return -1;
         }
     }
 }
