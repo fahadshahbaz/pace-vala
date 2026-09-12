@@ -1,58 +1,196 @@
 /* pace - High Performance Native Touch-Typing for Linux */
+/* Theme: Authentic Monkeytype Serika Dark */
 
+@define-color canvas_bg #1e1e1e;
 @define-color caret_gold #e2b714;
 @define-color caret_lime #98c379;
-@define-color canvas_bg #242424;
 @define-color text_correct #e6e6e6;
 @define-color text_error #e06c75;
+@define-color text_overflow #ca4754;
 @define-color text_muted #646669;
+@define-color text_subtle #7f849c;
 
-.wpm-hero {
-    font-size: 80px;
-    font-weight: 800;
-    color: #e2b714;
+/* Window & Headerbar Base */
+window.pace-window,
+.pace-window {
+    background-color: #1e1e1e;
+    color: #e6e6e6;
+}
+
+.pace-window headerbar {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    min-height: 48px;
+}
+
+.pace-window headerbar:backdrop {
+    background-color: transparent;
+}
+
+/* Header Mode Capsule */
+.mode-capsule {
+    background-color: #2c2e31;
+    border-radius: 8px;
+    padding: 3px 6px;
+    margin-top: 4px;
+    margin-bottom: 4px;
+}
+
+.mode-separator {
+    background-color: #44474a;
+    margin: 4px 6px;
+    min-width: 1px;
+}
+
+.mode-btn,
+.mode-pill {
+    color: #646669;
     font-family: 'Adwaita Mono', monospace;
-}
-
-.wpm-hero-label {
-    font-size: 16px;
+    font-size: 13px;
     font-weight: 600;
-    color: #a6adc8;
-    text-transform: uppercase;
-    letter-spacing: 2px;
+    padding: 4px 10px;
+    min-height: 28px;
+    border-radius: 6px;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    transition: color 150ms ease, background-color 150ms ease;
 }
 
+.mode-btn:hover,
+.mode-pill:hover {
+    color: #d1d0c5;
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.mode-btn.active,
+.mode-pill.active {
+    color: #e2b714;
+    font-weight: 700;
+    background-color: rgba(226, 183, 20, 0.12);
+}
+
+.mode-btn:focus,
+.mode-btn:focus-visible,
+.mode-pill:focus,
+.mode-pill:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+
+/* Floating Accent Live HUD */
+.live-hud,
+.hud-accent,
 .ghost-hud {
+    font-family: 'Adwaita Mono', monospace;
+    font-size: 24px;
+    font-weight: 700;
+    color: #e2b714;
+    letter-spacing: 0.5px;
+}
+
+/* Footer Keyboard Hints */
+.footer-hints,
+.hint-text {
+    font-family: 'Adwaita Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: #646669;
+    opacity: 0.6;
+    letter-spacing: 0.5px;
+}
+
+/* Flat Results: Hero Metrics (R4) */
+.hero-lbl,
+.wpm-hero-label {
     font-family: 'Adwaita Mono', monospace;
     font-size: 15px;
     font-weight: 600;
     color: #646669;
+    text-transform: lowercase;
+    letter-spacing: 1px;
+}
+
+.wpm-hero,
+.wpm-hero-val,
+.acc-hero-val {
+    font-family: 'Adwaita Mono', monospace;
+    font-size: 64px;
+    font-weight: 800;
+    color: #e2b714;
+    letter-spacing: -1px;
+}
+
+/* Flat Results: Secondary Metrics (Strictly Flat - Zero Cards) */
+.results-stats-row {
+    margin-top: 8px;
+    margin-bottom: 24px;
+}
+
+.stat-block {
+    background: none;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+}
+
+.stat-lbl {
+    font-family: 'Adwaita Mono', monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: #646669;
+    text-transform: lowercase;
+    letter-spacing: 0.5px;
 }
 
 .stat-val {
     font-family: 'Adwaita Mono', monospace;
-    font-size: 28px;
+    font-size: 26px;
     font-weight: 700;
-    color: #cdd6f4;
+    color: #e6e6e6;
 }
 
-.stat-lbl {
-    font-size: 12px;
-    font-weight: 600;
-    color: #7f849c;
-    text-transform: uppercase;
-    letter-spacing: 1.5px;
-}
-
-.hint-text {
-    font-size: 13px;
-    color: #585b70;
+.stat-sublbl {
     font-family: 'Adwaita Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    color: #7f849c;
 }
 
+/* Flat Results: Restart Button & Hints */
+.flat-restart-button,
 .action-button {
-    font-weight: 700;
-    font-size: 15px;
-    padding: 10px 28px;
-    border-radius: 9999px;
+    font-family: 'Adwaita Mono', monospace;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 8px 26px;
+    border-radius: 6px;
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #646669;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: none;
+    transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+
+.flat-restart-button:hover,
+.action-button:hover {
+    background-color: rgba(226, 183, 20, 0.15);
+    color: #e2b714;
+    border-color: rgba(226, 183, 20, 0.35);
+}
+
+.flat-restart-button:focus,
+.flat-restart-button:focus-visible,
+.action-button:focus,
+.action-button:focus-visible {
+    outline: none;
+    box-shadow: none;
+}
+
+.results-hint {
+    font-family: 'Adwaita Mono', monospace;
+    font-size: 12px;
+    color: #646669;
+    opacity: 0.7;
 }

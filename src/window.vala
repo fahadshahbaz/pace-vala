@@ -8,13 +8,28 @@ namespace Pace {
 
         private Gtk.Stack stack;
         private Gtk.Label hud_progress;
-        private Gtk.Label hud_wpm;
+
+        // Header Mode Control State
+        private TestMode current_mode = TestMode.WORDS;
+        private int current_word_limit = 25;
+        private int current_time_limit = 30;
+
+        // Header Mode Control Widgets
+        private Gtk.Button btn_mode_words;
+        private Gtk.Button btn_mode_time;
+        private Gtk.Stack limits_stack;
+        private Gtk.Button[] word_buttons;
+        private Gtk.Button[] time_buttons;
+
+        private const int[] WORD_LIMITS = { 10, 25, 50, 100 };
+        private const int[] TIME_LIMITS = { 15, 30, 60, 120 };
 
         // Flat typography results elements
         private Gtk.Label result_wpm_value;
         private Gtk.Label result_acc_value;
+        private Gtk.Label result_type_value;
         private Gtk.Label result_raw_value;
-        private Gtk.Label result_err_value;
+        private Gtk.Label result_chars_value;
         private Gtk.Label result_time_value;
 
         private uint timer_source_id = 0;
@@ -27,6 +42,10 @@ namespace Pace {
                 default_height: 520
             );
 
+            // 1. Force Modern Libadwaita Dark Theme
+            Adw.StyleManager.get_default ().color_scheme = Adw.ColorScheme.FORCE_DARK;
+            add_css_class ("pace-window");
+
             engine = new Engine ();
             canvas = new Canvas (engine);
 
@@ -35,60 +54,211 @@ namespace Pace {
             setup_input ();
 
             engine.state_changed.connect (on_engine_state_changed);
-            engine.text_changed.connect (update_hud);
+            engine.text_updated.connect (update_hud);
 
-            // Start in 25-word mode
+            // Start in default 25-word mode
             engine.reset (TestMode.WORDS, 25);
+            update_mode_ui ();
             update_hud ();
         }
 
         private void setup_css () {
             var provider = new Gtk.CssProvider ();
-            provider.load_from_string ("""
-                .wpm-hero {
-                    font-size: 80px;
-                    font-weight: 800;
-                    color: #f9e2af;
-                    font-family: 'JetBrains Mono', 'Fira Code', monospace;
-                }
-                .wpm-hero-label {
-                    font-size: 16px;
-                    font-weight: 600;
-                    color: #a6adc8;
-                    text-transform: uppercase;
-                    letter-spacing: 2px;
-                }
-                .ghost-hud {
-                    font-family: 'JetBrains Mono', 'Fira Code', monospace;
-                    font-size: 15px;
-                    font-weight: 600;
-                    color: #6c7086;
-                }
-                .stat-val {
-                    font-family: 'JetBrains Mono', 'Fira Code', monospace;
-                    font-size: 28px;
-                    font-weight: 700;
-                    color: #cdd6f4;
-                }
-                .stat-lbl {
-                    font-size: 12px;
-                    font-weight: 600;
-                    color: #7f849c;
-                    text-transform: uppercase;
-                    letter-spacing: 1.5px;
-                }
-                .hint-text {
-                    font-size: 13px;
-                    color: #585b70;
-                    font-family: 'JetBrains Mono', monospace;
-                }
-                .action-button {
-                    font-weight: 700;
-                    font-size: 15px;
-                    padding: 10px 28px;
-                    border-radius: 9999px;
-                }
-            """);
+
+            // Try loading from data/style.css file if available
+            var file = File.new_for_path ("data/style.css");
+            if (file.query_exists ()) {
+                provider.load_from_file (file);
+            } else {
+                provider.load_from_string ("""
+                    @define-color canvas_bg #1e1e1e;
+                    @define-color caret_gold #e2b714;
+                    @define-color caret_lime #98c379;
+                    @define-color text_correct #e6e6e6;
+                    @define-color text_error #e06c75;
+                    @define-color text_overflow #ca4754;
+                    @define-color text_muted #646669;
+                    @define-color text_subtle #7f849c;
+
+                    window.pace-window,
+                    .pace-window {
+                        background-color: #1e1e1e;
+                        color: #e6e6e6;
+                    }
+
+                    .pace-window headerbar {
+                        background-color: transparent;
+                        border: none;
+                        box-shadow: none;
+                        min-height: 48px;
+                    }
+
+                    .pace-window headerbar:backdrop {
+                        background-color: transparent;
+                    }
+
+                    .mode-capsule {
+                        background-color: #2c2e31;
+                        border-radius: 8px;
+                        padding: 3px 6px;
+                        margin-top: 4px;
+                        margin-bottom: 4px;
+                    }
+
+                    .mode-separator {
+                        background-color: #44474a;
+                        margin: 4px 6px;
+                        min-width: 1px;
+                    }
+
+                    .mode-btn,
+                    .mode-pill {
+                        color: #646669;
+                        font-family: 'Adwaita Mono', monospace;
+                        font-size: 13px;
+                        font-weight: 600;
+                        padding: 4px 10px;
+                        min-height: 28px;
+                        border-radius: 6px;
+                        background: transparent;
+                        border: none;
+                        box-shadow: none;
+                        transition: color 150ms ease, background-color 150ms ease;
+                    }
+
+                    .mode-btn:hover,
+                    .mode-pill:hover {
+                        color: #d1d0c5;
+                        background-color: rgba(255, 255, 255, 0.05);
+                    }
+
+                    .mode-btn.active,
+                    .mode-pill.active {
+                        color: #e2b714;
+                        font-weight: 700;
+                        background-color: rgba(226, 183, 20, 0.12);
+                    }
+
+                    .mode-btn:focus,
+                    .mode-btn:focus-visible,
+                    .mode-pill:focus,
+                    .mode-pill:focus-visible {
+                        outline: none;
+                        box-shadow: none;
+                    }
+
+                    .live-hud,
+                    .hud-accent,
+                    .ghost-hud {
+                        font-family: 'Adwaita Mono', monospace;
+                        font-size: 24px;
+                        font-weight: 700;
+                        color: #e2b714;
+                        letter-spacing: 0.5px;
+                    }
+
+                    .footer-hints,
+                    .hint-text {
+                        font-family: 'Adwaita Mono', monospace;
+                        font-size: 13px;
+                        font-weight: 500;
+                        color: #646669;
+                        opacity: 0.6;
+                        letter-spacing: 0.5px;
+                    }
+
+                    .hero-lbl,
+                    .wpm-hero-label {
+                        font-family: 'Adwaita Mono', monospace;
+                        font-size: 15px;
+                        font-weight: 600;
+                        color: #646669;
+                        text-transform: lowercase;
+                        letter-spacing: 1px;
+                    }
+
+                    .wpm-hero,
+                    .wpm-hero-val,
+                    .acc-hero-val {
+                        font-family: 'Adwaita Mono', monospace;
+                        font-size: 64px;
+                        font-weight: 800;
+                        color: #e2b714;
+                        letter-spacing: -1px;
+                    }
+
+                    .results-stats-row {
+                        margin-top: 8px;
+                        margin-bottom: 24px;
+                    }
+
+                    .stat-block {
+                        background: none;
+                        border: none;
+                        box-shadow: none;
+                        padding: 0;
+                    }
+
+                    .stat-lbl {
+                        font-family: 'Adwaita Mono', monospace;
+                        font-size: 13px;
+                        font-weight: 600;
+                        color: #646669;
+                        text-transform: lowercase;
+                        letter-spacing: 0.5px;
+                    }
+
+                    .stat-val {
+                        font-family: 'Adwaita Mono', monospace;
+                        font-size: 26px;
+                        font-weight: 700;
+                        color: #e6e6e6;
+                    }
+
+                    .stat-sublbl {
+                        font-family: 'Adwaita Mono', monospace;
+                        font-size: 11px;
+                        font-weight: 500;
+                        color: #7f849c;
+                    }
+
+                    .flat-restart-button,
+                    .action-button {
+                        font-family: 'Adwaita Mono', monospace;
+                        font-weight: 600;
+                        font-size: 14px;
+                        padding: 8px 26px;
+                        border-radius: 6px;
+                        background-color: rgba(255, 255, 255, 0.06);
+                        color: #646669;
+                        border: 1px solid rgba(255, 255, 255, 0.08);
+                        box-shadow: none;
+                        transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+                    }
+
+                    .flat-restart-button:hover,
+                    .action-button:hover {
+                        background-color: rgba(226, 183, 20, 0.15);
+                        color: #e2b714;
+                        border-color: rgba(226, 183, 20, 0.35);
+                    }
+
+                    .flat-restart-button:focus,
+                    .flat-restart-button:focus-visible,
+                    .action-button:focus,
+                    .action-button:focus-visible {
+                        outline: none;
+                        box-shadow: none;
+                    }
+
+                    .results-hint {
+                        font-family: 'Adwaita Mono', monospace;
+                        font-size: 12px;
+                        color: #646669;
+                        opacity: 0.7;
+                    }
+                """);
+            }
 
             style_context_add_provider_for_display (
                 Gdk.Display.get_default (),
@@ -97,154 +267,325 @@ namespace Pace {
             );
         }
 
+        private Gtk.Button create_mode_button (string label, string tooltip) {
+            var btn = new Gtk.Button.with_label (label);
+            // CRITICAL 4-layer focus safeguard: Spacebar during typing must never activate or focus buttons
+            btn.can_focus = false;
+            btn.focus_on_click = false;
+            btn.tooltip_text = tooltip;
+            btn.add_css_class ("flat");
+            btn.add_css_class ("mode-btn");
+            return btn;
+        }
+
+        private Gtk.Widget build_header_controls () {
+            var capsule = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 4);
+            capsule.add_css_class ("mode-capsule");
+
+            // Category selector (words, time)
+            var cat_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 2);
+            cat_box.add_css_class ("linked");
+
+            btn_mode_words = create_mode_button ("words", "Word Count Mode");
+            btn_mode_words.clicked.connect (() => {
+                set_mode (TestMode.WORDS);
+            });
+
+            btn_mode_time = create_mode_button ("time", "Time Limit Mode");
+            btn_mode_time.clicked.connect (() => {
+                set_mode (TestMode.TIME);
+            });
+
+            cat_box.append (btn_mode_words);
+            cat_box.append (btn_mode_time);
+            capsule.append (cat_box);
+
+            // Separator divider
+            var sep = new Gtk.Separator (Gtk.Orientation.VERTICAL);
+            sep.add_css_class ("mode-separator");
+            capsule.append (sep);
+
+            // Dynamic Limits Stack
+            limits_stack = new Gtk.Stack ();
+            limits_stack.transition_type = Gtk.StackTransitionType.NONE;
+
+            // Word limits: 10, 25, 50, 100
+            var words_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 2);
+            words_box.add_css_class ("linked");
+            int num_words = WORD_LIMITS.length;
+            word_buttons = new Gtk.Button[num_words];
+            for (int i = 0; i < num_words; i++) {
+                int limit = WORD_LIMITS[i];
+                var btn = create_mode_button ("%d".printf (limit), "%d words".printf (limit));
+                btn.clicked.connect (() => {
+                    set_word_limit (limit);
+                });
+                word_buttons[i] = btn;
+                words_box.append (btn);
+            }
+            limits_stack.add_named (words_box, "words");
+
+            // Time limits: 15, 30, 60, 120
+            var time_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 2);
+            time_box.add_css_class ("linked");
+            int num_times = TIME_LIMITS.length;
+            time_buttons = new Gtk.Button[num_times];
+            for (int i = 0; i < num_times; i++) {
+                int limit = TIME_LIMITS[i];
+                var btn = create_mode_button ("%d".printf (limit), "%d seconds".printf (limit));
+                btn.clicked.connect (() => {
+                    set_time_limit (limit);
+                });
+                time_buttons[i] = btn;
+                time_box.append (btn);
+            }
+            limits_stack.add_named (time_box, "time");
+
+            capsule.append (limits_stack);
+
+            update_mode_ui ();
+            return capsule;
+        }
+
+        private void set_mode (TestMode mode) {
+            current_mode = mode;
+            int limit = (mode == TestMode.WORDS) ? current_word_limit : current_time_limit;
+            stop_timer_tick ();
+            engine.reset (current_mode, limit);
+            switch_to_typing ();
+            update_mode_ui ();
+            update_hud ();
+            this.set_focus (null);
+        }
+
+        private void set_word_limit (int limit) {
+            current_word_limit = limit;
+            current_mode = TestMode.WORDS;
+            stop_timer_tick ();
+            engine.reset (TestMode.WORDS, limit);
+            switch_to_typing ();
+            update_mode_ui ();
+            update_hud ();
+            this.set_focus (null);
+        }
+
+        private void set_time_limit (int limit) {
+            current_time_limit = limit;
+            current_mode = TestMode.TIME;
+            stop_timer_tick ();
+            engine.reset (TestMode.TIME, limit);
+            switch_to_typing ();
+            update_mode_ui ();
+            update_hud ();
+            this.set_focus (null);
+        }
+
+        private void update_mode_ui () {
+            // Category Buttons Active State
+            if (current_mode == TestMode.WORDS) {
+                btn_mode_words.add_css_class ("active");
+                btn_mode_time.remove_css_class ("active");
+                limits_stack.visible_child_name = "words";
+            } else {
+                btn_mode_words.remove_css_class ("active");
+                btn_mode_time.add_css_class ("active");
+                limits_stack.visible_child_name = "time";
+            }
+
+            // Word Limit Buttons Active State
+            int num_words = WORD_LIMITS.length;
+            for (int i = 0; i < num_words; i++) {
+                if (WORD_LIMITS[i] == current_word_limit) {
+                    word_buttons[i].add_css_class ("active");
+                } else {
+                    word_buttons[i].remove_css_class ("active");
+                }
+            }
+
+            // Time Limit Buttons Active State
+            int num_times = TIME_LIMITS.length;
+            for (int i = 0; i < num_times; i++) {
+                if (TIME_LIMITS[i] == current_time_limit) {
+                    time_buttons[i].add_css_class ("active");
+                } else {
+                    time_buttons[i].remove_css_class ("active");
+                }
+            }
+        }
+
         private void setup_ui () {
             var root = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
 
-            // Headerbar with mode pills
+            // Headerbar with Monkeytype Mode Controls Capsule
             var header = new Adw.HeaderBar ();
-
-            var mode_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 4);
-            mode_box.add_css_class ("linked");
-
-            var btn_25w = new Gtk.Button.with_label ("25w");
-            var btn_50w = new Gtk.Button.with_label ("50w");
-            var btn_15s = new Gtk.Button.with_label ("15s");
-            var btn_30s = new Gtk.Button.with_label ("30s");
-
-            btn_25w.clicked.connect (() => { engine.reset (TestMode.WORDS, 25); switch_to_typing (); });
-            btn_50w.clicked.connect (() => { engine.reset (TestMode.WORDS, 50); switch_to_typing (); });
-            btn_15s.clicked.connect (() => { engine.reset (TestMode.TIME, 15); switch_to_typing (); });
-            btn_30s.clicked.connect (() => { engine.reset (TestMode.TIME, 30); switch_to_typing (); });
-
-            mode_box.append (btn_25w);
-            mode_box.append (btn_50w);
-            mode_box.append (btn_15s);
-            mode_box.append (btn_30s);
-
-            header.set_title_widget (mode_box);
+            header.set_title_widget (build_header_controls ());
             root.append (header);
 
             // Stack for switching between Typing Canvas and Flat Results
             stack = new Gtk.Stack ();
             stack.transition_type = Gtk.StackTransitionType.CROSSFADE;
+            stack.transition_duration = 250;
             stack.vexpand = true;
             stack.hexpand = true;
 
             // Page 1: Typing View
-            var typing_page = new Gtk.Box (Gtk.Orientation.VERTICAL, 16);
+            var typing_page = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+            typing_page.valign = Gtk.Align.CENTER;
             typing_page.margin_top = 24;
             typing_page.margin_bottom = 24;
             typing_page.margin_start = 32;
             typing_page.margin_end = 32;
 
-            // Ghost HUD (subtle progress and live wpm)
+            // Subtle HUD with Floating Accent Progress Indicator
             var hud_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0);
-            hud_progress = new Gtk.Label ("0 / 25");
+            hud_progress = new Gtk.Label ("0/25");
+            hud_progress.add_css_class ("live-hud");
+            hud_progress.add_css_class ("hud-accent");
             hud_progress.add_css_class ("ghost-hud");
-
-            hud_wpm = new Gtk.Label ("0 wpm");
-            hud_wpm.add_css_class ("ghost-hud");
-
+            hud_progress.halign = Gtk.Align.START;
+            hud_progress.margin_start = 8;
+            hud_progress.margin_bottom = 8;
             hud_box.append (hud_progress);
-            var hud_spacer = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0);
-            hud_spacer.hexpand = true;
-            hud_box.append (hud_spacer);
-            hud_box.append (hud_wpm);
 
             typing_page.append (hud_box);
 
-            // Ribbon canvas
+            // 3-Line Rolling Canvas
             typing_page.append (canvas);
 
-            // Bottom hint
-            var hint = new Gtk.Label ("tab to restart  •  esc to reset");
+            // Footer keyboard hints
+            var hint = new Gtk.Label ("tab - restart / next    esc - restart test");
+            hint.add_css_class ("footer-hints");
             hint.add_css_class ("hint-text");
+            hint.halign = Gtk.Align.CENTER;
+            hint.margin_top = 24;
             typing_page.append (hint);
 
             stack.add_named (typing_page, "typing");
 
             // Page 2: Flat Typographic Results View (NO cards!)
-            var results_page = new Gtk.Box (Gtk.Orientation.VERTICAL, 28);
-            results_page.valign = Gtk.Align.CENTER;
-            results_page.halign = Gtk.Align.CENTER;
-            results_page.margin_top = 40;
-            results_page.margin_bottom = 40;
-
-            // Hero WPM stat
-            var hero_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 2);
-            hero_box.halign = Gtk.Align.CENTER;
-
-            result_wpm_value = new Gtk.Label ("0");
-            result_wpm_value.add_css_class ("wpm-hero");
-
-            var hero_lbl = new Gtk.Label ("words per minute");
-            hero_lbl.add_css_class ("wpm-hero-label");
-
-            hero_box.append (result_wpm_value);
-            hero_box.append (hero_lbl);
-            results_page.append (hero_box);
-
-            // Grid of sub-stats
-            var stats_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 48);
-            stats_row.halign = Gtk.Align.CENTER;
-
-            stats_row.append (make_stat_block ("accuracy", out result_acc_value));
-            stats_row.append (make_stat_block ("raw speed", out result_raw_value));
-            stats_row.append (make_stat_block ("errors", out result_err_value));
-            stats_row.append (make_stat_block ("time", out result_time_value));
-
-            results_page.append (stats_row);
-
-            // Next / Restart Action
-            var next_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 8);
-            next_box.halign = Gtk.Align.CENTER;
-
-            var next_btn = new Gtk.Button.with_label ("Next Run");
-            next_btn.add_css_class ("suggested-action");
-            next_btn.add_css_class ("action-button");
-            next_btn.clicked.connect (() => {
-                restart_test ();
-            });
-
-            var restart_hint = new Gtk.Label ("press tab or enter to continue");
-            restart_hint.add_css_class ("hint-text");
-
-            next_box.append (next_btn);
-            next_box.append (restart_hint);
-            results_page.append (next_box);
-
+            var results_page = build_results_view ();
             stack.add_named (results_page, "results");
 
             root.append (stack);
             set_content (root);
         }
 
-        private Gtk.Box make_stat_block (string label_text, out Gtk.Label value_label) {
-            var box = new Gtk.Box (Gtk.Orientation.VERTICAL, 4);
-            box.halign = Gtk.Align.CENTER;
+        private Gtk.Widget build_results_view () {
+            var results_page = new Gtk.Box (Gtk.Orientation.VERTICAL, 28);
+            results_page.valign = Gtk.Align.CENTER;
+            results_page.halign = Gtk.Align.CENTER;
+            results_page.margin_top = 32;
+            results_page.margin_bottom = 32;
 
-            value_label = new Gtk.Label ("--");
-            value_label.add_css_class ("stat-val");
+            // 1. Hero Row (WPM and Accuracy)
+            var hero_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 72);
+            hero_row.halign = Gtk.Align.CENTER;
+
+            // Hero Column 1: WPM
+            var wpm_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+            wpm_box.halign = Gtk.Align.CENTER;
+            var wpm_lbl = new Gtk.Label ("wpm");
+            wpm_lbl.add_css_class ("hero-lbl");
+            wpm_lbl.add_css_class ("wpm-hero-label");
+            result_wpm_value = new Gtk.Label ("0");
+            result_wpm_value.add_css_class ("wpm-hero");
+            result_wpm_value.add_css_class ("wpm-hero-val");
+            wpm_box.append (wpm_lbl);
+            wpm_box.append (result_wpm_value);
+            hero_row.append (wpm_box);
+
+            // Hero Column 2: Accuracy
+            var acc_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+            acc_box.halign = Gtk.Align.CENTER;
+            var acc_lbl = new Gtk.Label ("acc");
+            acc_lbl.add_css_class ("hero-lbl");
+            acc_lbl.add_css_class ("wpm-hero-label");
+            result_acc_value = new Gtk.Label ("100%");
+            result_acc_value.add_css_class ("acc-hero-val");
+            result_acc_value.add_css_class ("wpm-hero");
+            acc_box.append (acc_lbl);
+            acc_box.append (result_acc_value);
+            hero_row.append (acc_box);
+
+            results_page.append (hero_row);
+
+            // 2. Secondary Metrics Row (Flat typography, zero cards)
+            var stats_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 48);
+            stats_row.halign = Gtk.Align.CENTER;
+            stats_row.add_css_class ("results-stats-row");
+
+            stats_row.append (make_stat_block ("test type", out result_type_value));
+            stats_row.append (make_stat_block ("raw", out result_raw_value));
+            stats_row.append (make_stat_block ("characters", out result_chars_value, "cor / inc / ext / mis"));
+            stats_row.append (make_stat_block ("time", out result_time_value));
+
+            results_page.append (stats_row);
+
+            // 3. Flat Restart Action & Keyboard Hint
+            var action_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 10);
+            action_box.halign = Gtk.Align.CENTER;
+
+            var restart_btn = new Gtk.Button.with_label ("Next Test");
+            restart_btn.add_css_class ("flat-restart-button");
+            restart_btn.add_css_class ("action-button");
+            restart_btn.can_focus = false;
+            restart_btn.focus_on_click = false;
+            restart_btn.clicked.connect (() => {
+                restart_test ();
+            });
+
+            var restart_hint = new Gtk.Label ("tab - next test  •  enter to restart");
+            restart_hint.add_css_class ("results-hint");
+            restart_hint.add_css_class ("hint-text");
+
+            action_box.append (restart_btn);
+            action_box.append (restart_hint);
+            results_page.append (action_box);
+
+            return results_page;
+        }
+
+        private Gtk.Box make_stat_block (string label_text, out Gtk.Label value_label, string? sublabel_text = null) {
+            var box = new Gtk.Box (Gtk.Orientation.VERTICAL, 2);
+            box.halign = Gtk.Align.CENTER;
+            box.add_css_class ("stat-block");
 
             var lbl = new Gtk.Label (label_text);
             lbl.add_css_class ("stat-lbl");
 
-            box.append (value_label);
+            value_label = new Gtk.Label ("--");
+            value_label.add_css_class ("stat-val");
+
             box.append (lbl);
+            box.append (value_label);
+
+            if (sublabel_text != null) {
+                var sublbl = new Gtk.Label (sublabel_text);
+                sublbl.add_css_class ("stat-sublbl");
+                box.append (sublbl);
+            }
+
             return box;
         }
 
         private void setup_input () {
             var controller = new Gtk.EventControllerKey ();
+            // CRITICAL 4-layer focus safeguard: Intercept keys in CAPTURE phase before any child widget
+            controller.propagation_phase = Gtk.PropagationPhase.CAPTURE;
             controller.key_pressed.connect (on_key_pressed);
             ((Gtk.Widget) this).add_controller (controller);
         }
 
         private bool on_key_pressed (Gtk.EventControllerKey ctrl, uint keyval, uint keycode, Gdk.ModifierType state) {
-            // Quick restart with Tab or Escape
-            if (keyval == Gdk.Key.Tab || keyval == Gdk.Key.Escape) {
+            // Guard system modifiers (Alt+Tab, Super, etc.) so compositor window switcher functions normally
+            if ((state & (Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK)) != 0) {
+                return false;
+            }
+
+            // Quick restart with Tab, Shift+Tab, or Escape (works globally on both typing and results pages)
+            if (keyval == Gdk.Key.Tab || keyval == Gdk.Key.ISO_Left_Tab || keyval == Gdk.Key.Escape) {
                 restart_test ();
-                return true;
+                return true; // Consumes Tab to halt GTK focus navigation!
             }
 
             // If on results page, Enter or Space restarts test
@@ -263,7 +604,12 @@ namespace Pace {
                 return true;
             }
 
-            // Printable character handling
+            // Pass-through for other Control shortcuts (e.g. Ctrl+Q)
+            if ((state & Gdk.ModifierType.CONTROL_MASK) != 0) {
+                return false;
+            }
+
+            // Printable character handling (including Space)
             unichar c = Gdk.keyval_to_unicode (keyval);
             if (c >= 32 && c != 127) {
                 engine.handle_key (c);
@@ -279,36 +625,48 @@ namespace Pace {
             } else if (state == EngineState.COMPLETED) {
                 stop_timer_tick ();
                 show_results ();
+            } else if (state == EngineState.IDLE) {
+                stop_timer_tick ();
+                update_hud ();
             }
         }
 
         private void start_timer_tick () {
             if (timer_source_id == 0) {
                 timer_source_id = GLib.Timeout.add (100, () => {
+                    if (engine.state != EngineState.RUNNING) {
+                        timer_source_id = 0;
+                        return Source.REMOVE;
+                    }
                     engine.tick ();
                     update_hud ();
-                    return (engine.state == EngineState.RUNNING) ? Source.CONTINUE : Source.REMOVE;
+                    if (engine.state != EngineState.RUNNING) {
+                        timer_source_id = 0;
+                        return Source.REMOVE;
+                    }
+                    return Source.CONTINUE;
                 });
             }
         }
 
         private void stop_timer_tick () {
             if (timer_source_id != 0) {
-                GLib.Source.remove (timer_source_id);
+                uint id = timer_source_id;
                 timer_source_id = 0;
+                GLib.Source.remove (id);
             }
         }
 
         private void update_hud () {
             if (engine.mode == TestMode.WORDS) {
-                hud_progress.set_text ("%d / %d words".printf (engine.current_word_index, engine.mode_limit));
+                hud_progress.set_text ("%d/%d".printf (engine.current_word_index, engine.mode_limit));
             } else {
-                double remaining = engine.get_remaining_seconds ();
-                hud_progress.set_text ("%.1fs remaining".printf (remaining));
+                int remaining = (int) Math.ceil (engine.get_remaining_seconds ());
+                if (remaining < 0) {
+                    remaining = 0;
+                }
+                hud_progress.set_text ("%d".printf (remaining));
             }
-
-            int wpm = (int) Math.round (engine.get_net_wpm ());
-            hud_wpm.set_text ("%d wpm".printf (wpm));
         }
 
         private void show_results () {
@@ -317,13 +675,63 @@ namespace Pace {
             int acc = (int) Math.round (engine.get_accuracy ());
             double elapsed = engine.get_elapsed_seconds ();
 
+            int correct_chars, incorrect_chars, extra_chars, missed_chars;
+            calculate_character_breakdown (out correct_chars, out incorrect_chars, out extra_chars, out missed_chars);
+
             result_wpm_value.set_text ("%d".printf (net_wpm));
             result_acc_value.set_text ("%d%%".printf (acc));
+
+            string type_str = (engine.mode == TestMode.WORDS)
+                ? "words %d".printf (engine.mode_limit)
+                : "time %ds".printf (engine.mode_limit);
+            result_type_value.set_text (type_str);
+
             result_raw_value.set_text ("%d wpm".printf (raw_wpm));
-            result_err_value.set_text ("%d".printf (engine.error_keystrokes));
+
+            // Color-coded character breakdown: cor / inc / ext / mis
+            result_chars_value.set_markup (
+                "<span color='#e6e6e6'>%d</span><span color='#646669'>/</span><span color='#e06c75'>%d</span><span color='#646669'>/</span><span color='#ca4754'>%d</span><span color='#646669'>/</span><span color='#7f849c'>%d</span>".printf (
+                    correct_chars, incorrect_chars, extra_chars, missed_chars
+                )
+            );
+
             result_time_value.set_text ("%.1fs".printf (elapsed));
 
             stack.visible_child_name = "results";
+        }
+
+        private void calculate_character_breakdown (out int correct, out int incorrect, out int extra, out int missed) {
+            correct = 0;
+            incorrect = 0;
+            extra = 0;
+            missed = 0;
+
+            for (int w = 0; w < engine.words.length; w++) {
+                var item = engine.words[w];
+                if (!item.completed && item.typed.length == 0) {
+                    continue;
+                }
+
+                long text_len = item.text.char_count ();
+                long typed_len = item.typed.char_count ();
+                long min_len = (typed_len < text_len) ? typed_len : text_len;
+
+                for (long i = 0; i < min_len; i++) {
+                    unichar tc = item.typed.get_char (item.typed.index_of_nth_char (i));
+                    unichar target_c = item.text.get_char (item.text.index_of_nth_char (i));
+                    if (tc == target_c) {
+                        correct++;
+                    } else {
+                        incorrect++;
+                    }
+                }
+
+                if (typed_len > text_len) {
+                    extra += (int) (typed_len - text_len);
+                } else if (item.completed && typed_len < text_len) {
+                    missed += (int) (text_len - typed_len);
+                }
+            }
         }
 
         private void restart_test () {
@@ -331,6 +739,7 @@ namespace Pace {
             engine.reset (engine.mode, engine.mode_limit);
             switch_to_typing ();
             update_hud ();
+            this.set_focus (null);
         }
 
         private void switch_to_typing () {
