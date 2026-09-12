@@ -939,6 +939,7 @@ namespace Pace.Tests {
             var engine = new Engine ();
             engine.reset (TestMode.WORDS, 10);
             var w0 = engine.words[0];
+            w0.text = "practice";
             assert (w0.text.char_count () >= 2);
 
             // 1. Type correct first char

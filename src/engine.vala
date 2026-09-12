@@ -186,10 +186,6 @@ namespace Pace {
             }
 
             long current_char_pos = current.typed.char_count ();
-            long max_allowed = current.text.char_count () + 10;
-            if (current_char_pos >= max_allowed) {
-                return;
-            }
 
             total_keystrokes++;
             if (current_char_pos < current.text.char_count ()) {
@@ -232,6 +228,14 @@ namespace Pace {
 
         public void handle_backspace (bool ctrl = false) {
             if (state != EngineState.RUNNING) return;
+
+            if (mode == TestMode.TIME) {
+                int64 now = GLib.get_monotonic_time ();
+                if ((now - start_time_us) >= ((int64) mode_limit * 1000000)) {
+                    finish_test ();
+                    return;
+                }
+            }
 
             var current = get_current_word ();
             if (current == null) return;
