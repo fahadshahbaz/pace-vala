@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/com/github/fahadshahbaz/pace">
+    <file compressed="true">words/english_200.txt</file>
+  </gresource>
+</gresources>
