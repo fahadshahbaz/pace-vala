@@ -1,0 +1,58 @@
+/* pace - High Performance Native Touch-Typing for Linux */
+
+@define-color caret_gold #e2b714;
+@define-color caret_lime #98c379;
+@define-color canvas_bg #242424;
+@define-color text_correct #e6e6e6;
+@define-color text_error #e06c75;
+@define-color text_muted #646669;
+
+.wpm-hero {
+    font-size: 80px;
+    font-weight: 800;
+    color: #e2b714;
+    font-family: 'Adwaita Mono', monospace;
+}
+
+.wpm-hero-label {
+    font-size: 16px;
+    font-weight: 600;
+    color: #a6adc8;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+.ghost-hud {
+    font-family: 'Adwaita Mono', monospace;
+    font-size: 15px;
+    font-weight: 600;
+    color: #646669;
+}
+
+.stat-val {
+    font-family: 'Adwaita Mono', monospace;
+    font-size: 28px;
+    font-weight: 700;
+    color: #cdd6f4;
+}
+
+.stat-lbl {
+    font-size: 12px;
+    font-weight: 600;
+    color: #7f849c;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+}
+
+.hint-text {
+    font-size: 13px;
+    color: #585b70;
+    font-family: 'Adwaita Mono', monospace;
+}
+
+.action-button {
+    font-weight: 700;
+    font-size: 15px;
+    padding: 10px 28px;
+    border-radius: 9999px;
+}
