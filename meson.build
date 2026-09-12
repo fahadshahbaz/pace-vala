@@ -12,6 +12,17 @@ gnome = import('gnome')
 cc = meson.get_compiler('c')
 m_dep = cc.find_library('m', required: false)
 
+add_project_arguments(
+  cc.get_supported_arguments([
+    '-Wno-unused-parameter',
+    '-Wno-unused-variable',
+    '-Wno-unused-but-set-variable',
+    '-Wno-discarded-qualifiers',
+    '-Wno-cast-function-type',
+  ]),
+  language: 'c',
+)
+
 dependencies = [
   dependency('glib-2.0', version: '>= 2.70'),
   dependency('gobject-2.0'),
@@ -42,3 +53,23 @@ executable('pace',
   dependencies: dependencies,
   install: false,
 )
+
+test_sources = files(
+  'tests/test_engine.vala',
+  'src/engine.vala',
+)
+
+test_exe = executable('test-engine',
+  test_sources,
+  resources,
+  dependencies: [
+    dependency('glib-2.0', version: '>= 2.70'),
+    dependency('gobject-2.0'),
+    dependency('gio-2.0'),
+    m_dep,
+  ],
+  install: false,
+)
+
+test('engine-tests', test_exe, args: ['--tap'], protocol: 'tap')
+

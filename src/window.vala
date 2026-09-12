@@ -1,3 +1,6 @@
+[CCode (cname = "gtk_style_context_add_provider_for_display", cheader_filename = "gtk/gtk.h")]
+extern void style_context_add_provider_for_display (Gdk.Display display, Gtk.StyleProvider provider, uint priority);
+
 namespace Pace {
     public class Window : Adw.ApplicationWindow {
         private Engine engine;
@@ -87,7 +90,7 @@ namespace Pace {
                 }
             """);
 
-            Gtk.StyleContext.add_provider_for_display (
+            style_context_add_provider_for_display (
                 Gdk.Display.get_default (),
                 provider,
                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION

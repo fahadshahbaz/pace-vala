@@ -14,9 +14,14 @@ namespace Pace {
         public string text { get; construct set; }
         public string typed { get; set; default = ""; }
         public bool completed { get; set; default = false; }
+        public bool had_error { get; set; default = false; }
 
         public WordItem (string text) {
             Object (text: text);
+        }
+
+        public bool is_perfect () {
+            return typed == text;
         }
 
         public void append_char (unichar c) {
@@ -33,6 +38,20 @@ namespace Pace {
 
         public void clear_typed () {
             typed = "";
+        }
+
+        public bool has_overflow () {
+            return typed.char_count () > text.char_count ();
+        }
+
+        public string get_overflow_string () {
+            long text_len = text.char_count ();
+            long typed_len = typed.char_count ();
+            if (typed_len > text_len) {
+                int byte_offset = typed.index_of_nth_char (text_len);
+                return typed.substring (byte_offset);
+            }
+            return "";
         }
     }
 
@@ -56,6 +75,7 @@ namespace Pace {
         public signal void state_changed (EngineState new_state);
         public signal void word_advanced (int old_index, int new_index);
         public signal void text_changed ();
+        public signal void text_updated ();
         public signal void completed ();
 
         public Engine () {
@@ -69,7 +89,8 @@ namespace Pace {
                     "/com/github/fahadshahbaz/pace/words/english_200.txt",
                     ResourceLookupFlags.NONE
                 );
-                string text = (string) bytes.get_data ();
+                unowned uint8[] data = bytes.get_data ();
+                unowned string text = (string) data;
                 string[] lines = text.split ("\n");
                 GenericArray<string> clean = new GenericArray<string> ();
                 foreach (var w in lines) {
@@ -118,6 +139,11 @@ namespace Pace {
 
             state_changed (state);
             text_changed ();
+            text_updated ();
+        }
+
+        public void change_mode (TestMode mode, int limit) {
+            reset (mode, limit);
         }
 
         public WordItem? get_current_word () {
@@ -130,7 +156,16 @@ namespace Pace {
         public void handle_key (unichar c) {
             if (state == EngineState.COMPLETED) return;
 
+            if (mode == TestMode.TIME && state == EngineState.RUNNING) {
+                int64 now = GLib.get_monotonic_time ();
+                if ((now - start_time_us) >= ((int64) mode_limit * 1000000)) {
+                    finish_test ();
+                    return;
+                }
+            }
+
             if (state == EngineState.IDLE) {
+                if (c == ' ') return;
                 state = EngineState.RUNNING;
                 start_time_us = GLib.get_monotonic_time ();
                 state_changed (state);
@@ -144,29 +179,35 @@ namespace Pace {
                     total_keystrokes++;
                     if (current.typed == current.text) {
                         correct_keystrokes++;
-                    } else {
-                        error_keystrokes++;
                     }
                     commit_word_and_advance ();
                 }
                 return;
             }
 
-            total_keystrokes++;
             long current_char_pos = current.typed.char_count ();
+            long max_allowed = current.text.char_count () + 10;
+            if (current_char_pos >= max_allowed) {
+                return;
+            }
+
+            total_keystrokes++;
             if (current_char_pos < current.text.char_count ()) {
                 unichar target_char = current.text.get_char (current.text.index_of_nth_char (current_char_pos));
                 if (c == target_char) {
                     correct_keystrokes++;
                 } else {
                     error_keystrokes++;
+                    current.had_error = true;
                 }
             } else {
                 error_keystrokes++;
+                current.had_error = true;
             }
 
             current.append_char (c);
             text_changed ();
+            text_updated ();
 
             if (mode == TestMode.WORDS && current_word_index == mode_limit - 1) {
                 if (current.typed == current.text) {
@@ -175,18 +216,63 @@ namespace Pace {
             }
         }
 
-        public void handle_backspace (bool ctrl) {
+        private void deduct_correct_keystrokes (WordItem item) {
+            long typed_len = item.typed.char_count ();
+            long text_len = item.text.char_count ();
+            long limit = (typed_len < text_len) ? typed_len : text_len;
+
+            for (long i = 0; i < limit; i++) {
+                unichar tc = item.typed.get_char (item.typed.index_of_nth_char (i));
+                unichar target_c = item.text.get_char (item.text.index_of_nth_char (i));
+                if (tc == target_c && correct_keystrokes > 0) {
+                    correct_keystrokes--;
+                }
+            }
+        }
+
+        public void handle_backspace (bool ctrl = false) {
             if (state != EngineState.RUNNING) return;
 
             var current = get_current_word ();
             if (current == null) return;
 
-            if (ctrl) {
-                current.clear_typed ();
-            } else {
-                current.backspace ();
+            if (current.typed.length > 0) {
+                if (ctrl) {
+                    deduct_correct_keystrokes (current);
+                    current.clear_typed ();
+                } else {
+                    long len = current.typed.char_count ();
+                    long text_len = current.text.char_count ();
+                    long char_idx = len - 1;
+
+                    if (char_idx < text_len) {
+                        unichar typed_c = current.typed.get_char (current.typed.index_of_nth_char (char_idx));
+                        unichar target_c = current.text.get_char (current.text.index_of_nth_char (char_idx));
+                        if (typed_c == target_c && correct_keystrokes > 0) {
+                            correct_keystrokes--;
+                        }
+                    }
+                    current.backspace ();
+                }
+                text_changed ();
+                text_updated ();
+            } else if (current_word_index > 0) {
+                var prev = words[current_word_index - 1];
+                if (!prev.is_perfect ()) {
+                    int old_index = current_word_index;
+                    current_word_index--;
+                    prev.completed = false;
+
+                    if (ctrl) {
+                        deduct_correct_keystrokes (prev);
+                        prev.clear_typed ();
+                    }
+
+                    word_advanced (old_index, current_word_index);
+                    text_changed ();
+                    text_updated ();
+                }
             }
-            text_changed ();
         }
 
         private void commit_word_and_advance () {
@@ -206,6 +292,7 @@ namespace Pace {
             }
 
             text_changed ();
+            text_updated ();
         }
 
         private void extend_words (int additional) {
@@ -236,7 +323,11 @@ namespace Pace {
 
         public void finish_test () {
             if (state == EngineState.COMPLETED) return;
-            end_time_us = GLib.get_monotonic_time ();
+            if (mode == TestMode.TIME) {
+                end_time_us = start_time_us + ((int64) mode_limit * 1000000);
+            } else {
+                end_time_us = GLib.get_monotonic_time ();
+            }
             state = EngineState.COMPLETED;
             state_changed (state);
             completed ();
@@ -244,14 +335,22 @@ namespace Pace {
 
         public double get_elapsed_seconds () {
             if (state == EngineState.IDLE) return 0.0;
+            if (mode == TestMode.TIME && state == EngineState.COMPLETED) {
+                return (double) mode_limit;
+            }
             int64 target = (state == EngineState.COMPLETED) ? end_time_us : GLib.get_monotonic_time ();
-            return (target - start_time_us) / 1000000.0;
+            double elapsed = (target - start_time_us) / 1000000.0;
+            if (mode == TestMode.TIME && elapsed >= (double) mode_limit) {
+                return (double) mode_limit;
+            }
+            return elapsed;
         }
 
         public double get_remaining_seconds () {
             if (mode != TestMode.TIME) return 0.0;
+            if (state == EngineState.COMPLETED) return 0.0;
             double remaining = (double) mode_limit - get_elapsed_seconds ();
-            return remaining > 0 ? remaining : 0.0;
+            return remaining > 0.0 ? remaining : 0.0;
         }
 
         public double get_raw_wpm () {
@@ -264,7 +363,7 @@ namespace Pace {
             double secs = get_elapsed_seconds ();
             if (secs < 0.5) return 0.0;
             double wpm = (correct_keystrokes / 5.0) / (secs / 60.0);
-            return wpm >= 0 ? wpm : 0.0;
+            return wpm > 0.0 ? wpm : 0.0;
         }
 
         public double get_accuracy () {
