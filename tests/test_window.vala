@@ -1,0 +1,1021 @@
+/*
+ * Pace Automated Window Integration & Adversarial Test Suite
+ * Validates Focus Trap Immunity, Keyboard Shortcuts, and Results Calculation
+ */
+
+using Pace;
+
+namespace Pace.WindowTests {
+
+    class TestFixture {
+        private static Adw.Application? shared_app = null;
+        public Pace.Window window;
+        public Pace.Engine engine;
+        public Pace.Canvas canvas;
+        public Gtk.Stack stack;
+        public Gtk.Label hud_progress;
+
+        public Gtk.Button btn_words;
+        public Gtk.Button btn_time;
+        public Gtk.Stack limits_stack;
+        public Gtk.Button[] word_buttons;
+        public Gtk.Button[] time_buttons;
+
+        public Gtk.Label result_wpm;
+        public Gtk.Label result_acc;
+        public Gtk.Label result_type;
+        public Gtk.Label result_raw;
+        public Gtk.Label result_chars;
+        public Gtk.Label result_time;
+        public Gtk.Button restart_btn;
+
+        public Gtk.EventControllerKey key_controller;
+
+        public TestFixture () {
+            if (shared_app == null) {
+                shared_app = new Adw.Application ("com.github.fahadshahbaz.pace.test", ApplicationFlags.NON_UNIQUE);
+                try {
+                    shared_app.register (null);
+                } catch (Error e) {
+                    error ("Failed to register test application: %s", e.message);
+                }
+            }
+
+            window = new Pace.Window (shared_app);
+            extract_widgets ();
+        }
+
+        public void complete_session () {
+            for (int i = 0; i < 10; i++) {
+                string w = engine.words[engine.current_word_index].text;
+                type_word_and_space (w);
+            }
+            assert (engine.state == EngineState.COMPLETED);
+            assert (stack.visible_child_name == "results");
+        }
+
+
+        private void extract_widgets () {
+            var root = window.get_content () as Gtk.Box;
+            assert (root != null);
+
+            var header = root.get_first_child () as Adw.HeaderBar;
+            assert (header != null);
+
+            stack = header.get_next_sibling () as Gtk.Stack;
+            assert (stack != null);
+
+            var capsule = header.get_title_widget () as Gtk.Box;
+            assert (capsule != null);
+
+            var cat_box = capsule.get_first_child () as Gtk.Box;
+            assert (cat_box != null);
+
+            btn_words = cat_box.get_first_child () as Gtk.Button;
+            assert (btn_words != null);
+
+            btn_time = btn_words.get_next_sibling () as Gtk.Button;
+            assert (btn_time != null);
+
+            var sep = cat_box.get_next_sibling () as Gtk.Separator;
+            assert (sep != null);
+
+            limits_stack = sep.get_next_sibling () as Gtk.Stack;
+            assert (limits_stack != null);
+
+            var words_box = limits_stack.get_child_by_name ("words") as Gtk.Box;
+            assert (words_box != null);
+            word_buttons = new Gtk.Button[4];
+            var wb = words_box.get_first_child () as Gtk.Button;
+            for (int i = 0; i < 4; i++) {
+                assert (wb != null);
+                word_buttons[i] = wb;
+                wb = wb.get_next_sibling () as Gtk.Button;
+            }
+
+            var time_box = limits_stack.get_child_by_name ("time") as Gtk.Box;
+            assert (time_box != null);
+            time_buttons = new Gtk.Button[4];
+            var tb = time_box.get_first_child () as Gtk.Button;
+            for (int i = 0; i < 4; i++) {
+                assert (tb != null);
+                time_buttons[i] = tb;
+                tb = tb.get_next_sibling () as Gtk.Button;
+            }
+
+            // Typing page
+            var typing_page = stack.get_child_by_name ("typing") as Gtk.Box;
+            assert (typing_page != null);
+
+            var hud_box = typing_page.get_first_child () as Gtk.Box;
+            assert (hud_box != null);
+            hud_progress = hud_box.get_first_child () as Gtk.Label;
+            assert (hud_progress != null);
+
+            canvas = hud_box.get_next_sibling () as Pace.Canvas;
+            assert (canvas != null);
+            engine = canvas.engine;
+            assert (engine != null);
+
+            // Results page
+            var results_page = stack.get_child_by_name ("results") as Gtk.Box;
+            assert (results_page != null);
+
+            var hero_row = results_page.get_first_child () as Gtk.Box;
+            assert (hero_row != null);
+
+            var wpm_box = hero_row.get_first_child () as Gtk.Box;
+            assert (wpm_box != null);
+            result_wpm = wpm_box.get_first_child ().get_next_sibling () as Gtk.Label;
+            assert (result_wpm != null);
+
+            var acc_box = wpm_box.get_next_sibling () as Gtk.Box;
+            assert (acc_box != null);
+            result_acc = acc_box.get_first_child ().get_next_sibling () as Gtk.Label;
+            assert (result_acc != null);
+
+            var stats_row = hero_row.get_next_sibling () as Gtk.Box;
+            assert (stats_row != null);
+
+            var stat0 = stats_row.get_first_child () as Gtk.Box;
+            assert (stat0 != null);
+            result_type = stat0.get_first_child ().get_next_sibling () as Gtk.Label;
+            assert (result_type != null);
+
+            var stat1 = stat0.get_next_sibling () as Gtk.Box;
+            assert (stat1 != null);
+            result_raw = stat1.get_first_child ().get_next_sibling () as Gtk.Label;
+            assert (result_raw != null);
+
+            var stat2 = stat1.get_next_sibling () as Gtk.Box;
+            assert (stat2 != null);
+            result_chars = stat2.get_first_child ().get_next_sibling () as Gtk.Label;
+            assert (result_chars != null);
+
+            var stat3 = stat2.get_next_sibling () as Gtk.Box;
+            assert (stat3 != null);
+            result_time = stat3.get_first_child ().get_next_sibling () as Gtk.Label;
+            assert (result_time != null);
+
+            var action_box = stats_row.get_next_sibling () as Gtk.Box;
+            assert (action_box != null);
+            restart_btn = action_box.get_first_child () as Gtk.Button;
+            assert (restart_btn != null);
+
+            // Find key controller
+            var controllers = ((Gtk.Widget) window).observe_controllers ();
+            for (uint i = 0; i < controllers.get_n_items (); i++) {
+                var c = controllers.get_item (i) as Gtk.EventControllerKey;
+                if (c != null) {
+                    key_controller = c;
+                    break;
+                }
+            }
+            assert (key_controller != null);
+        }
+
+        public bool send_key (uint keyval, Gdk.ModifierType state = 0) {
+            bool handled = false;
+            Signal.emit_by_name (key_controller, "key-pressed", keyval, (uint) 0, state, out handled);
+            return handled;
+        }
+
+        public bool type_char (unichar c) {
+            uint keyval = Gdk.unicode_to_keyval (c);
+            return send_key (keyval, 0);
+        }
+
+        public void type_string (string s) {
+            for (int i = 0; i < s.char_count (); i++) {
+                type_char (s.get_char (s.index_of_nth_char (i)));
+            }
+        }
+
+        public void type_word_and_space (string s) {
+            type_string (s);
+            if (engine.state != EngineState.COMPLETED) {
+                send_key (Gdk.Key.space, 0);
+            }
+        }
+
+        public void parse_breakdown (out int cor, out int inc, out int ext, out int mis) {
+            string raw = result_chars.get_text ();
+            string[] parts = raw.split ("/");
+            assert (parts.length == 4);
+            cor = int.parse (parts[0]);
+            inc = int.parse (parts[1]);
+            ext = int.parse (parts[2]);
+            mis = int.parse (parts[3]);
+        }
+    }
+
+    void register_all_tests () {
+        // --- 1. Focus Trap Immunity ---
+        Test.add_func ("/window/focus/button_focus_properties", () => {
+            var f = new TestFixture ();
+            assert (!f.btn_words.can_focus);
+            assert (!f.btn_words.focus_on_click);
+            assert (!f.btn_time.can_focus);
+            assert (!f.btn_time.focus_on_click);
+
+            for (int i = 0; i < 4; i++) {
+                assert (!f.word_buttons[i].can_focus);
+                assert (!f.word_buttons[i].focus_on_click);
+                assert (!f.time_buttons[i].can_focus);
+                assert (!f.time_buttons[i].focus_on_click);
+            }
+
+            assert (!f.restart_btn.can_focus);
+            assert (!f.restart_btn.focus_on_click);
+        });
+
+        Test.add_func ("/window/focus/window_focus_remains_null_after_clicks", () => {
+            var f = new TestFixture ();
+            assert (f.window.get_focus () == null);
+
+            f.btn_time.clicked ();
+            assert (f.window.get_focus () == null);
+
+            f.time_buttons[1].clicked ();
+            assert (f.window.get_focus () == null);
+
+            f.btn_words.clicked ();
+            assert (f.window.get_focus () == null);
+
+            f.word_buttons[0].clicked ();
+            assert (f.window.get_focus () == null);
+        });
+
+        Test.add_func ("/window/focus/spacebar_never_triggers_clicked_button", () => {
+            var f = new TestFixture ();
+
+            int words_clicked = 0;
+            int time_clicked = 0;
+            int word_btn_clicked = 0;
+            int time_btn_clicked = 0;
+
+            f.btn_words.clicked.connect (() => { words_clicked++; });
+            f.btn_time.clicked.connect (() => { time_clicked++; });
+            f.word_buttons[2].clicked.connect (() => { word_btn_clicked++; });
+            f.time_buttons[3].clicked.connect (() => { time_btn_clicked++; });
+
+            // Simulate user clicking time mode
+            f.btn_time.clicked ();
+            assert (time_clicked == 1);
+
+            // Send spacebar in IDLE
+            bool handled = f.send_key (Gdk.Key.space, 0);
+            assert (handled);
+            assert (time_clicked == 1); // Not incremented!
+            assert (words_clicked == 0);
+
+            // Simulate clicking time limit 120
+            f.time_buttons[3].clicked ();
+            assert (time_btn_clicked == 1);
+
+            // Send spacebar
+            handled = f.send_key (Gdk.Key.space, 0);
+            assert (handled);
+            assert (time_btn_clicked == 1); // Not incremented!
+
+            // Switch to words mode and click limit 50
+            f.btn_words.clicked ();
+            f.word_buttons[2].clicked ();
+            assert (words_clicked == 1);
+            assert (word_btn_clicked == 1);
+
+            // Type some letters and press space
+            f.type_string ("te");
+            handled = f.send_key (Gdk.Key.space, 0);
+            assert (handled);
+            assert (words_clicked == 1); // NEVER activated by spacebar!
+            assert (word_btn_clicked == 1);
+        });
+
+        Test.add_func ("/window/focus/spacebar_routes_to_engine_word_commit", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked (); // 10 words
+            assert (f.engine.mode_limit == 10);
+            assert (f.engine.state == EngineState.IDLE);
+
+            string target = f.engine.words[0].text;
+            f.type_string (target);
+            assert (f.engine.state == EngineState.RUNNING);
+            assert (f.engine.current_word_index == 0);
+
+            // Typing space commits word in engine
+            bool handled = f.send_key (Gdk.Key.space, 0);
+            assert (handled);
+            assert (f.engine.current_word_index == 1);
+            assert (f.engine.words[0].completed);
+            assert (f.engine.words[0].typed == target);
+        });
+
+        // --- 2. Keyboard Shortcuts ---
+        Test.add_func ("/window/shortcuts/escape_restarts_in_all_states", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked (); // 10 words
+
+            // 1. IDLE state
+            assert (f.engine.state == EngineState.IDLE);
+            bool handled = f.send_key (Gdk.Key.Escape, 0);
+            assert (handled);
+            assert (f.engine.state == EngineState.IDLE);
+            assert (f.stack.visible_child_name == "typing");
+
+            // 2. RUNNING state
+            f.type_char ('a');
+            assert (f.engine.state == EngineState.RUNNING);
+            assert (f.engine.total_keystrokes == 1);
+
+            handled = f.send_key (Gdk.Key.Escape, 0);
+            assert (handled);
+            assert (f.engine.state == EngineState.IDLE);
+            assert (f.engine.total_keystrokes == 0);
+            assert (f.stack.visible_child_name == "typing");
+
+            // 3. COMPLETED state
+            for (int i = 0; i < 10; i++) {
+                string w = f.engine.words[f.engine.current_word_index].text;
+                f.type_word_and_space (w);
+            }
+            assert (f.engine.state == EngineState.COMPLETED);
+            assert (f.stack.visible_child_name == "results");
+
+            handled = f.send_key (Gdk.Key.Escape, 0);
+            assert (handled);
+            assert (f.engine.state == EngineState.IDLE);
+            assert (f.stack.visible_child_name == "typing");
+        });
+
+        Test.add_func ("/window/shortcuts/tab_restarts_and_halts_focus_navigation", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked (); // 10 words
+
+            // IDLE state
+            bool handled = f.send_key (Gdk.Key.Tab, 0);
+            assert (handled); // Must return true to halt GTK focus cycling!
+            assert (f.engine.state == EngineState.IDLE);
+            assert (f.stack.visible_child_name == "typing");
+
+            // RUNNING state
+            f.type_char ('b');
+            assert (f.engine.state == EngineState.RUNNING);
+            handled = f.send_key (Gdk.Key.Tab, 0);
+            assert (handled);
+            assert (f.engine.state == EngineState.IDLE);
+            assert (f.stack.visible_child_name == "typing");
+
+            // COMPLETED state
+            for (int i = 0; i < 10; i++) {
+                string w = f.engine.words[f.engine.current_word_index].text;
+                f.type_word_and_space (w);
+            }
+            assert (f.engine.state == EngineState.COMPLETED);
+            assert (f.stack.visible_child_name == "results");
+
+            handled = f.send_key (Gdk.Key.Tab, 0);
+            assert (handled);
+            assert (f.engine.state == EngineState.IDLE);
+            assert (f.stack.visible_child_name == "typing");
+        });
+
+        Test.add_func ("/window/shortcuts/shift_tab_restart", () => {
+            var f = new TestFixture ();
+            f.type_char ('c');
+            assert (f.engine.state == EngineState.RUNNING);
+
+            bool handled = f.send_key (Gdk.Key.ISO_Left_Tab, Gdk.ModifierType.SHIFT_MASK);
+            assert (handled);
+            assert (f.engine.state == EngineState.IDLE);
+            assert (f.stack.visible_child_name == "typing");
+        });
+
+        Test.add_func ("/window/shortcuts/results_page_enter_and_space_and_button", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked ();
+
+            // Return key
+            f.complete_session ();
+            bool handled = f.send_key (Gdk.Key.Return, 0);
+            assert (handled);
+            assert (f.stack.visible_child_name == "typing");
+            assert (f.engine.state == EngineState.IDLE);
+
+            // KP_Enter key
+            f.complete_session ();
+            handled = f.send_key (Gdk.Key.KP_Enter, 0);
+            assert (handled);
+            assert (f.stack.visible_child_name == "typing");
+            assert (f.engine.state == EngineState.IDLE);
+
+            // Space key on results
+            f.complete_session ();
+            handled = f.send_key (Gdk.Key.space, 0);
+            assert (handled);
+            assert (f.stack.visible_child_name == "typing");
+            assert (f.engine.state == EngineState.IDLE);
+
+            // Flat restart button clicked
+            f.complete_session ();
+            f.restart_btn.clicked ();
+            assert (f.stack.visible_child_name == "typing");
+            assert (f.engine.state == EngineState.IDLE);
+        });
+
+        Test.add_func ("/window/shortcuts/system_modifiers_pass_through", () => {
+            var f = new TestFixture ();
+            f.type_char ('x');
+            assert (f.engine.state == EngineState.RUNNING);
+
+            // Alt+Tab must NOT restart test (passed to compositor)
+            bool handled = f.send_key (Gdk.Key.Tab, Gdk.ModifierType.ALT_MASK);
+            assert (!handled);
+            assert (f.engine.state == EngineState.RUNNING);
+
+            // Super must pass through
+            handled = f.send_key (Gdk.Key.Super_L, Gdk.ModifierType.SUPER_MASK);
+            assert (!handled);
+            assert (f.engine.state == EngineState.RUNNING);
+
+            // Ctrl+Q passes through
+            handled = f.send_key (Gdk.Key.q, Gdk.ModifierType.CONTROL_MASK);
+            assert (!handled);
+            assert (f.engine.state == EngineState.RUNNING);
+        });
+
+        // --- 3. Results View Verification ---
+        Test.add_func ("/window/results/perfect_run_all_metrics", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked (); // 10 words
+
+            int target_chars = 0;
+            for (int i = 0; i < 10; i++) {
+                string w = f.engine.words[i].text;
+                target_chars += (int) w.char_count ();
+                f.type_word_and_space (w);
+            }
+
+            assert (f.engine.state == EngineState.COMPLETED);
+            assert (f.stack.visible_child_name == "results");
+
+            // Hero metrics
+            int expected_wpm = (int) Math.round (f.engine.get_net_wpm ());
+            assert (f.result_wpm.get_text () == "%d".printf (expected_wpm));
+            assert (f.result_acc.get_text () == "100%");
+            assert (f.result_type.get_text () == "words 10");
+
+            int expected_raw = (int) Math.round (f.engine.get_raw_wpm ());
+            assert (f.result_raw.get_text () == "%d wpm".printf (expected_raw));
+
+            // Breakdown: cor / inc / ext / mis
+            int cor, inc, ext, mis;
+            f.parse_breakdown (out cor, out inc, out ext, out mis);
+            assert (cor == target_chars);
+            assert (inc == 0);
+            assert (ext == 0);
+            assert (mis == 0);
+        });
+
+        Test.add_func ("/window/results/typos_breakdown", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked (); // 10 words
+
+            int total_target_chars = 0;
+            int typo_count = 0;
+
+            for (int i = 0; i < 10; i++) {
+                string w = f.engine.words[i].text;
+                total_target_chars += (int) w.char_count ();
+
+                if (i == 0 || i == 3) {
+                    // Introduce 1 typo in word 0 and word 3
+                    var builder = new StringBuilder ();
+                    for (int c = 0; c < w.char_count (); c++) {
+                        unichar ch = w.get_char (w.index_of_nth_char (c));
+                        if (c == 0) {
+                            builder.append_unichar (ch == 'z' ? 'a' : 'z');
+                            typo_count++;
+                        } else {
+                            builder.append_unichar (ch);
+                        }
+                    }
+                    f.type_word_and_space (builder.str);
+                } else {
+                    f.type_word_and_space (w);
+                }
+            }
+
+            assert (f.engine.state == EngineState.COMPLETED);
+            int cor, inc, ext, mis;
+            f.parse_breakdown (out cor, out inc, out ext, out mis);
+
+            assert (inc == typo_count);
+            assert (cor == total_target_chars - typo_count);
+            assert (ext == 0);
+            assert (mis == 0);
+
+            // Accuracy must be less than 100%
+            int acc = int.parse (f.result_acc.get_text ().replace ("%", ""));
+            assert (acc < 100 && acc > 80);
+        });
+
+        Test.add_func ("/window/results/overflow_breakdown", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked (); // 10 words
+
+            int total_target_chars = 0;
+            int total_extra = 0;
+
+            for (int i = 0; i < 10; i++) {
+                string w = f.engine.words[i].text;
+                total_target_chars += (int) w.char_count ();
+
+                if (i == 1 || i == 5) {
+                    // Type word + 3 extra chars
+                    f.type_word_and_space (w + "xyz");
+                    total_extra += 3;
+                } else {
+                    f.type_word_and_space (w);
+                }
+            }
+
+            assert (f.engine.state == EngineState.COMPLETED);
+            int cor, inc, ext, mis;
+            f.parse_breakdown (out cor, out inc, out ext, out mis);
+
+            assert (cor == total_target_chars);
+            assert (inc == 0);
+            assert (ext == total_extra);
+            assert (mis == 0);
+        });
+
+        Test.add_func ("/window/results/missed_breakdown_early_space", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked (); // 10 words
+
+            int total_correct = 0;
+            int total_missed = 0;
+
+            for (int i = 0; i < 10; i++) {
+                string w = f.engine.words[i].text;
+
+                if (i == 2 && w.char_count () > 2) {
+                    // Type only first 2 chars then space (early commit)
+                    string partial = w.substring (0, (long) w.index_of_nth_char (2));
+                    f.type_word_and_space (partial);
+                    total_correct += 2;
+                    total_missed += (int) (w.char_count () - 2);
+                } else {
+                    f.type_word_and_space (w);
+                    total_correct += (int) w.char_count ();
+                }
+            }
+
+            assert (f.engine.state == EngineState.COMPLETED);
+            int cor, inc, ext, mis;
+            f.parse_breakdown (out cor, out inc, out ext, out mis);
+
+            assert (cor == total_correct);
+            assert (inc == 0);
+            assert (ext == 0);
+            assert (mis == total_missed);
+        });
+
+        Test.add_func ("/window/results/combined_adversarial_oracle", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked (); // 10 words
+
+            int oracle_cor = 0;
+            int oracle_inc = 0;
+            int oracle_ext = 0;
+            int oracle_mis = 0;
+
+            for (int i = 0; i < 10; i++) {
+                string w = f.engine.words[i].text;
+                long len = w.char_count ();
+
+                if (i == 0) {
+                    // Word 0: Perfect
+                    f.type_word_and_space (w);
+                    oracle_cor += (int) len;
+                } else if (i == 1 && len >= 3) {
+                    // Word 1: 1 typo, 1 extra
+                    var builder = new StringBuilder ();
+                    for (int c = 0; c < len; c++) {
+                        unichar ch = w.get_char (w.index_of_nth_char (c));
+                        builder.append_unichar (c == 0 ? (ch == 'x' ? 'y' : 'x') : ch);
+                    }
+                    builder.append ("q"); // 1 extra
+                    f.type_word_and_space (builder.str);
+                    oracle_inc += 1;
+                    oracle_cor += (int) (len - 1);
+                    oracle_ext += 1;
+                } else if (i == 2 && len >= 4) {
+                    // Word 2: early space, 2 chars missed
+                    string sub = w.substring (0, (long) w.index_of_nth_char (len - 2));
+                    f.type_word_and_space (sub);
+                    oracle_cor += (int) (len - 2);
+                    oracle_mis += 2;
+                } else {
+                    f.type_word_and_space (w);
+                    oracle_cor += (int) len;
+                }
+            }
+
+            assert (f.engine.state == EngineState.COMPLETED);
+            int cor, inc, ext, mis;
+            f.parse_breakdown (out cor, out inc, out ext, out mis);
+
+            assert (cor == oracle_cor);
+            assert (inc == oracle_inc);
+            assert (ext == oracle_ext);
+            assert (mis == oracle_mis);
+        });
+
+        Test.add_func ("/window/results/time_mode_expiry_and_metrics", () => {
+            var f = new TestFixture ();
+            f.time_buttons[0].clicked (); // 15 seconds
+            assert (f.engine.mode == TestMode.TIME);
+            assert (f.engine.mode_limit == 15);
+
+            // Type 2 words
+            string w0 = f.engine.words[0].text;
+            f.type_word_and_space (w0);
+            assert (f.engine.state == EngineState.RUNNING);
+
+            string w1 = f.engine.words[1].text;
+            // Type 2 characters of w1
+            if (w1.char_count () >= 2) {
+                f.type_char (w1.get_char (w1.index_of_nth_char (0)));
+                f.type_char (w1.get_char (w1.index_of_nth_char (1)));
+            }
+
+            // Complete time mode session
+            f.engine.finish_test ();
+            assert (f.engine.state == EngineState.COMPLETED);
+            assert (f.stack.visible_child_name == "results");
+            assert (f.result_type.get_text () == "time 15s");
+
+            int cor, inc, ext, mis;
+            f.parse_breakdown (out cor, out inc, out ext, out mis);
+            assert (cor >= (int) w0.char_count ());
+            assert (ext == 0);
+            // Incomplete final word does not penalize missed in time mode
+            assert (mis == 0);
+        });
+
+        // --- 4. HUD & Mode Capsule State ---
+        Test.add_func ("/window/hud/words_and_time_hud_updates", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked (); // 10 words
+            assert (f.hud_progress.get_text () == "0/10");
+
+            f.type_word_and_space (f.engine.words[0].text);
+            assert (f.hud_progress.get_text () == "1/10");
+
+            f.type_word_and_space (f.engine.words[1].text);
+            assert (f.hud_progress.get_text () == "2/10");
+
+            // Switch to Time 30
+            f.time_buttons[1].clicked ();
+            assert (f.hud_progress.get_text () == "30");
+        });
+
+        Test.add_func ("/window/mode/category_and_limit_memory", () => {
+            var f = new TestFixture ();
+            // Default: words 25
+            assert (f.engine.mode == TestMode.WORDS);
+            assert (f.engine.mode_limit == 25);
+            assert (f.btn_words.has_css_class ("active"));
+            assert (!f.btn_time.has_css_class ("active"));
+
+            // Change to words 100
+            f.word_buttons[3].clicked ();
+            assert (f.engine.mode_limit == 100);
+            assert (f.word_buttons[3].has_css_class ("active"));
+
+            // Switch to time
+            f.btn_time.clicked ();
+            assert (f.engine.mode == TestMode.TIME);
+            assert (f.engine.mode_limit == 30); // Default time limit
+            assert (f.btn_time.has_css_class ("active"));
+
+            // Change time limit to 60
+            f.time_buttons[2].clicked ();
+            assert (f.engine.mode_limit == 60);
+
+            // Switch back to words - must restore 100!
+            f.btn_words.clicked ();
+            assert (f.engine.mode == TestMode.WORDS);
+            assert (f.engine.mode_limit == 100);
+
+            // Switch back to time - must restore 60!
+            f.btn_time.clicked ();
+            assert (f.engine.mode == TestMode.TIME);
+            assert (f.engine.mode_limit == 60);
+        });
+
+        Test.add_func ("/window/input/backspace_and_ctrl_backspace", () => {
+            var f = new TestFixture ();
+            f.type_string ("helo");
+            assert (f.engine.get_current_word ().typed == "helo");
+
+            // Regular backspace
+            bool handled = f.send_key (Gdk.Key.BackSpace, 0);
+            assert (handled);
+            assert (f.engine.get_current_word ().typed == "hel");
+
+            // Ctrl+Backspace clears typed word
+            handled = f.send_key (Gdk.Key.BackSpace, Gdk.ModifierType.CONTROL_MASK);
+            assert (handled);
+            assert (f.engine.get_current_word ().typed == "");
+        });
+
+        // --- 5. Hardened Adversarial Stress Tests ---
+        Test.add_func ("/window/adversarial/forced_child_focus_still_intercepted", () => {
+            var f = new TestFixture ();
+            int click_count = 0;
+            f.btn_words.clicked.connect (() => { click_count++; });
+
+            // Force focus properties onto button
+            f.btn_words.can_focus = true;
+            f.btn_words.focus_on_click = true;
+            f.window.set_focus (f.btn_words);
+
+            // Send spacebar: capture phase on Window must intercept before button sees it!
+            bool handled = f.send_key (Gdk.Key.space, 0);
+            assert (handled);
+            assert (click_count == 0); // Button was NEVER activated!
+        });
+
+        Test.add_func ("/window/adversarial/all_typos_zero_accuracy_results", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked (); // 10 words
+
+            int total_chars = 0;
+            for (int i = 0; i < 10; i++) {
+                string w = f.engine.words[i].text;
+                total_chars += (int) w.char_count ();
+                var b = new StringBuilder ();
+                for (int c = 0; c < w.char_count (); c++) {
+                    unichar ch = w.get_char (w.index_of_nth_char (c));
+                    b.append_unichar (ch == 'x' ? 'y' : 'x');
+                }
+                f.type_word_and_space (b.str);
+            }
+
+            assert (f.engine.state == EngineState.COMPLETED);
+            assert (f.result_acc.get_text () == "0%");
+            assert (f.result_wpm.get_text () == "0");
+
+            int cor, inc, ext, mis;
+            f.parse_breakdown (out cor, out inc, out ext, out mis);
+            assert (cor == 0);
+            assert (inc == total_chars);
+            assert (ext == 0);
+            assert (mis == 0);
+        });
+
+        Test.add_func ("/window/adversarial/zero_keystroke_time_expiry", () => {
+            var f = new TestFixture ();
+            f.time_buttons[0].clicked (); // 15 seconds
+            assert (f.engine.mode == TestMode.TIME);
+
+            // Finish immediately without typing any keystrokes
+            f.engine.finish_test ();
+            assert (f.engine.state == EngineState.COMPLETED);
+            assert (f.stack.visible_child_name == "results");
+
+            assert (f.result_acc.get_text () == "100%");
+            assert (f.result_wpm.get_text () == "0");
+            assert (f.result_type.get_text () == "time 15s");
+
+            int cor, inc, ext, mis;
+            f.parse_breakdown (out cor, out inc, out ext, out mis);
+            assert (cor == 0);
+            assert (inc == 0);
+            assert (ext == 0);
+            assert (mis == 0);
+        });
+
+        Test.add_func ("/window/adversarial/massive_overflow_50_chars", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked (); // 10 words
+
+            int target_chars = 0;
+            for (int i = 0; i < 10; i++) {
+                string w = f.engine.words[i].text;
+                target_chars += (int) w.char_count ();
+                if (i == 0) {
+                    var b = new StringBuilder ();
+                    b.append (w);
+                    for (int k = 0; k < 50; k++) {
+                        b.append_c ('z');
+                    }
+                    f.type_word_and_space (b.str);
+                } else {
+                    f.type_word_and_space (w);
+                }
+            }
+
+            assert (f.engine.state == EngineState.COMPLETED);
+            int cor, inc, ext, mis;
+            f.parse_breakdown (out cor, out inc, out ext, out mis);
+            assert (cor == target_chars);
+            assert (inc == 0);
+            assert (ext == 50);
+            assert (mis == 0);
+        });
+
+        Test.add_func ("/window/adversarial/all_words_early_space", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked (); // 10 words
+
+            int total_chars = 0;
+            int total_typed = 0;
+            for (int i = 0; i < 10; i++) {
+                string w = f.engine.words[i].text;
+                total_chars += (int) w.char_count ();
+                unichar first = w.get_char (w.index_of_nth_char (0));
+                f.type_char (first);
+                total_typed++;
+                f.send_key (Gdk.Key.space, 0);
+            }
+
+            assert (f.engine.state == EngineState.COMPLETED);
+            int cor, inc, ext, mis;
+            f.parse_breakdown (out cor, out inc, out ext, out mis);
+            assert (cor == total_typed);
+            assert (inc == 0);
+            assert (ext == 0);
+            assert (mis == total_chars - total_typed);
+        });
+
+        Test.add_func ("/window/adversarial/unicode_utf8_breakdown", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked ();
+
+            // Inject known unicode words
+            f.engine.words[0] = new WordItem ("café");
+            f.engine.words[1] = new WordItem ("naïve");
+            f.engine.words[2] = new WordItem ("über");
+            f.engine.mode_limit = 3;
+
+            // Word 0: café typed perfectly -> 4 correct
+            f.type_word_and_space ("café");
+
+            // Word 1: naïve typed as nañveee -> 4 correct (n, a, v, e), 1 typo (ñ), 2 extra (e, e)
+            f.type_word_and_space ("nañveee");
+
+            // Word 2: über typed as üb and space -> 2 correct, 2 missed
+            f.type_word_and_space ("üb");
+
+            assert (f.engine.state == EngineState.COMPLETED);
+            int cor, inc, ext, mis;
+            f.parse_breakdown (out cor, out inc, out ext, out mis);
+            assert (cor == 4 + 4 + 2); // 10
+            assert (inc == 1);
+            assert (ext == 2);
+            assert (mis == 2);
+        });
+
+        Test.add_func ("/window/adversarial/rapid_mode_switching_during_typing", () => {
+            var f = new TestFixture ();
+            f.type_string ("typ");
+            assert (f.engine.state == EngineState.RUNNING);
+
+            // Switch limits and modes while RUNNING
+            f.word_buttons[2].clicked (); // words 50
+            assert (f.engine.state == EngineState.IDLE);
+            assert (f.engine.mode_limit == 50);
+            assert (f.stack.visible_child_name == "typing");
+
+            f.type_string ("mor");
+            assert (f.engine.state == EngineState.RUNNING);
+
+            f.btn_time.clicked (); // time 30
+            assert (f.engine.state == EngineState.IDLE);
+            assert (f.engine.mode == TestMode.TIME);
+
+            f.time_buttons[3].clicked (); // time 120
+            assert (f.engine.mode_limit == 120);
+
+            f.btn_words.clicked (); // back to words 50
+            assert (f.engine.mode == TestMode.WORDS);
+            assert (f.engine.mode_limit == 50);
+            assert (f.engine.state == EngineState.IDLE);
+        });
+
+        Test.add_func ("/window/adversarial/rapid_restart_100_cycles", () => {
+            var f = new TestFixture ();
+            for (int cycle = 0; cycle < 100; cycle++) {
+                f.type_char ('x');
+                assert (f.engine.state == EngineState.RUNNING);
+                if (cycle % 2 == 0) {
+                    f.send_key (Gdk.Key.Escape, 0);
+                } else {
+                    f.send_key (Gdk.Key.Tab, 0);
+                }
+                assert (f.engine.state == EngineState.IDLE);
+                assert (f.engine.total_keystrokes == 0);
+                assert (f.stack.visible_child_name == "typing");
+            }
+        });
+
+        Test.add_func ("/window/adversarial/non_printable_keys_do_not_corrupt", () => {
+            var f = new TestFixture ();
+            f.type_string ("word");
+            assert (f.engine.get_current_word ().typed == "word");
+
+            uint[] non_printable = {
+                Gdk.Key.F1, Gdk.Key.F5, Gdk.Key.F12,
+                Gdk.Key.Home, Gdk.Key.End,
+                Gdk.Key.Page_Up, Gdk.Key.Page_Down,
+                Gdk.Key.Left, Gdk.Key.Right, Gdk.Key.Up, Gdk.Key.Down,
+                Gdk.Key.Delete, Gdk.Key.Insert
+            };
+
+            foreach (var k in non_printable) {
+                bool handled = f.send_key (k, 0);
+                assert (!handled);
+                assert (f.engine.get_current_word ().typed == "word");
+            }
+        });
+
+        Test.add_func ("/window/adversarial/backspace_at_beginning_of_test_noop", () => {
+            var f = new TestFixture ();
+            assert (f.engine.state == EngineState.IDLE);
+
+            // Pressing backspace in IDLE must be safe and not corrupt anything
+            for (int i = 0; i < 5; i++) {
+                f.send_key (Gdk.Key.BackSpace, 0);
+                f.send_key (Gdk.Key.BackSpace, Gdk.ModifierType.CONTROL_MASK);
+            }
+            assert (f.engine.state == EngineState.IDLE);
+            assert (f.engine.total_keystrokes == 0);
+            assert (f.engine.error_keystrokes == 0);
+        });
+
+        Test.add_func ("/window/adversarial/backspace_and_retype_updates_results_cleanly", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked (); // 10 words
+
+            // Type 1st word with typo, backspace it, retype correctly
+            string w0 = f.engine.words[0].text;
+            f.type_char ('z'); // typo
+            f.send_key (Gdk.Key.BackSpace, 0); // delete
+            f.type_word_and_space (w0); // type correct word and space
+
+            // Finish remaining 9 words perfectly
+            for (int i = 1; i < 10; i++) {
+                f.type_word_and_space (f.engine.words[i].text);
+            }
+
+            assert (f.engine.state == EngineState.COMPLETED);
+            int cor, inc, ext, mis;
+            f.parse_breakdown (out cor, out inc, out ext, out mis);
+            assert (inc == 0); // Final word state has 0 typos!
+            assert (ext == 0);
+            assert (mis == 0);
+        });
+
+        Test.add_func ("/window/adversarial/full_100_words_session", () => {
+            var f = new TestFixture ();
+            f.word_buttons[3].clicked (); // 100 words
+            assert (f.engine.mode_limit == 100);
+
+            int total_target = 0;
+            for (int i = 0; i < 100; i++) {
+                string w = f.engine.words[i].text;
+                total_target += (int) w.char_count ();
+                f.type_word_and_space (w);
+            }
+
+            assert (f.engine.state == EngineState.COMPLETED);
+            assert (f.result_type.get_text () == "words 100");
+
+            int cor, inc, ext, mis;
+            f.parse_breakdown (out cor, out inc, out ext, out mis);
+            assert (cor == total_target);
+            assert (inc == 0);
+            assert (ext == 0);
+            assert (mis == 0);
+
+            // Restart from 100-word results
+            f.restart_btn.clicked ();
+            assert (f.stack.visible_child_name == "typing");
+            assert (f.engine.state == EngineState.IDLE);
+            assert (f.engine.mode_limit == 100);
+        });
+    }
+
+    public static int main (string[] args) {
+        Adw.init ();
+        Test.init (ref args);
+
+        register_all_tests ();
+
+        return Test.run ();
+    }
+}
