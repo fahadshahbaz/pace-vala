@@ -101,8 +101,8 @@ namespace Pace {
                         background-color: #2c2e31;
                         border-radius: 8px;
                         padding: 3px 6px;
-                        margin-top: 4px;
-                        margin-bottom: 4px;
+                        margin-top: 24px;
+                        margin-bottom: 8px;
                     }
 
                     .mode-separator {
@@ -301,6 +301,8 @@ namespace Pace {
         private Gtk.Widget build_header_controls () {
             var capsule = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 4);
             capsule.add_css_class ("mode-capsule");
+            capsule.margin_top = 24;
+            capsule.margin_bottom = 8;
 
             // Category selector (words, time)
             var cat_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 2);
@@ -583,7 +585,7 @@ namespace Pace {
         private Gtk.Widget build_footer_hints () {
             var box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 20);
             box.halign = Gtk.Align.CENTER;
-            box.margin_top = 28;
+            box.margin_top = 14;
             box.add_css_class ("footer-hints");
 
             var item_tab = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
