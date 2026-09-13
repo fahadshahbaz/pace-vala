@@ -184,77 +184,96 @@ namespace Pace {
                     .hero-lbl,
                     .wpm-hero-label {
                         font-family: 'Adwaita Mono', monospace;
-                        font-size: 15px;
-                        font-weight: 600;
-                        color: #646669;
-                        text-transform: lowercase;
-                        letter-spacing: 1px;
+                        font-size: 14px;
+                        font-weight: 700;
+                        color: #7f849c;
+                        text-transform: uppercase;
+                        letter-spacing: 2px;
+                        margin-bottom: 2px;
                     }
 
                     .wpm-hero,
                     .wpm-hero-val,
                     .acc-hero-val {
                         font-family: 'Adwaita Mono', monospace;
-                        font-size: 64px;
+                        font-size: 76px;
                         font-weight: 800;
                         color: #e2b714;
-                        letter-spacing: -1px;
+                        letter-spacing: -2px;
                     }
 
                     .results-stats-row {
-                        margin-top: 8px;
-                        margin-bottom: 24px;
+                        margin-top: 12px;
+                        margin-bottom: 16px;
                     }
 
                     .stat-block {
-                        background: none;
-                        border: none;
-                        box-shadow: none;
-                        padding: 0;
+                        background-color: rgba(255, 255, 255, 0.035);
+                        border: 1px solid rgba(255, 255, 255, 0.07);
+                        border-radius: 12px;
+                        padding: 16px 26px;
+                        min-width: 140px;
+                        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+                        transition: background-color 150ms ease, border-color 150ms ease;
+                    }
+
+                    .stat-block:hover {
+                        background-color: rgba(255, 255, 255, 0.06);
+                        border-color: rgba(226, 183, 20, 0.3);
                     }
 
                     .stat-lbl {
                         font-family: 'Adwaita Mono', monospace;
-                        font-size: 13px;
-                        font-weight: 600;
-                        color: #646669;
-                        text-transform: lowercase;
-                        letter-spacing: 0.5px;
+                        font-size: 11px;
+                        font-weight: 700;
+                        color: #7f849c;
+                        text-transform: uppercase;
+                        letter-spacing: 1.5px;
+                        margin-bottom: 4px;
                     }
 
                     .stat-val {
                         font-family: 'Adwaita Mono', monospace;
-                        font-size: 26px;
+                        font-size: 24px;
                         font-weight: 700;
-                        color: #e6e6e6;
+                        color: #f0f0f0;
+                        letter-spacing: 0.5px;
                     }
 
                     .stat-sublbl {
                         font-family: 'Adwaita Mono', monospace;
-                        font-size: 11px;
-                        font-weight: 500;
-                        color: #7f849c;
+                        font-size: 10px;
+                        font-weight: 600;
+                        color: #585b70;
+                        letter-spacing: 0.5px;
+                        margin-top: 4px;
                     }
 
                     .flat-restart-button,
                     .action-button {
                         font-family: 'Adwaita Mono', monospace;
-                        font-weight: 600;
+                        font-weight: 700;
                         font-size: 14px;
-                        padding: 8px 26px;
-                        border-radius: 6px;
-                        background-color: rgba(255, 255, 255, 0.06);
-                        color: #646669;
-                        border: 1px solid rgba(255, 255, 255, 0.08);
-                        box-shadow: none;
-                        transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+                        padding: 12px 36px;
+                        border-radius: 8px;
+                        background-color: rgba(226, 183, 20, 0.12);
+                        color: #e2b714;
+                        border: 1px solid rgba(226, 183, 20, 0.35);
+                        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+                        transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
                     }
 
                     .flat-restart-button:hover,
                     .action-button:hover {
-                        background-color: rgba(226, 183, 20, 0.15);
-                        color: #e2b714;
-                        border-color: rgba(226, 183, 20, 0.35);
+                        background-color: rgba(226, 183, 20, 0.22);
+                        color: #ffd700;
+                        border-color: rgba(226, 183, 20, 0.6);
+                        box-shadow: 0 4px 16px rgba(226, 183, 20, 0.2);
+                    }
+
+                    .flat-restart-button:active,
+                    .action-button:active {
+                        background-color: rgba(226, 183, 20, 0.3);
                     }
 
                     .flat-restart-button:focus,
@@ -482,14 +501,14 @@ namespace Pace {
         }
 
         private Gtk.Widget build_results_view () {
-            var results_page = new Gtk.Box (Gtk.Orientation.VERTICAL, 28);
+            var results_page = new Gtk.Box (Gtk.Orientation.VERTICAL, 32);
             results_page.valign = Gtk.Align.CENTER;
             results_page.halign = Gtk.Align.CENTER;
             results_page.margin_top = 32;
             results_page.margin_bottom = 32;
 
             // 1. Hero Row (WPM and Accuracy)
-            var hero_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 72);
+            var hero_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 96);
             hero_row.halign = Gtk.Align.CENTER;
 
             // Hero Column 1: WPM
@@ -520,8 +539,8 @@ namespace Pace {
 
             results_page.append (hero_row);
 
-            // 2. Secondary Metrics Row (Flat typography, zero cards)
-            var stats_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 48);
+            // 2. Secondary Metrics Row (Sleek Dark Cards)
+            var stats_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 16);
             stats_row.halign = Gtk.Align.CENTER;
             stats_row.add_css_class ("results-stats-row");
 
@@ -532,11 +551,12 @@ namespace Pace {
 
             results_page.append (stats_row);
 
-            // 3. Flat Restart Action & Keyboard Hint
-            var action_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 10);
+            // 3. Primary Restart Action & Keyboard Hint
+            var action_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 14);
             action_box.halign = Gtk.Align.CENTER;
+            action_box.margin_top = 8;
 
-            var restart_btn = new Gtk.Button.with_label ("Next Test");
+            var restart_btn = new Gtk.Button.with_label ("Next Test  →");
             restart_btn.add_css_class ("flat-restart-button");
             restart_btn.add_css_class ("action-button");
             restart_btn.can_focus = false;
