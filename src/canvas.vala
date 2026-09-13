@@ -75,7 +75,7 @@ namespace Pace {
             color_caret          = Gdk.RGBA () { red = 0.886f, green = 0.718f, blue = 0.078f, alpha = 1.0f }; // #e2b714 Accent Gold
             color_caret_inverted = Gdk.RGBA () { red = 0.118f, green = 0.118f, blue = 0.118f, alpha = 1.0f }; // #1e1e1e Dark Charcoal
 
-            font_desc = Pango.FontDescription.from_string ("Adwaita Mono, monospace 24");
+            font_desc = Pango.FontDescription.from_string ("Adwaita Mono, monospace 28");
 
             lines = new GenericArray<CanvasLine> ();
             word_to_line = null;

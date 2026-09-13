@@ -184,11 +184,11 @@ namespace Pace {
                     .hero-lbl,
                     .wpm-hero-label {
                         font-family: 'Adwaita Mono', monospace;
-                        font-size: 14px;
-                        font-weight: 700;
-                        color: #7f849c;
-                        text-transform: uppercase;
-                        letter-spacing: 2px;
+                        font-size: 16px;
+                        font-weight: 500;
+                        color: #646669;
+                        text-transform: lowercase;
+                        letter-spacing: 0.5px;
                         margin-bottom: 2px;
                     }
 
@@ -196,90 +196,77 @@ namespace Pace {
                     .wpm-hero-val,
                     .acc-hero-val {
                         font-family: 'Adwaita Mono', monospace;
-                        font-size: 76px;
+                        font-size: 64px;
                         font-weight: 800;
                         color: #e2b714;
-                        letter-spacing: -2px;
+                        letter-spacing: -1px;
                     }
 
                     .results-stats-row {
-                        margin-top: 12px;
-                        margin-bottom: 16px;
+                        margin-top: 16px;
+                        margin-bottom: 20px;
                     }
 
                     .stat-block {
-                        background-color: rgba(255, 255, 255, 0.035);
-                        border: 1px solid rgba(255, 255, 255, 0.07);
-                        border-radius: 12px;
-                        padding: 16px 26px;
-                        min-width: 140px;
-                        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-                        transition: background-color 150ms ease, border-color 150ms ease;
-                    }
-
-                    .stat-block:hover {
-                        background-color: rgba(255, 255, 255, 0.06);
-                        border-color: rgba(226, 183, 20, 0.3);
+                        background: transparent;
+                        border: none;
+                        box-shadow: none;
+                        padding: 0;
                     }
 
                     .stat-lbl {
                         font-family: 'Adwaita Mono', monospace;
-                        font-size: 11px;
-                        font-weight: 700;
-                        color: #7f849c;
-                        text-transform: uppercase;
-                        letter-spacing: 1.5px;
-                        margin-bottom: 4px;
+                        font-size: 15px;
+                        font-weight: 500;
+                        color: #646669;
+                        text-transform: lowercase;
+                        letter-spacing: 0.5px;
+                        margin-bottom: 2px;
                     }
 
                     .stat-val {
                         font-family: 'Adwaita Mono', monospace;
-                        font-size: 24px;
+                        font-size: 32px;
                         font-weight: 700;
-                        color: #f0f0f0;
-                        letter-spacing: 0.5px;
+                        color: #e2b714;
+                        letter-spacing: -0.5px;
                     }
 
                     .stat-sublbl {
                         font-family: 'Adwaita Mono', monospace;
-                        font-size: 10px;
-                        font-weight: 600;
-                        color: #585b70;
+                        font-size: 12px;
+                        font-weight: 500;
+                        color: #646669;
                         letter-spacing: 0.5px;
-                        margin-top: 4px;
+                        margin-top: 2px;
                     }
 
-                    .flat-restart-button,
-                    .action-button {
+                    .icon-action-btn {
+                        background: transparent;
+                        border: none;
+                        box-shadow: none;
+                        color: #646669;
                         font-family: 'Adwaita Mono', monospace;
+                        font-size: 24px;
                         font-weight: 700;
-                        font-size: 14px;
-                        padding: 12px 36px;
-                        border-radius: 8px;
-                        background-color: rgba(226, 183, 20, 0.12);
+                        padding: 6px 14px;
+                        border-radius: 6px;
+                        transition: color 150ms ease, transform 120ms ease;
+                    }
+
+                    .icon-action-btn:hover {
                         color: #e2b714;
-                        border: 1px solid rgba(226, 183, 20, 0.35);
-                        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-                        transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+                        background: transparent;
+                        transform: scale(1.2);
                     }
 
-                    .flat-restart-button:hover,
-                    .action-button:hover {
-                        background-color: rgba(226, 183, 20, 0.22);
+                    .icon-action-btn:active {
                         color: #ffd700;
-                        border-color: rgba(226, 183, 20, 0.6);
-                        box-shadow: 0 4px 16px rgba(226, 183, 20, 0.2);
+                        transform: scale(0.92);
                     }
 
-                    .flat-restart-button:active,
-                    .action-button:active {
-                        background-color: rgba(226, 183, 20, 0.3);
-                    }
-
-                    .flat-restart-button:focus,
-                    .flat-restart-button:focus-visible,
-                    .action-button:focus,
-                    .action-button:focus-visible {
+                    .icon-action-btn:focus,
+                    .icon-action-btn:focus-visible {
                         outline: none;
                         box-shadow: none;
                     }
@@ -501,13 +488,13 @@ namespace Pace {
         }
 
         private Gtk.Widget build_results_view () {
-            var results_page = new Gtk.Box (Gtk.Orientation.VERTICAL, 32);
+            var results_page = new Gtk.Box (Gtk.Orientation.VERTICAL, 36);
             results_page.valign = Gtk.Align.CENTER;
             results_page.halign = Gtk.Align.CENTER;
             results_page.margin_top = 32;
             results_page.margin_bottom = 32;
 
-            // 1. Hero Row (WPM and Accuracy)
+            // 1. Hero Row (WPM and Accuracy) - minimal, large, authentic Monkeytype
             var hero_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 96);
             hero_row.halign = Gtk.Align.CENTER;
 
@@ -539,39 +526,58 @@ namespace Pace {
 
             results_page.append (hero_row);
 
-            // 2. Secondary Metrics Row (Sleek Dark Cards)
-            var stats_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 16);
+            // 2. Secondary Metrics Row (Flat Minimal Numbers, Zero Cards)
+            var stats_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 56);
             stats_row.halign = Gtk.Align.CENTER;
             stats_row.add_css_class ("results-stats-row");
 
-            stats_row.append (make_stat_block ("test type", out result_type_value));
+            stats_row.append (make_stat_block ("test type", out result_type_value, "english"));
             stats_row.append (make_stat_block ("raw", out result_raw_value));
             stats_row.append (make_stat_block ("characters", out result_chars_value, "cor / inc / ext / mis"));
             stats_row.append (make_stat_block ("time", out result_time_value));
 
             results_page.append (stats_row);
 
-            // 3. Primary Restart Action & Keyboard Hint
-            var action_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 14);
+            // 3. Minimal Icon Action Buttons (Monkeytype: > ↻ !)
+            var action_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 24);
             action_box.halign = Gtk.Align.CENTER;
-            action_box.margin_top = 8;
+            action_box.margin_top = 16;
 
-            var restart_btn = new Gtk.Button.with_label ("Next Test  →");
-            restart_btn.add_css_class ("flat-restart-button");
-            restart_btn.add_css_class ("action-button");
-            restart_btn.can_focus = false;
-            restart_btn.focus_on_click = false;
+            var restart_btn = create_icon_action_button (">", "Next Test (Tab)");
             restart_btn.clicked.connect (() => {
                 restart_test ();
             });
 
-            var restart_hint = build_results_hint ();
+            var repeat_btn = create_icon_action_button ("↻", "Repeat Test (Enter)");
+            repeat_btn.clicked.connect (() => {
+                restart_test ();
+            });
+
+            var practice_btn = create_icon_action_button ("!", "Practice Words");
+            practice_btn.clicked.connect (() => {
+                restart_test ();
+            });
 
             action_box.append (restart_btn);
-            action_box.append (restart_hint);
+            action_box.append (repeat_btn);
+            action_box.append (practice_btn);
             results_page.append (action_box);
 
+            // 4. Subtle Keycap Hints
+            var restart_hint = build_results_hint ();
+            results_page.append (restart_hint);
+
             return results_page;
+        }
+
+        private Gtk.Button create_icon_action_button (string label, string tooltip) {
+            var btn = new Gtk.Button.with_label (label);
+            btn.can_focus = false;
+            btn.focus_on_click = false;
+            btn.tooltip_text = tooltip;
+            btn.add_css_class ("flat");
+            btn.add_css_class ("icon-action-btn");
+            return btn;
         }
 
         private Gtk.Widget build_footer_hints () {

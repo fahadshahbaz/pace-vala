@@ -86,7 +86,7 @@ canvas_test_exe = executable('test-canvas',
   install: false,
 )
 
-test('canvas-tests', canvas_test_exe, args: ['--tap'], protocol: 'tap')
+test('canvas-tests', canvas_test_exe, args: ['--tap'], protocol: 'tap', is_parallel: false)
 
 window_test_sources = files(
   'tests/test_window.vala',
@@ -102,5 +102,5 @@ window_test_exe = executable('test-window',
   install: false,
 )
 
-test('window-tests', window_test_exe, args: ['--tap'], protocol: 'tap')
+test('window-tests', window_test_exe, args: ['--tap'], protocol: 'tap', is_parallel: false)
 
