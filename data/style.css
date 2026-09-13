@@ -84,8 +84,8 @@ window.pace-window,
 .hud-accent,
 .ghost-hud {
     font-family: 'Adwaita Mono', monospace;
-    font-size: 24px;
-    font-weight: 700;
+    font-size: 32px;
+    font-weight: 800;
     color: #e2b714;
     letter-spacing: 0.5px;
 }

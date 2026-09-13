@@ -75,7 +75,7 @@ namespace Pace {
             color_caret          = Gdk.RGBA () { red = 0.886f, green = 0.718f, blue = 0.078f, alpha = 1.0f }; // #e2b714 Accent Gold
             color_caret_inverted = Gdk.RGBA () { red = 0.118f, green = 0.118f, blue = 0.118f, alpha = 1.0f }; // #1e1e1e Dark Charcoal
 
-            font_desc = Pango.FontDescription.from_string ("Adwaita Mono, monospace 28");
+            font_desc = Pango.FontDescription.from_string ("Adwaita Mono, monospace 34");
 
             lines = new GenericArray<CanvasLine> ();
             word_to_line = null;
@@ -115,7 +115,7 @@ namespace Pace {
                 natural = total_h;
             } else {
                 minimum = 320;
-                natural = 920;
+                natural = 960;
             }
         }
 
@@ -155,9 +155,14 @@ namespace Pace {
 
             var single_layout = create_pango_layout ("M");
             single_layout.set_font_description (font_desc);
-            single_layout.get_pixel_size (out w, out h);
-            if (w > 0) {
-                char_width = (double) w;
+            Pango.Rectangle p = single_layout.index_to_pos (0);
+            if (p.width > 0) {
+                char_width = (double) p.width / Pango.SCALE;
+            } else {
+                single_layout.get_pixel_size (out w, out h);
+                if (w > 0) {
+                    char_width = (double) w;
+                }
             }
 
             line_spacing = Math.round (line_height * 0.32);

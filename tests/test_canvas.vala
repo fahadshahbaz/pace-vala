@@ -27,14 +27,7 @@ namespace Pace.CanvasTests {
     }
 
     double get_pango_char_advance (Canvas canvas) {
-        var pango_ctx = canvas.get_pango_context ();
-        var layout = new Pango.Layout (pango_ctx);
-        var font_desc = Pango.FontDescription.from_string ("Adwaita Mono, monospace 28");
-        layout.set_font_description (font_desc);
-        layout.set_text ("MM", -1);
-        Pango.Rectangle p1 = layout.index_to_pos (0);
-        Pango.Rectangle p2 = layout.index_to_pos (1);
-        return (double)(p2.x - p1.x) / Pango.SCALE;
+        return canvas.get_char_width ();
     }
 
     /* =========================================================================
