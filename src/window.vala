@@ -38,8 +38,8 @@ namespace Pace {
             Object (
                 application: app,
                 title: "pace",
-                default_width: 860,
-                default_height: 520
+                default_width: 1000,
+                default_height: 600
             );
 
             // 1. Force Modern Libadwaita Dark Theme
@@ -157,13 +157,27 @@ namespace Pace {
                         letter-spacing: 0.5px;
                     }
 
-                    .footer-hints,
+                    /* Keycap Badges & Footer Keyboard Hints */
+                    .keycap {
+                        font-family: 'Adwaita Mono', monospace;
+                        font-size: 11px;
+                        font-weight: 700;
+                        color: #9399b2;
+                        background-color: #2c2e31;
+                        border: 1px solid rgba(255, 255, 255, 0.08);
+                        border-radius: 4px;
+                        padding: 2px 7px;
+                    }
+
+                    .footer-hints {
+                        opacity: 0.75;
+                    }
+
                     .hint-text {
                         font-family: 'Adwaita Mono', monospace;
-                        font-size: 13px;
+                        font-size: 12px;
                         font-weight: 500;
                         color: #646669;
-                        opacity: 0.6;
                         letter-spacing: 0.5px;
                     }
 
@@ -428,9 +442,10 @@ namespace Pace {
             stack.vexpand = true;
             stack.hexpand = true;
 
-            // Page 1: Typing View
+            // Page 1: Typing View (Centered Monkeytype Arena)
             var typing_page = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
             typing_page.valign = Gtk.Align.CENTER;
+            typing_page.halign = Gtk.Align.CENTER;
             typing_page.margin_top = 24;
             typing_page.margin_bottom = 24;
             typing_page.margin_start = 32;
@@ -444,7 +459,7 @@ namespace Pace {
             hud_progress.add_css_class ("ghost-hud");
             hud_progress.halign = Gtk.Align.START;
             hud_progress.margin_start = 8;
-            hud_progress.margin_bottom = 8;
+            hud_progress.margin_bottom = 12;
             hud_box.append (hud_progress);
 
             typing_page.append (hud_box);
@@ -453,11 +468,7 @@ namespace Pace {
             typing_page.append (canvas);
 
             // Footer keyboard hints
-            var hint = new Gtk.Label ("tab - restart / next    esc - restart test");
-            hint.add_css_class ("footer-hints");
-            hint.add_css_class ("hint-text");
-            hint.halign = Gtk.Align.CENTER;
-            hint.margin_top = 24;
+            var hint = build_footer_hints ();
             typing_page.append (hint);
 
             stack.add_named (typing_page, "typing");
@@ -534,15 +545,67 @@ namespace Pace {
                 restart_test ();
             });
 
-            var restart_hint = new Gtk.Label ("tab - next test  •  enter to restart");
-            restart_hint.add_css_class ("results-hint");
-            restart_hint.add_css_class ("hint-text");
+            var restart_hint = build_results_hint ();
 
             action_box.append (restart_btn);
             action_box.append (restart_hint);
             results_page.append (action_box);
 
             return results_page;
+        }
+
+        private Gtk.Widget build_footer_hints () {
+            var box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 20);
+            box.halign = Gtk.Align.CENTER;
+            box.margin_top = 28;
+            box.add_css_class ("footer-hints");
+
+            var item_tab = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+            var key_tab = new Gtk.Label ("tab");
+            key_tab.add_css_class ("keycap");
+            var desc_tab = new Gtk.Label ("restart / next");
+            desc_tab.add_css_class ("hint-text");
+            item_tab.append (key_tab);
+            item_tab.append (desc_tab);
+
+            var item_esc = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+            var key_esc = new Gtk.Label ("esc");
+            key_esc.add_css_class ("keycap");
+            var desc_esc = new Gtk.Label ("restart test");
+            desc_esc.add_css_class ("hint-text");
+            item_esc.append (key_esc);
+            item_esc.append (desc_esc);
+
+            box.append (item_tab);
+            box.append (item_esc);
+            return box;
+        }
+
+        private Gtk.Widget build_results_hint () {
+            var box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 20);
+            box.halign = Gtk.Align.CENTER;
+            box.margin_top = 4;
+            box.add_css_class ("results-hint");
+
+            var item_tab = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+            var key_tab = new Gtk.Label ("tab");
+            key_tab.add_css_class ("keycap");
+            var desc_tab = new Gtk.Label ("next test");
+            desc_tab.add_css_class ("hint-text");
+            item_tab.append (key_tab);
+            item_tab.append (desc_tab);
+
+            var item_enter = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+            var key_enter = new Gtk.Label ("enter");
+            key_enter.add_css_class ("keycap");
+            var desc_enter = new Gtk.Label ("repeat test");
+            desc_enter.add_css_class ("hint-text");
+            item_enter.append (key_enter);
+            item_enter.append (desc_enter);
+
+            box.append (item_tab);
+            box.append (item_enter);
+            return box;
         }
 
         private Gtk.Box make_stat_block (string label_text, out Gtk.Label value_label, string? sublabel_text = null) {

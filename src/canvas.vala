@@ -61,8 +61,8 @@ namespace Pace {
         public Canvas (Engine engine) {
             Object (
                 engine: engine,
-                hexpand: true,
-                vexpand: true
+                hexpand: false,
+                vexpand: false
             );
         }
 
@@ -106,6 +106,7 @@ namespace Pace {
             natural_baseline = -1;
 
             if (orientation == Gtk.Orientation.VERTICAL) {
+                update_font_metrics ();
                 int total_h = (int) Math.ceil (3 * line_height + 2 * line_spacing);
                 if (total_h <= 0) {
                     total_h = 160;
@@ -114,7 +115,7 @@ namespace Pace {
                 natural = total_h;
             } else {
                 minimum = 320;
-                natural = 800;
+                natural = 920;
             }
         }
 
