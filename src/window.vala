@@ -495,12 +495,8 @@ namespace Pace {
 
             typing_page.append (hud_box);
 
-            // 3-Line Rolling Canvas
+            // 3-Line Rolling Canvas (Distraction-free: zero footer button clutter)
             typing_page.append (canvas);
-
-            // Footer keyboard hints
-            var hint = build_footer_hints ();
-            typing_page.append (hint);
 
             stack.add_named (typing_page, "typing");
 
@@ -690,33 +686,6 @@ namespace Pace {
             btn.add_css_class ("flat");
             btn.add_css_class ("icon-action-btn");
             return btn;
-        }
-
-        private Gtk.Widget build_footer_hints () {
-            var box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 20);
-            box.halign = Gtk.Align.CENTER;
-            box.margin_top = 14;
-            box.add_css_class ("footer-hints");
-
-            var item_tab = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
-            var key_tab = new Gtk.Label ("tab");
-            key_tab.add_css_class ("keycap");
-            var desc_tab = new Gtk.Label ("restart / next");
-            desc_tab.add_css_class ("hint-text");
-            item_tab.append (key_tab);
-            item_tab.append (desc_tab);
-
-            var item_esc = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
-            var key_esc = new Gtk.Label ("esc");
-            key_esc.add_css_class ("keycap");
-            var desc_esc = new Gtk.Label ("restart test");
-            desc_esc.add_css_class ("hint-text");
-            item_esc.append (key_esc);
-            item_esc.append (desc_esc);
-
-            box.append (item_tab);
-            box.append (item_esc);
-            return box;
         }
 
         private Gtk.Widget build_results_hint () {
