@@ -56,7 +56,8 @@ namespace Pace.WindowTests {
 
 
         private void extract_widgets () {
-            var root = window.get_content () as Gtk.Box;
+            var overlay = window.get_content () as Gtk.Overlay;
+            var root = (overlay != null) ? (overlay.get_child () as Gtk.Box) : (window.get_content () as Gtk.Box);
             assert (root != null);
 
             var header = root.get_first_child () as Adw.HeaderBar;
@@ -1007,6 +1008,88 @@ namespace Pace.WindowTests {
             assert (f.stack.visible_child_name == "typing");
             assert (f.engine.state == EngineState.IDLE);
             assert (f.engine.mode_limit == 100);
+        });
+
+        Test.add_func ("/window/theme/registry_and_switching", () => {
+            var f = new TestFixture ();
+            var tm = ThemeManager.get_default ();
+            assert (tm.themes.length == 8);
+
+            assert (tm.get_theme_by_id ("tokyo-night") != null);
+            assert (tm.get_theme_by_id ("catppuccin-mocha") != null);
+            assert (tm.get_theme_by_id ("one-dark-pro") != null);
+            assert (tm.get_theme_by_id ("dracula") != null);
+            assert (tm.get_theme_by_id ("nord") != null);
+            assert (tm.get_theme_by_id ("gruvbox-dark") != null);
+            assert (tm.get_theme_by_id ("rose-pine") != null);
+            assert (tm.get_theme_by_id ("serika-dark") != null);
+
+            // Switch to Tokyo Night
+            bool ok = tm.set_theme_by_id ("tokyo-night");
+            assert (ok);
+            assert (tm.current_theme.id == "tokyo-night");
+
+            // Verify canvas caret color is updated to tokyo cyan/blue #7aa2f7
+            var caret_col = f.canvas.get_caret_color ();
+            assert (Math.fabs (caret_col.red - 0.478f) < 0.05f);
+
+            // Switch to Catppuccin Mocha
+            ok = tm.set_theme_by_id ("catppuccin-mocha");
+            assert (ok);
+            assert (tm.current_theme.id == "catppuccin-mocha");
+
+            // Reset back to Serika Dark
+            tm.set_theme_by_id ("serika-dark");
+            assert (tm.current_theme.id == "serika-dark");
+        });
+
+        Test.add_func ("/window/command_palette/open_close_toggle", () => {
+            var f = new TestFixture ();
+            var palette = f.window.get_command_palette ();
+            assert (palette != null);
+            assert (!palette.is_open);
+
+            // Open via Ctrl+K
+            bool handled = f.send_key (Gdk.Key.k, Gdk.ModifierType.CONTROL_MASK);
+            assert (handled);
+            assert (palette.is_open);
+
+            // Close via Escape
+            handled = f.send_key (Gdk.Key.Escape, 0);
+            assert (handled);
+            assert (!palette.is_open);
+
+            // Open again via Ctrl+K
+            handled = f.send_key (Gdk.Key.K, Gdk.ModifierType.CONTROL_MASK);
+            assert (handled);
+            assert (palette.is_open);
+
+            // Toggle close via Ctrl+K
+            handled = f.send_key (Gdk.Key.k, Gdk.ModifierType.CONTROL_MASK);
+            assert (handled);
+            assert (!palette.is_open);
+        });
+
+        Test.add_func ("/window/command_palette/navigation_and_activation", () => {
+            var f = new TestFixture ();
+            var palette = f.window.get_command_palette ();
+
+            // Open palette
+            f.send_key (Gdk.Key.k, Gdk.ModifierType.CONTROL_MASK);
+            assert (palette.is_open);
+
+            // Navigate down
+            f.send_key (Gdk.Key.Down, 0);
+
+            // Activate (selects 2nd item which is tokyo-night)
+            f.send_key (Gdk.Key.Return, 0);
+
+            // Palette should automatically close
+            assert (!palette.is_open);
+            assert (ThemeManager.get_default ().current_theme.id == "tokyo-night");
+
+            // Reset theme
+            ThemeManager.get_default ().set_theme_by_id ("serika-dark");
         });
     }
 

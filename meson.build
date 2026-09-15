@@ -45,6 +45,8 @@ sources = files(
   'src/window.vala',
   'src/engine.vala',
   'src/canvas.vala',
+  'src/theme.vala',
+  'src/command_palette.vala',
 )
 
 executable('pace',
@@ -77,6 +79,7 @@ canvas_test_sources = files(
   'tests/test_canvas.vala',
   'src/canvas.vala',
   'src/engine.vala',
+  'src/theme.vala',
 )
 
 canvas_test_exe = executable('test-canvas',
@@ -93,6 +96,8 @@ window_test_sources = files(
   'src/window.vala',
   'src/canvas.vala',
   'src/engine.vala',
+  'src/theme.vala',
+  'src/command_palette.vala',
 )
 
 window_test_exe = executable('test-window',

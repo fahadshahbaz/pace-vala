@@ -86,6 +86,16 @@ namespace Pace {
             start_blinking ();
         }
 
+        public void set_theme (Theme theme) {
+            color_text_default = theme.color_text_default;
+            color_text_correct = theme.color_text_correct;
+            color_text_error = theme.color_text_error;
+            color_text_overflow = theme.color_text_overflow;
+            color_caret = theme.color_caret;
+            color_caret_inverted = theme.color_caret_inverted;
+            queue_draw ();
+        }
+
         ~Canvas () {
             stop_blinking ();
             if (tick_id != 0) {
@@ -673,5 +683,7 @@ namespace Pace {
             }
             return -1;
         }
+        public Gdk.RGBA get_caret_color () { return color_caret; }
+        public Gdk.RGBA get_correct_color () { return color_text_correct; }
     }
 }

@@ -8,6 +8,9 @@ namespace Pace {
 
         private Gtk.Stack stack;
         private Gtk.Label hud_progress;
+        private Gtk.Overlay overlay;
+        private CommandPalette command_palette;
+        private Gtk.CssProvider theme_provider;
 
         // Header Mode Control State
         private TestMode current_mode = TestMode.WORDS;
@@ -285,6 +288,26 @@ namespace Pace {
                 provider,
                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
             );
+
+            theme_provider = new Gtk.CssProvider ();
+            style_context_add_provider_for_display (
+                Gdk.Display.get_default (),
+                theme_provider,
+                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 10
+            );
+
+            var tm = ThemeManager.get_default ();
+            tm.theme_changed.connect (on_theme_changed);
+            apply_theme (tm.current_theme);
+        }
+
+        private void on_theme_changed (Theme theme) {
+            apply_theme (theme);
+        }
+
+        private void apply_theme (Theme theme) {
+            theme_provider.load_from_string (theme.to_css ());
+            canvas.set_theme (theme);
         }
 
         private Gtk.Button create_mode_button (string label, string tooltip) {
@@ -486,7 +509,94 @@ namespace Pace {
             stack.add_named (results_page, "results");
 
             root.append (stack);
-            set_content (root);
+
+            overlay = new Gtk.Overlay ();
+            overlay.set_child (root);
+
+            command_palette = new CommandPalette ();
+            populate_command_palette ();
+            command_palette.closed.connect (() => {
+                this.set_focus (null);
+            });
+            overlay.add_overlay (command_palette);
+
+            set_content (overlay);
+        }
+
+        private void populate_command_palette () {
+            // 1. Themes
+            var tm = ThemeManager.get_default ();
+            for (int i = 0; i < (int) tm.themes.length; i++) {
+                var t = tm.themes[i];
+                string tid = t.id;
+                command_palette.add_command (new CommandItem (
+                    "theme-" + tid,
+                    t.name,
+                    t.description,
+                    "Theme",
+                    "Theme",
+                    () => {
+                        ThemeManager.get_default ().set_theme_by_id (tid);
+                    }
+                ));
+            }
+
+            // 2. Word count modes
+            for (int i = 0; i < (int) WORD_LIMITS.length; i++) {
+                int limit = WORD_LIMITS[i];
+                command_palette.add_command (new CommandItem (
+                    "words-%d".printf (limit),
+                    "%d Words".printf (limit),
+                    "Switch to %d words typing test".printf (limit),
+                    "Mode",
+                    "words",
+                    () => {
+                        set_word_limit (limit);
+                    }
+                ));
+            }
+
+            // 3. Time limit modes
+            for (int i = 0; i < (int) TIME_LIMITS.length; i++) {
+                int limit = TIME_LIMITS[i];
+                command_palette.add_command (new CommandItem (
+                    "time-%d".printf (limit),
+                    "%d Seconds".printf (limit),
+                    "Switch to %d seconds timed test".printf (limit),
+                    "Mode",
+                    "time",
+                    () => {
+                        set_time_limit (limit);
+                    }
+                ));
+            }
+
+            // 4. Test Actions
+            command_palette.add_command (new CommandItem (
+                "action-next",
+                "Next / Restart Test",
+                "Start a new test with shuffled words",
+                "Action",
+                "tab / esc",
+                () => {
+                    restart_test ();
+                }
+            ));
+
+            command_palette.add_command (new CommandItem (
+                "action-repeat",
+                "Repeat Test",
+                "Repeat the same word test",
+                "Action",
+                "enter",
+                () => {
+                    restart_test ();
+                }
+            ));
+        }
+
+        public CommandPalette get_command_palette () {
+            return command_palette;
         }
 
         private Gtk.Widget build_results_view () {
@@ -670,6 +780,34 @@ namespace Pace {
         private bool on_key_pressed (Gtk.EventControllerKey ctrl, uint keyval, uint keycode, Gdk.ModifierType state) {
             // Guard system modifiers (Alt+Tab, Super, etc.) so compositor window switcher functions normally
             if ((state & (Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK)) != 0) {
+                return false;
+            }
+
+            // Command Palette Toggle: Ctrl+K
+            if ((state & Gdk.ModifierType.CONTROL_MASK) != 0 && (keyval == Gdk.Key.k || keyval == Gdk.Key.K)) {
+                command_palette.toggle ();
+                return true;
+            }
+
+            // When Command Palette is open, handle palette navigation and let typing pass through to search entry
+            if (command_palette.is_open) {
+                if (keyval == Gdk.Key.Escape) {
+                    command_palette.close ();
+                    return true;
+                }
+                if (keyval == Gdk.Key.Up) {
+                    command_palette.select_prev ();
+                    return true;
+                }
+                if (keyval == Gdk.Key.Down) {
+                    command_palette.select_next ();
+                    return true;
+                }
+                if (keyval == Gdk.Key.Return || keyval == Gdk.Key.KP_Enter) {
+                    command_palette.activate_selected ();
+                    return true;
+                }
+                // Allow search_entry to receive all characters and editing keystrokes
                 return false;
             }
 
