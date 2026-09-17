@@ -7,6 +7,7 @@ namespace Pace {
         private Canvas canvas;
         private ModeBar mode_bar;
         private ResultsView results_view;
+        private StatsView stats_view;
 
         private Gtk.Stack stack;
         private Gtk.Label hud_progress;
@@ -140,7 +141,7 @@ namespace Pace {
             mode_bar.time_limit_selected.connect (set_time_limit);
             root.append (mode_bar);
 
-            // Stack for switching between Typing Canvas and Flat Results
+            // Stack for switching between Typing Canvas, Flat Results, and Stats
             stack = new Gtk.Stack ();
             stack.transition_type = Gtk.StackTransitionType.CROSSFADE;
             stack.transition_duration = 250;
@@ -203,7 +204,14 @@ namespace Pace {
             results_view = new ResultsView ();
             results_view.restart_requested.connect (restart_test);
             results_view.repeat_requested.connect (repeat_test);
+            results_view.practice_requested.connect (on_practice_requested);
+            results_view.stats_requested.connect (show_stats);
             stack.add_named (results_view, "results");
+
+            // Page 3: Dedicated Statistics & History View
+            stats_view = new StatsView ();
+            stats_view.back_requested.connect (switch_to_typing);
+            stack.add_named (stats_view, "stats");
 
             root.append (stack);
 
@@ -344,6 +352,17 @@ namespace Pace {
                     repeat_test ();
                 }
             ));
+
+            command_palette.add_command (new CommandItem (
+                "view-stats",
+                "Stats > View statistics & history",
+                "View all-time metrics, personal bests, and test history",
+                "Stats",
+                "s",
+                () => {
+                    toggle_stats ();
+                }
+            ));
         }
 
         public CommandPalette get_command_palette () {
@@ -393,24 +412,41 @@ namespace Pace {
                 return false;
             }
 
-            // Escape restarts; Shift+Tab remains a quick-restart alias.
-            if (keyval == Gdk.Key.ISO_Left_Tab || keyval == Gdk.Key.Escape ||
-                (keyval == Gdk.Key.Tab && (state & Gdk.ModifierType.SHIFT_MASK) != 0)) {
-                restart_test ();
-                return true;
+            // On stats page: Escape returns to typing
+            if (stack.visible_child_name == "stats") {
+                if (keyval == Gdk.Key.Escape || keyval == Gdk.Key.ISO_Left_Tab) {
+                    switch_to_typing ();
+                    return true;
+                }
+                return false;
             }
 
-            // On results: Enter repeats the same words; Space starts a new test.
+            // On results: Enter repeats; Space/Esc restarts; s opens stats; p practices errors
             if (stack.visible_child_name == "results") {
                 if (keyval == Gdk.Key.Return || keyval == Gdk.Key.KP_Enter) {
                     repeat_test ();
                     return true;
                 }
-                if (keyval == Gdk.Key.space) {
+                if (keyval == Gdk.Key.space || keyval == Gdk.Key.Escape || keyval == Gdk.Key.ISO_Left_Tab) {
                     restart_test ();
                     return true;
                 }
+                if (keyval == Gdk.Key.s || keyval == Gdk.Key.S) {
+                    show_stats ();
+                    return true;
+                }
+                if (keyval == Gdk.Key.p || keyval == Gdk.Key.P) {
+                    on_practice_requested ();
+                    return true;
+                }
                 return false;
+            }
+
+            // Escape restarts; Shift+Tab remains a quick-restart alias.
+            if (keyval == Gdk.Key.ISO_Left_Tab || keyval == Gdk.Key.Escape ||
+                (keyval == Gdk.Key.Tab && (state & Gdk.ModifierType.SHIFT_MASK) != 0)) {
+                restart_test ();
+                return true;
             }
 
             // Backspace handling
@@ -492,8 +528,38 @@ namespace Pace {
         }
 
         private void show_results () {
-            results_view.show_results (engine);
+            mode_bar.visible = true;
+            bool is_pb = false;
+            StatsStore.get_default ().record_result (engine, out is_pb);
+            results_view.show_results (engine, is_pb);
             stack.visible_child_name = "results";
+        }
+
+        private void show_stats () {
+            stop_timer_tick ();
+            mode_bar.visible = false;
+            stats_view.refresh ();
+            stack.visible_child_name = "stats";
+            this.set_focus (null);
+        }
+
+        private void toggle_stats () {
+            if (stack.visible_child_name == "stats") {
+                switch_to_typing ();
+            } else {
+                show_stats ();
+            }
+        }
+
+        private void on_practice_requested () {
+            var error_words = engine.get_error_words ();
+            if (error_words.length > 0) {
+                stop_timer_tick ();
+                engine.start_practice_words (error_words);
+                switch_to_typing ();
+                update_hud ();
+                this.set_focus (null);
+            }
         }
 
         private void repeat_test () {
@@ -513,6 +579,7 @@ namespace Pace {
         }
 
         private void switch_to_typing () {
+            mode_bar.visible = true;
             stack.visible_child_name = "typing";
         }
     }

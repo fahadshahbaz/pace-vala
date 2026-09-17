@@ -13,6 +13,7 @@ namespace Pace.WindowTests {
         public Pace.Engine engine;
         public Pace.Canvas canvas;
         public Gtk.Stack stack;
+        public Gtk.Box mode_capsule;
         public Gtk.Label hud_progress;
 
         public Gtk.Button btn_words;
@@ -65,6 +66,7 @@ namespace Pace.WindowTests {
 
             var capsule = header.get_next_sibling () as Gtk.Box;
             assert (capsule != null && capsule.has_css_class ("mode-capsule"));
+            mode_capsule = capsule;
 
             stack = capsule.get_next_sibling () as Gtk.Stack;
             assert (stack != null);
@@ -119,48 +121,28 @@ namespace Pace.WindowTests {
             assert (engine != null);
 
             // Results page
-            var results_page = stack.get_child_by_name ("results") as Gtk.Box;
+            var results_page = stack.get_child_by_name ("results") as ResultsView;
             assert (results_page != null);
 
-            var hero_row = results_page.get_first_child () as Gtk.Box;
-            assert (hero_row != null);
-
-            var wpm_box = hero_row.get_first_child () as Gtk.Box;
-            assert (wpm_box != null);
-            result_wpm = wpm_box.get_first_child ().get_next_sibling () as Gtk.Label;
+            result_wpm = results_page.result_wpm_value;
             assert (result_wpm != null);
 
-            var acc_box = wpm_box.get_next_sibling () as Gtk.Box;
-            assert (acc_box != null);
-            result_acc = acc_box.get_first_child ().get_next_sibling () as Gtk.Label;
+            result_acc = results_page.result_acc_value;
             assert (result_acc != null);
 
-            var stats_row = hero_row.get_next_sibling () as Gtk.Box;
-            assert (stats_row != null);
-
-            var stat0 = stats_row.get_first_child () as Gtk.Box;
-            assert (stat0 != null);
-            result_type = stat0.get_first_child ().get_next_sibling () as Gtk.Label;
+            result_type = results_page.result_type_value;
             assert (result_type != null);
 
-            var stat1 = stat0.get_next_sibling () as Gtk.Box;
-            assert (stat1 != null);
-            result_raw = stat1.get_first_child ().get_next_sibling () as Gtk.Label;
+            result_raw = results_page.result_raw_value;
             assert (result_raw != null);
 
-            var stat2 = stat1.get_next_sibling () as Gtk.Box;
-            assert (stat2 != null);
-            result_chars = stat2.get_first_child ().get_next_sibling () as Gtk.Label;
+            result_chars = results_page.result_chars_value;
             assert (result_chars != null);
 
-            var stat3 = stat2.get_next_sibling () as Gtk.Box;
-            assert (stat3 != null);
-            result_time = stat3.get_first_child ().get_next_sibling () as Gtk.Label;
+            result_time = results_page.result_time_value;
             assert (result_time != null);
 
-            var action_box = stats_row.get_next_sibling () as Gtk.Box;
-            assert (action_box != null);
-            restart_btn = action_box.get_first_child () as Gtk.Button;
+            restart_btn = results_page.restart_btn;
             assert (restart_btn != null);
 
             // Find key controller
@@ -1376,6 +1358,93 @@ namespace Pace.WindowTests {
 
             // Reset theme
             ThemeManager.get_default ().set_theme_by_id ("serika-dark");
+        });
+
+        Test.add_func ("/window/stats/store_record_and_overview", () => {
+            string test_db = "/tmp/test_pace_store_%ld.db".printf ((long) GLib.get_real_time ());
+            var store = new StatsStore (test_db);
+
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 2);
+            string w0 = engine.words[0].text;
+            for (int c = 0; c < w0.char_count (); c++) {
+                engine.handle_key (w0.get_char (w0.index_of_nth_char (c)));
+            }
+            engine.handle_key (' ');
+
+            // Sleep 550ms so get_elapsed_seconds() > 0.5s and net WPM > 0
+            Thread.usleep (550000);
+
+            string w1 = engine.words[1].text;
+            for (int c = 0; c < w1.char_count (); c++) {
+                engine.handle_key (w1.get_char (w1.index_of_nth_char (c)));
+            }
+            assert (engine.state == EngineState.COMPLETED);
+
+            bool is_pb = false;
+            bool ok = store.record_result (engine, out is_pb);
+            assert (ok);
+            assert (is_pb);
+
+            int total_tests = 0;
+            double total_time = 0.0, best_wpm = 0.0, avg_wpm = 0.0, avg_acc = 0.0;
+            store.get_overview_stats (out total_tests, out total_time, out best_wpm, out avg_wpm, out avg_acc);
+            assert (total_tests == 1);
+            assert (best_wpm > 0.0);
+            assert (avg_acc == 100.0);
+
+            var recents = store.get_recent_results (10);
+            assert (recents.length == 1);
+            assert (recents[0].mode == "words");
+            assert (recents[0].mode_limit == 2);
+
+            store.clear_history ();
+            store.get_overview_stats (out total_tests, out total_time, out best_wpm, out avg_wpm, out avg_acc);
+            assert (total_tests == 0);
+
+            FileUtils.unlink (test_db);
+        });
+
+        Test.add_func ("/window/stats/view_navigation_and_hotkeys", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked (); // 10 words mode
+
+            // Complete a session to land on results
+            f.complete_session ();
+            assert (f.stack.visible_child_name == "results");
+            assert (f.mode_capsule.visible);
+
+            // Press 's' to open stats
+            f.send_key (Gdk.Key.s, 0);
+            assert (f.stack.visible_child_name == "stats");
+            assert (!f.mode_capsule.visible);
+
+            // Press 'Escape' to return to typing
+            f.send_key (Gdk.Key.Escape, 0);
+            assert (f.stack.visible_child_name == "typing");
+            assert (f.mode_capsule.visible);
+
+            // From typing, open command palette and run stats
+            var palette = f.window.get_command_palette ();
+            f.send_key (Gdk.Key.Tab, 0);
+            assert (palette.is_open);
+
+            var card = palette.get_first_child ();
+            var search = card.get_first_child ().get_first_child ().get_next_sibling () as Gtk.Entry;
+            assert (search != null);
+            search.text = "stats";
+            f.send_key (Gdk.Key.Return, 0);
+
+            assert (!palette.is_open);
+            assert (f.stack.visible_child_name == "stats");
+            assert (!f.mode_capsule.visible);
+
+            // Press 'Escape' returns to typing
+            f.send_key (Gdk.Key.Escape, 0);
+            assert (f.stack.visible_child_name == "typing");
+            assert (f.mode_capsule.visible);
+
+            f.window.destroy ();
         });
     }
 

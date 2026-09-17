@@ -129,22 +129,22 @@ window.pace-window,
 .hero-lbl,
 .wpm-hero-label {
     font-family: 'Adwaita Mono', monospace;
-    font-size: 16px;
+    font-size: 24px;
     font-weight: 500;
     color: #646669;
     text-transform: lowercase;
     letter-spacing: 0.5px;
-    margin-bottom: 2px;
+    margin-bottom: -4px;
 }
 
 .wpm-hero,
 .wpm-hero-val,
 .acc-hero-val {
     font-family: 'Adwaita Mono', monospace;
-    font-size: 64px;
+    font-size: 96px;
     font-weight: 800;
-    color: #e2b714;
-    letter-spacing: -1px;
+    letter-spacing: -3px;
+    margin-bottom: 8px;
 }
 
 /* Flat Results: Secondary Metrics (Strictly Flat - Zero Cards) */
@@ -162,20 +162,19 @@ window.pace-window,
 
 .stat-lbl {
     font-family: 'Adwaita Mono', monospace;
-    font-size: 15px;
+    font-size: 18px;
     font-weight: 500;
     color: #646669;
     text-transform: lowercase;
     letter-spacing: 0.5px;
-    margin-bottom: 2px;
+    margin-bottom: -2px;
 }
 
 .stat-val {
     font-family: 'Adwaita Mono', monospace;
-    font-size: 32px;
+    font-size: 42px;
     font-weight: 700;
-    color: #e2b714;
-    letter-spacing: -0.5px;
+    letter-spacing: -1.5px;
 }
 
 .stat-sublbl {
@@ -229,33 +228,43 @@ window.pace-window,
     font-size: 20px;
 }
 
-.stat-lbl {
-    font-size: 12px;
-}
-
-.stat-val {
-    font-size: 22px;
-}
 
 /* Icon action buttons */
 .icon-action-btn {
-    min-width: 46px;
-    min-height: 46px;
-    padding: 0;
-    border-radius: 10px;
-    background-color: rgba(0, 0, 0, 0.35);
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    min-width: 36px;
+    min-height: 36px;
+    padding: 4px;
+    border-radius: 8px;
+    background: transparent;
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    outline: none;
     font-size: 22px;
+    transition: color 150ms ease, opacity 150ms ease;
 }
 
 .icon-action-btn:hover {
-    background-color: rgba(255, 255, 255, 0.08);
+    background: transparent;
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    outline: none;
     transform: none;
+}
+
+.icon-action-btn:active,
+.icon-action-btn:focus {
+    background: transparent;
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    outline: none;
 }
 
 .icon-action-btn:disabled {
     color: #494b50;
-    opacity: 0.5;
+    opacity: 0.35;
 }
 
 .icon-action-btn image {
@@ -269,4 +278,204 @@ window.pace-window,
 
 .icon-action-btn:active image {
     color: inherit;
+}
+
+/* Header Stats Icon Button (Legacy / unused) */
+.header-stats-btn {
+    min-width: 24px;
+    min-height: 24px;
+    padding: 2px 4px;
+    border-radius: 6px;
+    color: #646669;
+    background: transparent;
+    border: none;
+    transition: color 150ms ease, background-color 150ms ease;
+}
+
+.header-stats-btn:hover {
+    color: #e2b714;
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+/* Personal Best Badge */
+.pb-badge {
+    font-family: 'Adwaita Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 20px;
+    padding: 4px 14px;
+    letter-spacing: 0.5px;
+    transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+
+/* Result Velocity Chart Container */
+.result-chart-box {
+    background-color: rgba(0, 0, 0, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 8px;
+    padding: 4px 8px;
+    margin-top: 2px;
+    margin-bottom: 2px;
+}
+
+/* Stats Page Styling */
+.stats-page {
+    font-family: 'Adwaita Mono', monospace;
+    background-color: transparent;
+}
+
+.stats-nav-bar {
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    padding-bottom: 14px;
+}
+
+.stats-title {
+    font-family: 'Adwaita Mono', monospace;
+    font-size: 24px;
+    font-weight: 800;
+    color: #e6e6e6;
+    letter-spacing: 0.5px;
+}
+
+.stats-back-btn,
+.stats-clear-btn {
+    font-family: 'Adwaita Mono', monospace;
+    font-size: 14px;
+    font-weight: 600;
+    color: #9399b2;
+    padding: 6px 14px;
+    border-radius: 6px;
+    transition: color 150ms ease, background-color 150ms ease;
+}
+
+.stats-back-btn:hover {
+    color: #e2b714;
+    background-color: rgba(255, 255, 255, 0.08);
+}
+
+.stats-clear-btn:hover {
+    color: #e06c75;
+    background-color: rgba(224, 108, 117, 0.15);
+}
+
+.stats-overview-row {
+    margin-top: 8px;
+}
+
+.stats-card {
+    background-color: rgba(0, 0, 0, 0.26);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 14px 16px;
+}
+
+.stats-card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #9399b2;
+    text-transform: lowercase;
+    letter-spacing: 0.5px;
+}
+
+.stats-card-val {
+    font-size: 32px;
+    font-weight: 800;
+    color: #e2b714;
+    letter-spacing: -0.5px;
+    margin-top: 2px;
+}
+
+.stats-section-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: #d1d0c5;
+    text-transform: lowercase;
+    letter-spacing: 0.5px;
+    margin-top: 14px;
+}
+
+/* Personal Bests Grid */
+.stats-pb-grid {
+    background-color: rgba(0, 0, 0, 0.20);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 16px;
+}
+
+.pb-cell {
+    padding: 6px 10px;
+}
+
+.pb-cell-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #9399b2;
+    margin-bottom: 2px;
+}
+
+.pb-cell-val {
+    font-size: 18px;
+    font-weight: 700;
+    color: #e6e6e6;
+}
+
+/* History Rows */
+.stats-history-header {
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #9399b2;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.stats-history-row {
+    padding: 10px 14px;
+    border-radius: 8px;
+    background-color: rgba(0, 0, 0, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.04);
+    font-size: 14px;
+    transition: background-color 150ms ease;
+}
+
+.stats-history-row:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.hist-col-date {
+    color: #a6adc8;
+    font-size: 14px;
+}
+
+.hist-col-mode {
+    color: #cdd6f4;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.hist-col-wpm {
+    color: #e2b714;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.hist-col-raw {
+    color: #7f849c;
+    font-size: 14px;
+}
+
+.hist-col-acc {
+    color: #e6e6e6;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.hist-col-con {
+    color: #9399b2;
+    font-size: 14px;
+}
+
+.stats-empty-label {
+    color: #9399b2;
+    font-size: 16px;
+    font-weight: 500;
 }

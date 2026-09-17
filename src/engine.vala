@@ -65,6 +65,22 @@ namespace Pace {
         public int missed;
     }
 
+    public class TimelineSample : Object {
+        public int second { get; construct set; }
+        public double wpm { get; construct set; }
+        public double raw_wpm { get; construct set; }
+        public int errors { get; construct set; }
+
+        public TimelineSample (int second, double wpm, double raw_wpm, int errors) {
+            Object (
+                second: second,
+                wpm: wpm,
+                raw_wpm: raw_wpm,
+                errors: errors
+            );
+        }
+    }
+
     public class Engine : Object {
         public TestMode mode { get; set; default = TestMode.WORDS; }
         public int mode_limit { get; set; default = 25; }
@@ -94,8 +110,13 @@ namespace Pace {
         private double[] keystroke_intervals = new double[256];
         private int keystroke_intervals_count = 0;
 
+        private GenericArray<TimelineSample> timeline;
+        private int last_sampled_second = 0;
+        private int errors_in_current_second = 0;
+
         public Engine () {
             words = new GenericArray<WordItem> ();
+            timeline = new GenericArray<TimelineSample> ();
             load_dictionary ();
         }
 
@@ -150,6 +171,9 @@ namespace Pace {
 
             last_keystroke_us = 0;
             keystroke_intervals_count = 0;
+            timeline = new GenericArray<TimelineSample> ();
+            last_sampled_second = 0;
+            errors_in_current_second = 0;
 
             words = new GenericArray<WordItem> ();
             int count = (mode == TestMode.WORDS) ? limit : 80;
@@ -187,6 +211,9 @@ namespace Pace {
             }
             last_keystroke_us = 0;
             keystroke_intervals_count = 0;
+            timeline = new GenericArray<TimelineSample> ();
+            last_sampled_second = 0;
+            errors_in_current_second = 0;
             state_changed (state);
             text_changed ();
             text_updated ();
@@ -244,10 +271,12 @@ namespace Pace {
                     correct_keystrokes++;
                 } else {
                     error_keystrokes++;
+                    errors_in_current_second++;
                     current.had_error = true;
                 }
             } else {
                 error_keystrokes++;
+                errors_in_current_second++;
                 current.had_error = true;
             }
 
@@ -374,10 +403,22 @@ namespace Pace {
         public void tick () {
             if (state != EngineState.RUNNING) return;
 
+            double elapsed = get_elapsed_seconds ();
+            int current_sec = (int) Math.floor (elapsed);
+            while (last_sampled_second < current_sec) {
+                last_sampled_second++;
+                timeline.add (new TimelineSample (
+                    last_sampled_second,
+                    get_net_wpm (),
+                    get_raw_wpm (),
+                    errors_in_current_second
+                ));
+                errors_in_current_second = 0;
+            }
+
             if (mode == TestMode.TIME) {
                 int64 now = GLib.get_monotonic_time ();
-                double elapsed = (now - start_time_us) / 1000000.0;
-                if (elapsed >= (double) mode_limit) {
+                if ((now - start_time_us) >= ((int64) mode_limit * 1000000)) {
                     finish_test ();
                 }
             }
@@ -391,6 +432,20 @@ namespace Pace {
                 end_time_us = GLib.get_monotonic_time ();
             }
             state = EngineState.COMPLETED;
+
+            double elapsed = get_elapsed_seconds ();
+            int final_sec = (int) Math.round (elapsed);
+            if (final_sec < 1) final_sec = 1;
+            if (timeline.length == 0 || timeline[timeline.length - 1].second < final_sec) {
+                timeline.add (new TimelineSample (
+                    final_sec,
+                    get_net_wpm (),
+                    get_raw_wpm (),
+                    errors_in_current_second
+                ));
+                errors_in_current_second = 0;
+            }
+
             state_changed (state);
             completed ();
         }
@@ -494,6 +549,48 @@ namespace Pace {
             }
 
             return breakdown;
+        }
+
+        public unowned GenericArray<TimelineSample> get_timeline () {
+            return timeline;
+        }
+
+        public GenericArray<string> get_error_words () {
+            var error_words = new GenericArray<string> ();
+            for (int i = 0; i < (int) words.length; i++) {
+                var item = words[i];
+                if (item.had_error || (item.completed && !item.is_perfect ())) {
+                    error_words.add (item.text);
+                }
+            }
+            return error_words;
+        }
+
+        public void start_practice_words (GenericArray<string> practice_words) {
+            if (practice_words.length == 0) return;
+            this.mode = TestMode.WORDS;
+            this.mode_limit = (int) practice_words.length;
+            state = EngineState.IDLE;
+            current_word_index = 0;
+            start_time_us = 0;
+            end_time_us = 0;
+            total_keystrokes = 0;
+            correct_keystrokes = 0;
+            error_keystrokes = 0;
+            last_keystroke_us = 0;
+            keystroke_intervals_count = 0;
+            timeline = new GenericArray<TimelineSample> ();
+            last_sampled_second = 0;
+            errors_in_current_second = 0;
+
+            words = new GenericArray<WordItem> ();
+            for (int i = 0; i < (int) practice_words.length; i++) {
+                words.add (new WordItem (practice_words[i]));
+            }
+
+            state_changed (state);
+            text_changed ();
+            text_updated ();
         }
     }
 }

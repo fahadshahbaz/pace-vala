@@ -30,6 +30,7 @@ dependencies = [
   dependency('gtk4', version: '>= 4.10'),
   dependency('libadwaita-1', version: '>= 1.4'),
   dependency('pango'),
+  dependency('sqlite3'),
   m_dep,
 ]
 
@@ -45,6 +46,8 @@ sources = files(
   'src/window.vala',
   'src/mode_bar.vala',
   'src/results_view.vala',
+  'src/stats_store.vala',
+  'src/stats_view.vala',
   'src/engine.vala',
   'src/canvas.vala',
   'src/theme.vala',
@@ -98,6 +101,9 @@ window_test_sources = files(
   'src/window.vala',
   'src/mode_bar.vala',
   'src/results_view.vala',
+
+  'src/stats_store.vala',
+  'src/stats_view.vala',
   'src/canvas.vala',
   'src/engine.vala',
   'src/theme.vala',

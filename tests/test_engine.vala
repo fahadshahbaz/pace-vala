@@ -1420,6 +1420,52 @@ namespace Pace.Tests {
             assert (cb.missed == 0);
         });
     }
+
+    void register_telemetry_and_practice_tests () {
+        Test.add_func ("/engine/telemetry/timeline_samples_captured", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 2);
+            var w0 = engine.words[0].text;
+            type_chars (engine, w0);
+            engine.handle_key (' ');
+            var w1 = engine.words[1].text;
+            type_chars (engine, w1);
+
+            assert (engine.state == EngineState.COMPLETED);
+            var tl = engine.get_timeline ();
+            assert (tl.length >= 1);
+            assert (tl[tl.length - 1].second >= 1);
+            assert (tl[tl.length - 1].wpm >= 0.0);
+        });
+
+        Test.add_func ("/engine/practice/error_words_collected_and_started", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 3);
+            var w0 = engine.words[0].text;
+
+            // Introduce error in first word
+            engine.handle_key ('z');
+            type_chars (engine, w0.substring (1));
+            engine.handle_key (' ');
+
+            // Type second word perfectly
+            var w1 = engine.words[1].text;
+            type_chars (engine, w1);
+            engine.handle_key (' ');
+
+            var errs = engine.get_error_words ();
+            assert (errs.length == 1);
+            assert (errs[0] == w0);
+
+            // Start practice words
+            engine.start_practice_words (errs);
+            assert (engine.mode == TestMode.WORDS);
+            assert (engine.mode_limit == 1);
+            assert (engine.words.length == 1);
+            assert (engine.words[0].text == w0);
+            assert (engine.state == EngineState.IDLE);
+        });
+    }
 }
 
 int main (string[] args) {
@@ -1431,6 +1477,7 @@ int main (string[] args) {
     Pace.Tests.register_tier4_tests ();
     Pace.Tests.register_character_breakdown_tests ();
     Pace.Tests.register_optimization_and_buffer_tests ();
+    Pace.Tests.register_telemetry_and_practice_tests ();
 
     return GLib.Test.run ();
 }

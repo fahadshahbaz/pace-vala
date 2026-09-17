@@ -265,6 +265,10 @@ namespace Pace {
                 border_color
             );
 
+            int r = (int) Math.round (color_caret.red * 255.0);
+            int g = (int) Math.round (color_caret.green * 255.0);
+            int b = (int) Math.round (color_caret.blue * 255.0);
+
             sb.append_printf ("""
                 .command-palette-list { padding-bottom: 6px; }
                 .command-palette-row:selected { background-color: %s; }
@@ -273,7 +277,20 @@ namespace Pace {
                 .command-palette-empty { padding: 12px 18px; color: %s; }
                 .language-badge, .language-badge image { color: %s; }
                 .language-badge:hover, .language-badge:hover image { color: %s; }
-            """, text_color, surface_color, accent_color, text_muted_color, text_muted_color, text_color);
+                .pb-badge {
+                    color: %s;
+                    background-color: rgba(%d, %d, %d, 0.12);
+                    border: 1px solid rgba(%d, %d, %d, 0.35);
+                }
+                .wpm-hero-val,
+                .acc-hero-val,
+                .stat-val,
+                .stats-card-val,
+                .hist-col-wpm {
+                    color: %s;
+                }
+            """, text_color, surface_color, accent_color, text_muted_color, text_muted_color, text_color,
+                 accent_color, r, g, b, r, g, b, accent_color);
             return sb.str;
         }
     }
