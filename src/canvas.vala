@@ -479,13 +479,6 @@ namespace Pace {
             partition_lines (available_width);
             if (lines.length == 0) return;
 
-            update_scroll_target ();
-            if (engine.state == EngineState.IDLE) {
-                current_scroll_y = target_scroll_y;
-            } else if (Math.fabs (target_scroll_y - current_scroll_y) >= 0.3) {
-                start_glide ();
-            }
-
             int k = get_active_line_index ();
             float box_h = (float)(3 * line_height + 2 * line_spacing);
             float origin_y = (height > box_h) ? (float) Math.floor ((height - box_h) / 2.0f) : 0.0f;
@@ -684,20 +677,6 @@ namespace Pace {
             // Active Caret Positioning & Block Caret Rendering
             bool caret_encloses = false;
             if (is_active_line && line.caret_byte_in_line >= 0) {
-                target_caret_x = line_x + line.caret_pos_x;
-                target_caret_y = line_y + line.caret_pos_y;
-
-                // Instant snap on line wrap or IDLE reset
-                if (!smooth_caret || Math.fabs (target_caret_y - current_caret_y) > 1.0 || engine.state == EngineState.IDLE) {
-                    current_caret_x = target_caret_x;
-                    current_caret_y = target_caret_y;
-                }
-
-                // In-render fail-safe
-                if (Math.fabs (target_caret_x - current_caret_x) >= 0.3) {
-                    start_glide ();
-                }
-
                 // Defensive active glyph contrast guard:
                 // Active character only inverts to #1e1e1e when block caret encloses it
                 if (line.active_char_byte_start >= 0 && line.active_char_byte_end > line.active_char_byte_start) {
@@ -793,5 +772,6 @@ namespace Pace {
         }
         public Gdk.RGBA get_caret_color () { return color_caret; }
         public Gdk.RGBA get_correct_color () { return color_text_correct; }
+        public bool is_gliding () { return tick_id != 0; }
     }
 }

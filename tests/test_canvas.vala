@@ -850,6 +850,85 @@ namespace Pace.CanvasTests {
             // Caret metrology cached accurately
             assert (lines[0].caret_char_width > 0.0);
         });
+
+        // =====================================================================
+        // GROUP 7: SNAPSHOT RENDER PURITY (Ticket 02)
+        // =====================================================================
+        Test.add_func ("/canvas/purity/snapshot_is_side_effect_free", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 25);
+            var canvas = new Canvas (engine);
+            var win = new Gtk.Window ();
+            win.set_child (canvas);
+            canvas.realize ();
+            canvas.allocate (500, 400, -1, null);
+
+            var snapshot = new Gtk.Snapshot ();
+            canvas.snapshot (snapshot);
+
+            double target_x_0 = canvas.get_target_caret_x ();
+            double target_y_0 = canvas.get_target_caret_y ();
+            double current_x_0 = canvas.get_current_caret_x ();
+            double current_y_0 = canvas.get_current_caret_y ();
+            double scroll_y_0 = canvas.get_current_scroll_y ();
+            double target_scroll_y_0 = canvas.get_target_scroll_y ();
+
+            // Repeat snapshot 5 times: no coordinates or scroll targets must mutate
+            for (int i = 0; i < 5; i++) {
+                canvas.snapshot (snapshot);
+                assert (canvas.get_target_caret_x () == target_x_0);
+                assert (canvas.get_target_caret_y () == target_y_0);
+                assert (canvas.get_current_caret_x () == current_x_0);
+                assert (canvas.get_current_caret_y () == current_y_0);
+                assert (canvas.get_current_scroll_y () == scroll_y_0);
+                assert (canvas.get_target_scroll_y () == target_scroll_y_0);
+            }
+        });
+
+        Test.add_func ("/canvas/purity/snapshot_never_invokes_start_glide", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 25);
+            var canvas = new Canvas (engine);
+            var win = new Gtk.Window ();
+            win.set_child (canvas);
+            canvas.realize ();
+            canvas.allocate (500, 400, -1, null);
+
+            // In IDLE or settled state, canvas is not gliding
+            assert (!canvas.is_gliding ());
+
+            var snapshot = new Gtk.Snapshot ();
+            canvas.snapshot (snapshot);
+
+            // Snapshot must not trigger glide timer
+            assert (!canvas.is_gliding ());
+        });
+
+        Test.add_func ("/canvas/purity/caret_target_computed_prior_to_snapshot", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 10);
+            var canvas = new Canvas (engine);
+            var win = new Gtk.Window ();
+            win.set_child (canvas);
+            canvas.realize ();
+            canvas.allocate (500, 400, -1, null);
+
+            double init_x = canvas.get_target_caret_x ();
+            var w = engine.get_current_word ();
+            assert (w != null);
+
+            // Type character -> on_engine_text_changed immediately computes target
+            engine.handle_key (w.text.get_char (0));
+
+            double computed_x = canvas.get_target_caret_x ();
+            // Target must already be computed prior to calling snapshot
+            assert (computed_x > init_x);
+
+            // Now snapshot: target must remain identical
+            var snapshot = new Gtk.Snapshot ();
+            canvas.snapshot (snapshot);
+            assert (canvas.get_target_caret_x () == computed_x);
+        });
     }
 
     public static int main (string[] args) {
