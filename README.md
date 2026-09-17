@@ -18,6 +18,8 @@ meson compile -C build
 - **Enter** or click a result: run the command.
 - **Escape** or click outside: close without restarting the test.
 - Outside the bar, **Escape** or **Shift+Tab** starts a new test.
+- On the results page, **Enter** repeats the same words and **Space** starts a
+  new test.
 
 Search themes, word/time modes, smooth caret on/off, caret shapes, font sizes,
 next test, or repeat test. Active settings have a check mark. Repeat preserves
