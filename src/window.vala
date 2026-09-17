@@ -527,13 +527,15 @@ namespace Pace {
                 string tid = t.id;
                 command_palette.add_command (new CommandItem (
                     "theme-" + tid,
-                    t.name,
+                    "Theme > " + t.name,
                     t.description,
                     "Theme",
                     "Theme",
                     () => {
                         ThemeManager.get_default ().set_theme_by_id (tid);
-                    }
+                    },
+                    () => ThemeManager.get_default ().current_theme.id == tid,
+                    t.accent_color
                 ));
             }
 
@@ -542,13 +544,14 @@ namespace Pace {
                 int limit = WORD_LIMITS[i];
                 command_palette.add_command (new CommandItem (
                     "words-%d".printf (limit),
-                    "%d Words".printf (limit),
+                    "Mode > %d words".printf (limit),
                     "Switch to %d words typing test".printf (limit),
                     "Mode",
                     "words",
                     () => {
                         set_word_limit (limit);
-                    }
+                    },
+                    () => engine.mode == TestMode.WORDS && engine.mode_limit == limit
                 ));
             }
 
@@ -557,23 +560,50 @@ namespace Pace {
                 int limit = TIME_LIMITS[i];
                 command_palette.add_command (new CommandItem (
                     "time-%d".printf (limit),
-                    "%d Seconds".printf (limit),
+                    "Mode > %d seconds".printf (limit),
                     "Switch to %d seconds timed test".printf (limit),
                     "Mode",
                     "time",
                     () => {
                         set_time_limit (limit);
-                    }
+                    },
+                    () => engine.mode == TestMode.TIME && engine.mode_limit == limit
                 ));
             }
 
-            // 4. Test Actions
+            foreach (bool smooth in new bool[] { true, false }) {
+                bool enabled = smooth;
+                command_palette.add_command (new CommandItem (
+                    enabled ? "caret-smooth-on" : "caret-smooth-off",
+                    "Smooth caret > " + (enabled ? "on" : "off"),
+                    "Glide or snap between characters", "Caret", "",
+                    () => canvas.change_smooth_caret (enabled),
+                    () => canvas.smooth_caret == enabled));
+            }
+            foreach (CaretStyle style in new CaretStyle[] { CaretStyle.BLOCK, CaretStyle.LINE, CaretStyle.UNDERLINE }) {
+                CaretStyle option = style;
+                string name = option == CaretStyle.BLOCK ? "block" : (option == CaretStyle.LINE ? "line" : "underline");
+                command_palette.add_command (new CommandItem (
+                    "caret-style-" + name, "Caret style > " + name, "Cursor shape", "Caret", "",
+                    () => canvas.change_caret_style (option), () => canvas.caret_style == option));
+            }
+            // Keep the original 34pt default (~45.3px), with the port's pixel-size choices.
+            foreach (int size in new int[] { 0, 32, 36, 42, 48 }) {
+                int option = size;
+                command_palette.add_command (new CommandItem (
+                    "font-%d".printf (option),
+                    option == 0 ? "Font size > original (default)" : "Font size > %dpx".printf (option),
+                    "Typing text size", "Appearance", "",
+                    () => canvas.change_font_size (option), () => canvas.font_size == option));
+            }
+
+            // Test Actions
             command_palette.add_command (new CommandItem (
                 "action-next",
-                "Next / Restart Test",
+                "Action > Next test",
                 "Start a new test with shuffled words",
                 "Action",
-                "tab / esc",
+                "esc",
                 () => {
                     restart_test ();
                 }
@@ -581,12 +611,16 @@ namespace Pace {
 
             command_palette.add_command (new CommandItem (
                 "action-repeat",
-                "Repeat Test",
+                "Action > Repeat test",
                 "Repeat the same word test",
                 "Action",
-                "enter",
+                "",
                 () => {
-                    restart_test ();
+                    stop_timer_tick ();
+                    engine.repeat ();
+                    switch_to_typing ();
+                    update_hud ();
+                    this.set_focus (null);
                 }
             ));
         }
@@ -651,7 +685,7 @@ namespace Pace {
             action_box.halign = Gtk.Align.CENTER;
             action_box.margin_top = 16;
 
-            var restart_btn = create_icon_action_button (">", "Next Test (Tab)");
+            var restart_btn = create_icon_action_button (">", "Next Test (Escape)");
             restart_btn.clicked.connect (() => {
                 restart_test ();
             });
@@ -697,15 +731,15 @@ namespace Pace {
             var item_tab = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
             var key_tab = new Gtk.Label ("tab");
             key_tab.add_css_class ("keycap");
-            var desc_tab = new Gtk.Label ("next test");
+            var desc_tab = new Gtk.Label ("command line");
             desc_tab.add_css_class ("hint-text");
             item_tab.append (key_tab);
             item_tab.append (desc_tab);
 
             var item_enter = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
-            var key_enter = new Gtk.Label ("enter");
+            var key_enter = new Gtk.Label ("esc");
             key_enter.add_css_class ("keycap");
-            var desc_enter = new Gtk.Label ("repeat test");
+            var desc_enter = new Gtk.Label ("restart test");
             desc_enter.add_css_class ("hint-text");
             item_enter.append (key_enter);
             item_enter.append (desc_enter);
@@ -752,8 +786,9 @@ namespace Pace {
                 return false;
             }
 
-            // Command Palette Toggle: Ctrl+K
-            if ((state & Gdk.ModifierType.CONTROL_MASK) != 0 && (keyval == Gdk.Key.k || keyval == Gdk.Key.K)) {
+            // Tab opens the command line; retain Ctrl+K as an alias.
+            if ((keyval == Gdk.Key.Tab && (state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK)) == 0) ||
+                ((state & Gdk.ModifierType.CONTROL_MASK) != 0 && (keyval == Gdk.Key.k || keyval == Gdk.Key.K))) {
                 command_palette.toggle ();
                 return true;
             }
@@ -776,12 +811,15 @@ namespace Pace {
                     command_palette.activate_selected ();
                     return true;
                 }
+                // Keep keyboard focus inside the search entry.
+                if (keyval == Gdk.Key.ISO_Left_Tab || keyval == Gdk.Key.Tab) return true;
                 // Allow search_entry to receive all characters and editing keystrokes
                 return false;
             }
 
-            // Quick restart with Tab, Shift+Tab, or Escape (works globally on both typing and results pages)
-            if (keyval == Gdk.Key.Tab || keyval == Gdk.Key.ISO_Left_Tab || keyval == Gdk.Key.Escape) {
+            // Escape restarts; Shift+Tab remains a quick-restart alias.
+            if (keyval == Gdk.Key.ISO_Left_Tab || keyval == Gdk.Key.Escape ||
+                (keyval == Gdk.Key.Tab && (state & Gdk.ModifierType.SHIFT_MASK) != 0)) {
                 restart_test ();
                 return true; // Consumes Tab to halt GTK focus navigation!
             }

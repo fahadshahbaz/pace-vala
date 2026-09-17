@@ -1,4 +1,5 @@
 namespace Pace {
+    public enum CaretStyle { BLOCK, LINE, UNDERLINE }
     public class CanvasLine : Object {
         public int line_index;
         public int start_word_index;
@@ -46,6 +47,9 @@ namespace Pace {
         private double current_caret_y = 0.0;
         private double target_caret_x = 0.0;
         private double target_caret_y = 0.0;
+        public bool smooth_caret { get; private set; default = true; }
+        public CaretStyle caret_style { get; private set; default = CaretStyle.BLOCK; }
+        public int font_size { get; private set; default = 0; }
         private bool caret_visible = true;
         private uint blink_timer_id = 0;
         private uint tick_id = 0;
@@ -84,6 +88,33 @@ namespace Pace {
             engine.state_changed.connect (on_engine_state_changed);
 
             start_blinking ();
+        }
+
+        public void change_smooth_caret (bool enabled) {
+            smooth_caret = enabled;
+            if (!enabled) {
+                current_caret_x = target_caret_x;
+                current_caret_y = target_caret_y;
+            }
+            queue_draw ();
+        }
+
+        public void change_caret_style (CaretStyle style) {
+            caret_style = style;
+            queue_draw ();
+        }
+
+        public void change_font_size (int pixels) {
+            if (pixels != 0 && pixels != 32 && pixels != 36 && pixels != 42 && pixels != 48) return;
+            font_size = pixels;
+            font_desc = Pango.FontDescription.from_string ("Adwaita Mono, monospace 34");
+            if (pixels > 0) font_desc.set_absolute_size (pixels * Pango.SCALE);
+            char_width = 0;
+            line_height = 0;
+            layout_dirty = true;
+            update_font_metrics ();
+            queue_resize ();
+            queue_draw ();
         }
 
         public void set_theme (Theme theme) {
@@ -277,7 +308,7 @@ namespace Pace {
 
             target_caret_x = margin_x + ((double) char_offset * char_width);
 
-            if (Math.fabs (target_caret_y - current_caret_y) > 1.0 || engine.state == EngineState.IDLE) {
+            if (!smooth_caret || Math.fabs (target_caret_y - current_caret_y) > 1.0 || engine.state == EngineState.IDLE) {
                 current_caret_x = target_caret_x;
                 current_caret_y = target_caret_y;
             }
@@ -320,7 +351,7 @@ namespace Pace {
             // 2. Smooth horizontal caret glide within line
             if (Math.fabs (target_caret_y - current_caret_y) < 1.0) {
                 double diff_x = target_caret_x - current_caret_x;
-                if (Math.fabs (diff_x) < 0.3) {
+                if (!smooth_caret || Math.fabs (diff_x) < 0.3) {
                     current_caret_x = target_caret_x;
                 } else {
                     current_caret_x += diff_x * 0.42;
@@ -581,7 +612,7 @@ namespace Pace {
                 target_caret_y = line_y + (pos.y / (double) Pango.SCALE);
 
                 // Instant snap on line wrap or IDLE reset
-                if (Math.fabs (target_caret_y - current_caret_y) > 1.0 || engine.state == EngineState.IDLE) {
+                if (!smooth_caret || Math.fabs (target_caret_y - current_caret_y) > 1.0 || engine.state == EngineState.IDLE) {
                     current_caret_x = target_caret_x;
                     current_caret_y = target_caret_y;
                 }
@@ -595,7 +626,7 @@ namespace Pace {
                 // Active character only inverts to #1e1e1e when block caret encloses it
                 if (active_char_byte_start >= 0 && active_char_byte_end > active_char_byte_start) {
                     double threshold = (char_width > 0.0) ? (char_width * 0.5) : 8.0;
-                    bool caret_encloses = caret_visible &&
+                    bool caret_encloses = caret_style == CaretStyle.BLOCK && caret_visible &&
                                           engine.state != EngineState.COMPLETED &&
                                           (Math.fabs (current_caret_x - target_caret_x) < threshold);
                     var col = caret_encloses ? color_caret_inverted : color_text_default;
@@ -606,13 +637,16 @@ namespace Pace {
                     double cw = pos.width / (double) Pango.SCALE;
                     double cw_draw = (cw > 0) ? cw : char_width;
 
+                    float caret_top = (float) current_caret_y + 2.0f;
+                    float caret_width = (float) cw_draw;
+                    float caret_height = (float) line_height - 4.0f;
+                    if (caret_style == CaretStyle.LINE) caret_width = 3.0f;
+                    if (caret_style == CaretStyle.UNDERLINE) {
+                        caret_top += caret_height - 3.0f;
+                        caret_height = 3.0f;
+                    }
                     var caret_rect = Graphene.Rect ();
-                    caret_rect.init (
-                        (float) current_caret_x,
-                        (float) current_caret_y + 2.0f,
-                        (float) cw_draw,
-                        (float) line_height - 4.0f
-                    );
+                    caret_rect.init ((float) current_caret_x, caret_top, caret_width, caret_height);
 
                     var rounded = Gsk.RoundedRect ();
                     rounded.init_from_rect (caret_rect, 3.0f);

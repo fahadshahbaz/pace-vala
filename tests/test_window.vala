@@ -349,36 +349,31 @@ namespace Pace.WindowTests {
             assert (f.stack.visible_child_name == "typing");
         });
 
-        Test.add_func ("/window/shortcuts/tab_restarts_and_halts_focus_navigation", () => {
+        Test.add_func ("/window/command_palette/tab_preserves_session", () => {
             var f = new TestFixture ();
-            f.word_buttons[0].clicked (); // 10 words
-
-            // IDLE state
-            bool handled = f.send_key (Gdk.Key.Tab, 0);
-            assert (handled); // Must return true to halt GTK focus cycling!
+            var palette = f.window.get_command_palette ();
+            f.word_buttons[0].clicked ();
+            assert (f.send_key (Gdk.Key.Tab));
+            assert (palette.is_open);
             assert (f.engine.state == EngineState.IDLE);
-            assert (f.stack.visible_child_name == "typing");
-
-            // RUNNING state
+            assert (f.send_key (Gdk.Key.Tab));
+            assert (!palette.is_open);
             f.type_char ('b');
+            assert (f.send_key (Gdk.Key.Tab));
+            assert (palette.is_open);
             assert (f.engine.state == EngineState.RUNNING);
-            handled = f.send_key (Gdk.Key.Tab, 0);
-            assert (handled);
-            assert (f.engine.state == EngineState.IDLE);
-            assert (f.stack.visible_child_name == "typing");
-
-            // COMPLETED state
-            for (int i = 0; i < 10; i++) {
-                string w = f.engine.words[f.engine.current_word_index].text;
-                f.type_word_and_space (w);
-            }
-            assert (f.engine.state == EngineState.COMPLETED);
+            assert (f.engine.get_current_word ().typed == "b");
+            assert (!f.send_key (Gdk.Key.x)); // Entry, not engine, receives text.
+            assert (f.engine.get_current_word ().typed == "b");
+            assert (f.send_key (Gdk.Key.Escape));
+            assert (!palette.is_open);
+            assert (f.engine.state == EngineState.RUNNING);
+            f.send_key (Gdk.Key.Escape);
+            f.complete_session ();
+            assert (f.send_key (Gdk.Key.Tab));
+            assert (palette.is_open);
             assert (f.stack.visible_child_name == "results");
-
-            handled = f.send_key (Gdk.Key.Tab, 0);
-            assert (handled);
-            assert (f.engine.state == EngineState.IDLE);
-            assert (f.stack.visible_child_name == "typing");
+            assert (f.engine.state == EngineState.COMPLETED);
         });
 
         Test.add_func ("/window/shortcuts/shift_tab_restart", () => {
@@ -916,7 +911,7 @@ namespace Pace.WindowTests {
                 if (cycle % 2 == 0) {
                     f.send_key (Gdk.Key.Escape, 0);
                 } else {
-                    f.send_key (Gdk.Key.Tab, 0);
+                    f.send_key (Gdk.Key.ISO_Left_Tab, Gdk.ModifierType.SHIFT_MASK);
                 }
                 assert (f.engine.state == EngineState.IDLE);
                 assert (f.engine.total_keystrokes == 0);
@@ -1070,6 +1065,100 @@ namespace Pace.WindowTests {
             assert (!palette.is_open);
         });
 
+        Test.add_func ("/window/command_palette/search_and_actions", () => {
+            var f = new TestFixture ();
+            var palette = f.window.get_command_palette ();
+            var card = palette.get_first_child ();
+            var entry = card.get_first_child ().get_first_child ().get_next_sibling () as Gtk.Entry;
+            var scroll = card.get_first_child ().get_next_sibling () as Gtk.ScrolledWindow;
+            var list = scroll.get_child () as Gtk.Viewport;
+            var rows = list.get_child () as Gtk.ListBox;
+            palette.open ();
+            entry.text = "  \t ";
+            assert (!scroll.visible);
+            entry.text = "unmatchablecommand";
+            assert (scroll.visible);
+            assert (rows.get_row_at_index (0) == null);
+            palette.activate_selected ();
+            assert (palette.is_open);
+            entry.text = "CARET sm";
+            assert (rows.get_row_at_index (0) != null);
+            assert (rows.get_row_at_index (1) != null);
+            assert (rows.get_row_at_index (2) == null);
+            palette.select_prev ();
+            assert (rows.get_selected_row ().get_index () == 1);
+            palette.select_next ();
+            assert (rows.get_selected_row ().get_index () == 0);
+            entry.text = "caret smooth off";
+            palette.activate_selected ();
+            assert (!palette.is_open);
+            assert (!f.canvas.smooth_caret);
+            palette.open ();
+            entry.text = "caret style underline";
+            palette.activate_selected ();
+            assert (f.canvas.caret_style == CaretStyle.UNDERLINE);
+            palette.open ();
+            entry.text = "font 32px";
+            palette.activate_selected ();
+            assert (f.canvas.font_size == 32);
+            palette.open ();
+            entry.text = "mode 60 seconds";
+            palette.activate_selected ();
+            assert (f.engine.mode == TestMode.TIME);
+            assert (f.engine.mode_limit == 60);
+            string first = f.engine.words[0].text;
+            f.type_string ("wrong ");
+            assert (f.engine.current_word_index == 1);
+            palette.open ();
+            entry.text = "repeat";
+            palette.activate_selected ();
+            assert (f.engine.words[0].text == first);
+            assert (f.engine.words[0].typed == "");
+            assert (!f.engine.words[0].completed);
+            assert (!f.engine.words[0].had_error);
+            assert (f.engine.current_word_index == 0);
+            assert (f.engine.total_keystrokes == 0);
+            assert (f.engine.state == EngineState.IDLE);
+            assert (f.window.get_focus () == null);
+            palette.open ();
+            entry.text = "mode";
+            // Active-setting indicator is evaluated when the search results are built.
+            bool active_found = false;
+            for (int i = 0; rows.get_row_at_index (i) != null; i++) {
+                var row = rows.get_row_at_index (i) as CommandRow;
+                if (row.item.id == "time-60") {
+                    var label = row.get_child ().get_first_child ().get_next_sibling () as Gtk.Label;
+                    assert (label.label.contains ("✓"));
+                    active_found = true;
+                }
+            }
+            assert (active_found);
+            entry.text = "";
+            assert (!scroll.visible);
+            assert (rows.get_selected_row () == null);
+        });
+
+        Test.add_func ("/window/command_palette/ranking_and_limit", () => {
+            var palette = new CommandPalette ();
+            for (int i = 0; i < 20; i++) {
+                palette.add_command (new CommandItem ("item-%d".printf (i), "Other command", "needle", "Action", ""));
+            }
+            palette.add_command (new CommandItem ("best", "Needle > first", "", "Action", ""));
+            palette.open ();
+            var card = palette.get_first_child ();
+            var entry = card.get_first_child ().get_first_child ().get_next_sibling () as Gtk.Entry;
+            var scroll = card.get_first_child ().get_next_sibling () as Gtk.ScrolledWindow;
+            var viewport = scroll.get_child () as Gtk.Viewport;
+            assert (viewport != null);
+            var rows = viewport.get_child () as Gtk.ListBox;
+            entry.text = "needle";
+            var best = rows.get_row_at_index (0) as CommandRow;
+            assert (best != null && best.item.id == "best");
+            assert (rows.get_row_at_index (14) != null);
+            assert (rows.get_row_at_index (15) == null);
+            palette.close ();
+        });
+
         Test.add_func ("/window/command_palette/navigation_and_activation", () => {
             var f = new TestFixture ();
             var palette = f.window.get_command_palette ();
@@ -1078,6 +1167,16 @@ namespace Pace.WindowTests {
             f.send_key (Gdk.Key.k, Gdk.ModifierType.CONTROL_MASK);
             assert (palette.is_open);
 
+            // Empty input stays compact and cannot execute a hidden command.
+            var card = palette.get_first_child ();
+            var search = card.get_first_child ().get_first_child ().get_next_sibling () as Gtk.Entry;
+            assert (search != null);
+            var scroll = card.get_first_child ().get_next_sibling ();
+            assert (!scroll.visible);
+            f.send_key (Gdk.Key.Return);
+            assert (palette.is_open);
+            search.text = "theme";
+            assert (scroll.visible);
             // Navigate down
             f.send_key (Gdk.Key.Down, 0);
 

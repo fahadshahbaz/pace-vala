@@ -155,27 +155,28 @@ namespace Pace {
 
                 /* Command Palette Styles */
                 .command-palette-backdrop {
-                    background-color: rgba(0, 0, 0, 0.62);
+                    background-color: rgba(0, 0, 0, 0.52);
                 }
 
                 .command-palette-card {
                     background-color: %s;
-                    border: 1px solid %s;
-                    border-radius: 12px;
+                    border: 0 solid %s;
+                    border-radius: 10px;
                     box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
                 }
 
                 .command-palette-search-box {
-                    border-bottom: 1px solid %s;
-                    padding: 10px 16px;
+                    border-bottom: 0 solid %s;
+                    min-height: 46px;
+                    padding: 0 16px;
                 }
 
                 .command-palette-prompt {
                     color: %s;
                     font-family: 'Adwaita Mono', monospace;
                     font-size: 16px;
-                    font-weight: 700;
-                    margin-right: 8px;
+                    font-weight: 400;
+                    opacity: 0.7;
                 }
 
                 .command-palette-entry {
@@ -186,6 +187,8 @@ namespace Pace {
                     border: none;
                     box-shadow: none;
                     outline: none;
+                    padding: 0;
+                    min-height: 0;
                 }
 
                 .command-palette-entry:focus {
@@ -198,21 +201,21 @@ namespace Pace {
                 }
 
                 .command-palette-row {
-                    padding: 8px 14px;
-                    border-radius: 8px;
-                    margin: 2px 6px;
+                    min-height: 40px;
+                    padding: 0 12px;
+                    border-radius: 6px;
+                    margin: 0 6px;
                     transition: background-color 100ms ease;
                 }
 
-                .command-palette-row:hover,
-                .command-palette-row:selected {
+                .command-palette-row:hover {
                     background-color: %s;
                 }
 
                 .command-row-title {
                     font-family: 'Adwaita Mono', monospace;
                     font-size: 14px;
-                    font-weight: 600;
+                    font-weight: 400;
                     color: %s;
                 }
 
@@ -269,6 +272,13 @@ namespace Pace {
                 border_color
             );
 
+            sb.append_printf ("""
+                .command-palette-list { padding-bottom: 6px; }
+                .command-palette-row:selected { background-color: %s; }
+                .command-palette-row:selected .command-row-title { color: %s; }
+                .command-palette-entry { caret-color: %s; }
+                .command-palette-empty { padding: 12px 18px; color: %s; }
+            """, text_color, surface_color, accent_color, text_muted_color);
             return sb.str;
         }
     }

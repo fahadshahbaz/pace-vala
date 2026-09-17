@@ -142,6 +142,24 @@ namespace Pace {
             text_updated ();
         }
 
+        public void repeat () {
+            state = EngineState.IDLE;
+            current_word_index = 0;
+            start_time_us = 0;
+            end_time_us = 0;
+            total_keystrokes = 0;
+            correct_keystrokes = 0;
+            error_keystrokes = 0;
+            for (int i = 0; i < words.length; i++) {
+                words[i].typed = "";
+                words[i].completed = false;
+                words[i].had_error = false;
+            }
+            state_changed (state);
+            text_changed ();
+            text_updated ();
+        }
+
         public void change_mode (TestMode mode, int limit) {
             reset (mode, limit);
         }
