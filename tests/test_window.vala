@@ -1158,6 +1158,31 @@ namespace Pace.WindowTests {
             // Reset back to Serika Dark
             tm.set_theme_by_id ("serika-dark");
             assert (tm.current_theme.id == "serika-dark");
+            f.window.destroy ();
+        });
+
+        Test.add_func ("/window/theme/icons_and_breakdown_themed", () => {
+            var f = new TestFixture ();
+            var tm = ThemeManager.get_default ();
+
+            // Set to 10 words and complete session to show results page
+            f.word_buttons[0].clicked ();
+            f.complete_session ();
+
+            // Switch to Dracula
+            tm.set_theme_by_id ("dracula");
+            var dracula = tm.current_theme;
+            assert (dracula.id == "dracula");
+
+            // Verify to_css includes themed image/icon selectors with dracula accent
+            string css = dracula.to_css ();
+            assert (css.contains (".icon-action-btn:hover,"));
+            assert (css.contains (".icon-action-btn:hover image"));
+            assert (css.contains (dracula.accent_color)); // #bd93f9
+
+            // Reset back to Serika Dark
+            tm.set_theme_by_id ("serika-dark");
+            f.window.destroy ();
         });
 
         Test.add_func ("/window/command_palette/open_close_toggle", () => {

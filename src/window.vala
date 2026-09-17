@@ -815,10 +815,23 @@ namespace Pace {
             result_raw_value.set_text ("%d".printf (raw_wpm));
             result_consistency_value.set_text ("%.0f%%".printf (engine.get_consistency ()));
 
-            // Color-coded character breakdown: cor / inc / ext / mis
+            // Color-coded character breakdown: cor / inc / ext / mis (themed)
+            var cur_theme = ThemeManager.get_default ().current_theme;
             result_chars_value.set_markup (
-                "<span color='#e6e6e6'>%d</span><span color='#646669'>/</span><span color='#e06c75'>%d</span><span color='#646669'>/</span><span color='#ca4754'>%d</span><span color='#646669'>/</span><span color='#7f849c'>%d</span>".printf (
-                    correct_chars, incorrect_chars, extra_chars, missed_chars
+                ("<span color='%s'>%d</span>" +
+                 "<span color='%s'>/</span>" +
+                 "<span color='%s'>%d</span>" +
+                 "<span color='%s'>/</span>" +
+                 "<span color='%s'>%d</span>" +
+                 "<span color='%s'>/</span>" +
+                 "<span color='%s'>%d</span>").printf (
+                    cur_theme.text_color, correct_chars,
+                    cur_theme.text_muted_color,
+                    cur_theme.error_color, incorrect_chars,
+                    cur_theme.text_muted_color,
+                    cur_theme.overflow_color, extra_chars,
+                    cur_theme.text_muted_color,
+                    cur_theme.text_subtle_color, missed_chars
                 )
             );
 

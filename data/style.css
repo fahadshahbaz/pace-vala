@@ -57,6 +57,10 @@ window.pace-window,
     transition: color 150ms ease, background-color 150ms ease;
 }
 
+.mode-btn image {
+    color: inherit;
+}
+
 .mode-btn:hover,
 .mode-pill:hover {
     color: #d1d0c5;
@@ -183,36 +187,6 @@ window.pace-window,
     margin-top: 2px;
 }
 
-/* Flat Minimal Icon Action Buttons (Monkeytype: > ↻ !) */
-.icon-action-btn {
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    color: #646669;
-    font-family: 'Adwaita Mono', monospace;
-    font-size: 24px;
-    font-weight: 700;
-    padding: 6px 14px;
-    border-radius: 6px;
-    transition: color 150ms ease, transform 120ms ease;
-}
-
-.icon-action-btn:hover {
-    color: #e2b714;
-    background: transparent;
-    transform: scale(1.2);
-}
-
-.icon-action-btn:active {
-    color: #ffd700;
-    transform: scale(0.92);
-}
-
-.icon-action-btn:focus,
-.icon-action-btn:focus-visible {
-    outline: none;
-    box-shadow: none;
-}
 
 .results-hint {
     opacity: 0.6;
@@ -234,12 +208,12 @@ window.pace-window,
 }
 
 .language-badge image {
-    color: #646669;
+    color: inherit;
     -gtk-icon-transform: scale(0.9);
 }
 
 .language-badge:hover image {
-    color: #d1d0c5;
+    color: inherit;
 }
 
 /* Results Page */
@@ -285,9 +259,14 @@ window.pace-window,
 }
 
 .icon-action-btn image {
+    color: inherit;
     transition: color 150ms ease;
 }
 
 .icon-action-btn:hover image {
-    color: #e2b714;
+    color: inherit;
+}
+
+.icon-action-btn:active image {
+    color: inherit;
 }

@@ -90,16 +90,19 @@ namespace Pace {
                 }
 
                 .mode-btn,
+                .mode-btn image,
                 .mode-pill {
                     color: %s;
                 }
 
                 .mode-btn:hover,
+                .mode-btn:hover image,
                 .mode-pill:hover {
                     color: %s;
                 }
 
                 .mode-btn.active,
+                .mode-btn.active image,
                 .mode-pill.active {
                     color: %s;
                 }
@@ -134,11 +137,15 @@ namespace Pace {
                     color: %s;
                 }
 
-                .icon-action-btn {
+                .icon-action-btn,
+                .icon-action-btn image {
                     color: %s;
                 }
 
-                .icon-action-btn:hover {
+                .icon-action-btn:hover,
+                .icon-action-btn:hover image,
+                .icon-action-btn:active,
+                .icon-action-btn:active image {
                     color: %s;
                 }
 
@@ -264,7 +271,9 @@ namespace Pace {
                 .command-palette-row:selected .command-row-title { color: %s; }
                 .command-palette-entry { caret-color: %s; }
                 .command-palette-empty { padding: 12px 18px; color: %s; }
-            """, text_color, surface_color, accent_color, text_muted_color);
+                .language-badge, .language-badge image { color: %s; }
+                .language-badge:hover, .language-badge:hover image { color: %s; }
+            """, text_color, surface_color, accent_color, text_muted_color, text_muted_color, text_color);
             return sb.str;
         }
     }
