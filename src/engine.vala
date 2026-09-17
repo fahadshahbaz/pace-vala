@@ -118,7 +118,7 @@ namespace Pace {
                 var bytes = resources_lookup_data (res_path, ResourceLookupFlags.NONE);
                 size_t size = bytes.get_size ();
                 unowned uint8[] data = bytes.get_data ();
-                string text = g_strndup (data, size);
+                string text = g_strndup ((string) data, size);
                 string[] lines = text.split ("\n");
                 GenericArray<string> clean = new GenericArray<string> ();
                 foreach (var w in lines) {
