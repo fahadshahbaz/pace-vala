@@ -459,10 +459,10 @@ namespace Pace.WindowTests {
             int expected_wpm = (int) Math.round (f.engine.get_net_wpm ());
             assert (f.result_wpm.get_text () == "%d".printf (expected_wpm));
             assert (f.result_acc.get_text () == "100%");
-            assert (f.result_type.get_text () == "words 10");
+            assert (f.result_type.get_text () == "words 10 / english");
 
             int expected_raw = (int) Math.round (f.engine.get_raw_wpm ());
-            assert (f.result_raw.get_text () == "%d wpm".printf (expected_raw));
+            assert (f.result_raw.get_text () == "%d".printf (expected_raw));
 
             // Breakdown: cor / inc / ext / mis
             int cor, inc, ext, mis;
@@ -651,7 +651,7 @@ namespace Pace.WindowTests {
             f.engine.finish_test ();
             assert (f.engine.state == EngineState.COMPLETED);
             assert (f.stack.visible_child_name == "results");
-            assert (f.result_type.get_text () == "time 15s");
+            assert (f.result_type.get_text () == "time 15s / english");
 
             int cor, inc, ext, mis;
             f.parse_breakdown (out cor, out inc, out ext, out mis);
@@ -785,7 +785,7 @@ namespace Pace.WindowTests {
 
             assert (f.result_acc.get_text () == "100%");
             assert (f.result_wpm.get_text () == "0");
-            assert (f.result_type.get_text () == "time 15s");
+            assert (f.result_type.get_text () == "time 15s / english");
 
             int cor, inc, ext, mis;
             f.parse_breakdown (out cor, out inc, out ext, out mis);
@@ -989,7 +989,7 @@ namespace Pace.WindowTests {
             }
 
             assert (f.engine.state == EngineState.COMPLETED);
-            assert (f.result_type.get_text () == "words 100");
+            assert (f.result_type.get_text () == "words 100 / english");
 
             int cor, inc, ext, mis;
             f.parse_breakdown (out cor, out inc, out ext, out mis);
@@ -1136,6 +1136,46 @@ namespace Pace.WindowTests {
             entry.text = "";
             assert (!scroll.visible);
             assert (rows.get_selected_row () == null);
+        });
+
+        Test.add_func ("/window/results/consistency_and_repeat_keys", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked ();
+
+            // Badge visible while idle.
+            var badge = f.hud_progress.get_next_sibling () as Gtk.Box;
+            assert (badge != null && badge.has_css_class ("language-badge"));
+            assert (badge.visible);
+
+            // Repeat key: Enter keeps the words but clears progress.
+            f.complete_session ();
+            assert (f.stack.visible_child_name == "results");
+            assert (f.send_key (Gdk.Key.Return));
+            assert (f.stack.visible_child_name == "typing");
+            assert (f.engine.state == EngineState.IDLE);
+            assert (f.engine.current_word_index == 0);
+            assert (f.engine.total_keystrokes == 0);
+
+            // Space from results starts a fresh shuffled test.
+            f.complete_session ();
+            assert (f.send_key (Gdk.Key.space));
+            assert (f.stack.visible_child_name == "typing");
+            assert (f.engine.state == EngineState.IDLE);
+
+            // Other printable keys do nothing on results.
+            f.complete_session ();
+            assert (!f.send_key (Gdk.Key.x));
+            assert (f.stack.visible_child_name == "results");
+        });
+
+        Test.add_func ("/window/engine/consistency_metric_matches_variance", () => {
+            var f = new TestFixture ();
+            f.type_char ('d');
+            assert (f.engine.get_consistency () == 100.0);
+            f.type_string ("  ");
+            f.type_string ("  ");
+            double consistency = f.engine.get_consistency ();
+            assert (consistency > 0.0 && consistency <= 100.0);
         });
 
         Test.add_func ("/window/command_palette/ranking_and_limit", () => {

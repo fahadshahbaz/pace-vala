@@ -78,6 +78,9 @@ namespace Pace {
         public signal void text_updated ();
         public signal void completed ();
 
+        private double last_keystroke_us = 0;
+        private double[] keystroke_intervals = new double[8];
+
         public Engine () {
             words = new GenericArray<WordItem> ();
             load_dictionary ();
@@ -120,8 +123,10 @@ namespace Pace {
             correct_keystrokes = 0;
             error_keystrokes = 0;
 
-            words = new GenericArray<WordItem> ();
+            last_keystroke_us = 0;
+            keystroke_intervals.resize (0);
 
+            words = new GenericArray<WordItem> ();
             int count = (mode == TestMode.WORDS) ? limit : 80;
             if (dictionary.length == 0) return;
 
@@ -155,6 +160,8 @@ namespace Pace {
                 words[i].completed = false;
                 words[i].had_error = false;
             }
+            last_keystroke_us = 0;
+            keystroke_intervals.resize (0);
             state_changed (state);
             text_changed ();
             text_updated ();
@@ -220,6 +227,11 @@ namespace Pace {
             }
 
             current.append_char (c);
+            int64 now = GLib.get_monotonic_time ();
+            if (last_keystroke_us != 0) {
+                keystroke_intervals += (now - last_keystroke_us) / 1000000.0;
+            }
+            last_keystroke_us = now;
             text_changed ();
             text_updated ();
 
@@ -373,6 +385,22 @@ namespace Pace {
             if (state == EngineState.COMPLETED) return 0.0;
             double remaining = (double) mode_limit - get_elapsed_seconds ();
             return remaining > 0.0 ? remaining : 0.0;
+        }
+
+        public double get_consistency () {
+            if (keystroke_intervals.length < 2) return 100.0;
+            double sum = 0.0;
+            foreach (double interval in keystroke_intervals) sum += interval;
+            double mean = sum / keystroke_intervals.length;
+            if (mean <= 0.0001) return 100.0;
+            double variance = 0.0;
+            foreach (double interval in keystroke_intervals) {
+                variance += (interval - mean) * (interval - mean);
+            }
+            variance /= keystroke_intervals.length;
+            double cv = Math.sqrt (variance) / mean;
+            double consistency = (1.0 - cv) * 100.0;
+            return (consistency > 100.0) ? 100.0 : (consistency < 0.0 ? 0.0 : consistency);
         }
 
         public double get_raw_wpm () {

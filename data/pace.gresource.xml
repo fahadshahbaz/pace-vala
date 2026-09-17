@@ -2,5 +2,14 @@
 <gresources>
   <gresource prefix="/com/github/fahadshahbaz/pace">
     <file compressed="true">words/english_200.txt</file>
+    <file compressed="true">style.css</file>
+    <file alias="icons/scalable/actions/pace-globe-symbolic.svg">icons/globe.svg</file>
+    <file alias="icons/scalable/actions/pace-arrow-right-symbolic.svg">icons/arrow-right.svg</file>
+    <file alias="icons/scalable/actions/pace-rotate-cw-symbolic.svg">icons/rotate-cw.svg</file>
+    <file alias="icons/scalable/actions/pace-alert-circle-symbolic.svg">icons/alert-circle.svg</file>
+    <file alias="icons/scalable/actions/pace-search-symbolic.svg">icons/search.svg</file>
+    <file alias="icons/scalable/actions/pace-clock-symbolic.svg">icons/clock.svg</file>
+    <file alias="icons/scalable/actions/pace-type-symbolic.svg">icons/type.svg</file>
+    <file alias="icons/scalable/actions/pace-chevron-right-symbolic.svg">icons/chevron-right.svg</file>
   </gresource>
 </gresources>

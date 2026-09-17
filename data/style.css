@@ -211,3 +211,66 @@ window.pace-window,
     opacity: 0.6;
     margin-top: 6px;
 }
+
+/* Language Badge (english 200, Monkeytype style) */
+.language-badge {
+    font-family: 'Adwaita Mono', monospace;
+    font-size: 14px;
+    color: #646669;
+    opacity: 0.65;
+}
+
+.language-badge image {
+    color: #646669;
+    -gtk-icon-transform: scale(0.9);
+}
+
+/* Results Page */
+.results-page {
+    font-family: 'Adwaita Mono', monospace;
+}
+
+.result-type {
+    font-size: 18px;
+}
+
+.result-characters {
+    font-size: 20px;
+}
+
+.stat-lbl {
+    font-size: 12px;
+}
+
+.stat-val {
+    font-size: 22px;
+}
+
+/* Icon action buttons */
+.icon-action-btn {
+    min-width: 46px;
+    min-height: 46px;
+    padding: 0;
+    border-radius: 10px;
+    background-color: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    font-size: 22px;
+}
+
+.icon-action-btn:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    transform: none;
+}
+
+.icon-action-btn:disabled {
+    color: #494b50;
+    opacity: 0.5;
+}
+
+.icon-action-btn image {
+    transition: color 150ms ease;
+}
+
+.icon-action-btn:hover image {
+    color: #e2b714;
+}

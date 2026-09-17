@@ -8,6 +8,7 @@ namespace Pace {
 
         private Gtk.Stack stack;
         private Gtk.Label hud_progress;
+        private Gtk.Box language_badge;
         private Gtk.Overlay overlay;
         private CommandPalette command_palette;
         private Gtk.CssProvider theme_provider;
@@ -34,6 +35,7 @@ namespace Pace {
         private Gtk.Label result_raw_value;
         private Gtk.Label result_chars_value;
         private Gtk.Label result_time_value;
+        private Gtk.Label result_consistency_value;
 
         private uint timer_source_id = 0;
 
@@ -52,6 +54,8 @@ namespace Pace {
             engine = new Engine ();
             canvas = new Canvas (engine);
 
+            Gtk.IconTheme.get_for_display (get_display ()).add_resource_path (
+                "/com/github/fahadshahbaz/pace/icons");
             setup_css ();
             setup_ui ();
             setup_input ();
@@ -67,222 +71,8 @@ namespace Pace {
 
         private void setup_css () {
             var provider = new Gtk.CssProvider ();
-
-            // Try loading from data/style.css file if available
-            var file = File.new_for_path ("data/style.css");
-            if (file.query_exists ()) {
-                provider.load_from_file (file);
-            } else {
-                provider.load_from_string ("""
-                    @define-color canvas_bg #1e1e1e;
-                    @define-color caret_gold #e2b714;
-                    @define-color caret_lime #98c379;
-                    @define-color text_correct #e6e6e6;
-                    @define-color text_error #e06c75;
-                    @define-color text_overflow #ca4754;
-                    @define-color text_muted #646669;
-                    @define-color text_subtle #7f849c;
-
-                    window.pace-window,
-                    .pace-window {
-                        background-color: #1e1e1e;
-                        color: #e6e6e6;
-                    }
-
-                    .pace-window headerbar {
-                        background-color: transparent;
-                        border: none;
-                        box-shadow: none;
-                        min-height: 48px;
-                    }
-
-                    .pace-window headerbar:backdrop {
-                        background-color: transparent;
-                    }
-
-                    .mode-capsule {
-                        background-color: #2c2e31;
-                        border-radius: 8px;
-                        padding: 3px 6px;
-                        margin-top: 24px;
-                        margin-bottom: 8px;
-                    }
-
-                    .mode-separator {
-                        background-color: #44474a;
-                        margin: 4px 6px;
-                        min-width: 1px;
-                    }
-
-                    .mode-btn,
-                    .mode-pill {
-                        color: #646669;
-                        font-family: 'Adwaita Mono', monospace;
-                        font-size: 13px;
-                        font-weight: 600;
-                        padding: 4px 10px;
-                        min-height: 28px;
-                        border-radius: 6px;
-                        background: transparent;
-                        border: none;
-                        box-shadow: none;
-                        transition: color 150ms ease, background-color 150ms ease;
-                    }
-
-                    .mode-btn:hover,
-                    .mode-pill:hover {
-                        color: #d1d0c5;
-                        background-color: rgba(255, 255, 255, 0.05);
-                    }
-
-                    .mode-btn.active,
-                    .mode-pill.active {
-                        color: #e2b714;
-                        font-weight: 700;
-                        background-color: rgba(226, 183, 20, 0.12);
-                    }
-
-                    .mode-btn:focus,
-                    .mode-btn:focus-visible,
-                    .mode-pill:focus,
-                    .mode-pill:focus-visible {
-                        outline: none;
-                        box-shadow: none;
-                    }
-
-                    .live-hud,
-                    .hud-accent,
-                    .ghost-hud {
-                        font-family: 'Adwaita Mono', monospace;
-                        font-size: 32px;
-                        font-weight: 800;
-                        color: #e2b714;
-                        letter-spacing: 0.5px;
-                    }
-
-                    /* Keycap Badges & Footer Keyboard Hints */
-                    .keycap {
-                        font-family: 'Adwaita Mono', monospace;
-                        font-size: 11px;
-                        font-weight: 700;
-                        color: #9399b2;
-                        background-color: #2c2e31;
-                        border: 1px solid rgba(255, 255, 255, 0.08);
-                        border-radius: 4px;
-                        padding: 2px 7px;
-                    }
-
-                    .footer-hints {
-                        opacity: 0.75;
-                    }
-
-                    .hint-text {
-                        font-family: 'Adwaita Mono', monospace;
-                        font-size: 12px;
-                        font-weight: 500;
-                        color: #646669;
-                        letter-spacing: 0.5px;
-                    }
-
-                    .hero-lbl,
-                    .wpm-hero-label {
-                        font-family: 'Adwaita Mono', monospace;
-                        font-size: 16px;
-                        font-weight: 500;
-                        color: #646669;
-                        text-transform: lowercase;
-                        letter-spacing: 0.5px;
-                        margin-bottom: 2px;
-                    }
-
-                    .wpm-hero,
-                    .wpm-hero-val,
-                    .acc-hero-val {
-                        font-family: 'Adwaita Mono', monospace;
-                        font-size: 64px;
-                        font-weight: 800;
-                        color: #e2b714;
-                        letter-spacing: -1px;
-                    }
-
-                    .results-stats-row {
-                        margin-top: 16px;
-                        margin-bottom: 20px;
-                    }
-
-                    .stat-block {
-                        background: transparent;
-                        border: none;
-                        box-shadow: none;
-                        padding: 0;
-                    }
-
-                    .stat-lbl {
-                        font-family: 'Adwaita Mono', monospace;
-                        font-size: 15px;
-                        font-weight: 500;
-                        color: #646669;
-                        text-transform: lowercase;
-                        letter-spacing: 0.5px;
-                        margin-bottom: 2px;
-                    }
-
-                    .stat-val {
-                        font-family: 'Adwaita Mono', monospace;
-                        font-size: 32px;
-                        font-weight: 700;
-                        color: #e2b714;
-                        letter-spacing: -0.5px;
-                    }
-
-                    .stat-sublbl {
-                        font-family: 'Adwaita Mono', monospace;
-                        font-size: 12px;
-                        font-weight: 500;
-                        color: #646669;
-                        letter-spacing: 0.5px;
-                        margin-top: 2px;
-                    }
-
-                    .icon-action-btn {
-                        background: transparent;
-                        border: none;
-                        box-shadow: none;
-                        color: #646669;
-                        font-family: 'Adwaita Mono', monospace;
-                        font-size: 24px;
-                        font-weight: 700;
-                        padding: 6px 14px;
-                        border-radius: 6px;
-                        transition: color 150ms ease, transform 120ms ease;
-                    }
-
-                    .icon-action-btn:hover {
-                        color: #e2b714;
-                        background: transparent;
-                        transform: scale(1.2);
-                    }
-
-                    .icon-action-btn:active {
-                        color: #ffd700;
-                        transform: scale(0.92);
-                    }
-
-                    .icon-action-btn:focus,
-                    .icon-action-btn:focus-visible {
-                        outline: none;
-                        box-shadow: none;
-                    }
-
-                    .results-hint {
-                        font-family: 'Adwaita Mono', monospace;
-                        font-size: 12px;
-                        color: #646669;
-                        opacity: 0.7;
-                    }
-                """);
-            }
-
+            // Embedded stylesheet applies wherever the binary runs.
+            provider.load_from_resource ("/com/github/fahadshahbaz/pace/style.css");
             style_context_add_provider_for_display (
                 Gdk.Display.get_default (),
                 provider,
@@ -303,6 +93,7 @@ namespace Pace {
 
         private void on_theme_changed (Theme theme) {
             apply_theme (theme);
+            if (engine.state == EngineState.COMPLETED) show_results ();
         }
 
         private void apply_theme (Theme theme) {
@@ -491,7 +282,18 @@ namespace Pace {
             hud_progress.halign = Gtk.Align.START;
             hud_progress.margin_start = 8;
             hud_progress.margin_bottom = 12;
+            hud_box.height_request = 48;
             hud_box.append (hud_progress);
+            language_badge = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8);
+            language_badge.add_css_class ("language-badge");
+            language_badge.halign = Gtk.Align.CENTER;
+            language_badge.valign = Gtk.Align.CENTER;
+            language_badge.hexpand = true;
+            var globe = new Gtk.Image.from_icon_name ("pace-globe-symbolic");
+            globe.pixel_size = 16;
+            language_badge.append (globe);
+            language_badge.append (new Gtk.Label ("english 200"));
+            hud_box.append (language_badge);
 
             typing_page.append (hud_box);
 
@@ -616,11 +418,7 @@ namespace Pace {
                 "Action",
                 "",
                 () => {
-                    stop_timer_tick ();
-                    engine.repeat ();
-                    switch_to_typing ();
-                    update_hud ();
-                    this.set_focus (null);
+                    repeat_test ();
                 }
             ));
         }
@@ -630,7 +428,9 @@ namespace Pace {
         }
 
         private Gtk.Widget build_results_view () {
-            var results_page = new Gtk.Box (Gtk.Orientation.VERTICAL, 36);
+            var results_page = new Gtk.Box (Gtk.Orientation.VERTICAL, 32);
+            results_page.add_css_class ("results-page");
+            results_page.width_request = 768;
             results_page.valign = Gtk.Align.CENTER;
             results_page.halign = Gtk.Align.CENTER;
             results_page.margin_top = 32;
@@ -669,36 +469,37 @@ namespace Pace {
             results_page.append (hero_row);
 
             // 2. Secondary Metrics Row (Flat Minimal Numbers, Zero Cards)
-            var stats_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 56);
-            stats_row.halign = Gtk.Align.CENTER;
+            var stats_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 24);
+            stats_row.halign = Gtk.Align.FILL;
             stats_row.add_css_class ("results-stats-row");
 
-            stats_row.append (make_stat_block ("test type", out result_type_value, "english"));
+            stats_row.append (make_stat_block ("test type", out result_type_value));
             stats_row.append (make_stat_block ("raw", out result_raw_value));
-            stats_row.append (make_stat_block ("characters", out result_chars_value, "cor / inc / ext / mis"));
+            stats_row.append (make_stat_block ("characters", out result_chars_value));
+            stats_row.append (make_stat_block ("consistency", out result_consistency_value));
             stats_row.append (make_stat_block ("time", out result_time_value));
+            result_type_value.add_css_class ("result-type");
+            result_chars_value.add_css_class ("result-characters");
 
             results_page.append (stats_row);
 
             // 3. Minimal Icon Action Buttons (Monkeytype: > ↻ !)
-            var action_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 24);
+            var action_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 16);
             action_box.halign = Gtk.Align.CENTER;
             action_box.margin_top = 16;
 
-            var restart_btn = create_icon_action_button (">", "Next Test (Escape)");
+            var restart_btn = create_icon_action_button ("pace-arrow-right-symbolic", "Next Test (Escape)");
             restart_btn.clicked.connect (() => {
                 restart_test ();
             });
 
-            var repeat_btn = create_icon_action_button ("↻", "Repeat Test (Enter)");
+            var repeat_btn = create_icon_action_button ("pace-rotate-cw-symbolic", "Repeat Test (Enter)");
             repeat_btn.clicked.connect (() => {
-                restart_test ();
+                repeat_test ();
             });
 
-            var practice_btn = create_icon_action_button ("!", "Practice Words");
-            practice_btn.clicked.connect (() => {
-                restart_test ();
-            });
+            var practice_btn = create_icon_action_button ("pace-alert-circle-symbolic", "Practice Words (not yet available)");
+            practice_btn.sensitive = false;
 
             action_box.append (restart_btn);
             action_box.append (repeat_btn);
@@ -712,8 +513,11 @@ namespace Pace {
             return results_page;
         }
 
-        private Gtk.Button create_icon_action_button (string label, string tooltip) {
-            var btn = new Gtk.Button.with_label (label);
+        private Gtk.Button create_icon_action_button (string icon_name, string tooltip) {
+            var btn = new Gtk.Button ();
+            var icon = new Gtk.Image.from_icon_name (icon_name);
+            icon.pixel_size = 22;
+            btn.set_child (icon);
             btn.can_focus = false;
             btn.focus_on_click = false;
             btn.tooltip_text = tooltip;
@@ -736,29 +540,41 @@ namespace Pace {
             item_tab.append (key_tab);
             item_tab.append (desc_tab);
 
+            var item_esc = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+            var key_esc = new Gtk.Label ("esc");
+            key_esc.add_css_class ("keycap");
+            var desc_esc = new Gtk.Label ("next test");
+            desc_esc.add_css_class ("hint-text");
+            item_esc.append (key_esc);
+            item_esc.append (desc_esc);
+
             var item_enter = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
-            var key_enter = new Gtk.Label ("esc");
+            var key_enter = new Gtk.Label ("enter");
             key_enter.add_css_class ("keycap");
-            var desc_enter = new Gtk.Label ("restart test");
+            var desc_enter = new Gtk.Label ("repeat test");
             desc_enter.add_css_class ("hint-text");
             item_enter.append (key_enter);
             item_enter.append (desc_enter);
 
-            box.append (item_tab);
+            box.append (item_esc);
             box.append (item_enter);
+            box.append (item_tab);
             return box;
         }
 
         private Gtk.Box make_stat_block (string label_text, out Gtk.Label value_label, string? sublabel_text = null) {
             var box = new Gtk.Box (Gtk.Orientation.VERTICAL, 2);
-            box.halign = Gtk.Align.CENTER;
+            box.halign = Gtk.Align.FILL;
+            box.hexpand = true;
             box.add_css_class ("stat-block");
 
             var lbl = new Gtk.Label (label_text);
             lbl.add_css_class ("stat-lbl");
+            lbl.xalign = 0;
 
             value_label = new Gtk.Label ("--");
             value_label.add_css_class ("stat-val");
+            value_label.xalign = 0;
 
             box.append (lbl);
             box.append (value_label);
@@ -824,9 +640,13 @@ namespace Pace {
                 return true; // Consumes Tab to halt GTK focus navigation!
             }
 
-            // If on results page, Enter or Space restarts test
+            // On results: Enter repeats the same words; Space starts a new test.
             if (stack.visible_child_name == "results") {
-                if (keyval == Gdk.Key.Return || keyval == Gdk.Key.KP_Enter || keyval == Gdk.Key.space) {
+                if (keyval == Gdk.Key.Return || keyval == Gdk.Key.KP_Enter) {
+                    repeat_test ();
+                    return true;
+                }
+                if (keyval == Gdk.Key.space) {
                     restart_test ();
                     return true;
                 }
@@ -894,6 +714,9 @@ namespace Pace {
         }
 
         private void update_hud () {
+            bool idle = engine.state == EngineState.IDLE;
+            language_badge.visible = idle;
+            hud_progress.visible = !idle;
             if (engine.mode == TestMode.WORDS) {
                 hud_progress.set_text ("%d/%d".printf (engine.current_word_index, engine.mode_limit));
             } else {
@@ -918,11 +741,12 @@ namespace Pace {
             result_acc_value.set_text ("%d%%".printf (acc));
 
             string type_str = (engine.mode == TestMode.WORDS)
-                ? "words %d".printf (engine.mode_limit)
-                : "time %ds".printf (engine.mode_limit);
+                ? "words %d / english".printf (engine.mode_limit)
+                : "time %ds / english".printf (engine.mode_limit);
             result_type_value.set_text (type_str);
 
-            result_raw_value.set_text ("%d wpm".printf (raw_wpm));
+            result_raw_value.set_text ("%d".printf (raw_wpm));
+            result_consistency_value.set_text ("%.0f%%".printf (engine.get_consistency ()));
 
             // Color-coded character breakdown: cor / inc / ext / mis
             result_chars_value.set_markup (
@@ -931,7 +755,7 @@ namespace Pace {
                 )
             );
 
-            result_time_value.set_text ("%.1fs".printf (elapsed));
+            result_time_value.set_text ("%.0fs".printf (elapsed));
 
             stack.visible_child_name = "results";
         }
@@ -968,6 +792,14 @@ namespace Pace {
                     missed += (int) (text_len - typed_len);
                 }
             }
+        }
+
+        private void repeat_test () {
+            stop_timer_tick ();
+            engine.repeat ();
+            switch_to_typing ();
+            update_hud ();
+            this.set_focus (null);
         }
 
         private void restart_test () {
