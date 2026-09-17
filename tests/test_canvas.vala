@@ -739,6 +739,117 @@ namespace Pace.CanvasTests {
             // Caret is now at start of line 1, comfortably away from right boundary
             assert (canvas.get_target_caret_x () < 200.0);
         });
+
+        // =====================================================================
+        // GROUP 6: LAYOUT CACHING & INVALIDATION (Ticket 01)
+        // =====================================================================
+        Test.add_func ("/canvas/caching/layout_reuse_across_frames", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 25);
+            var canvas = new Canvas (engine);
+            var win = new Gtk.Window ();
+            win.set_child (canvas);
+            canvas.realize ();
+            canvas.allocate (500, 400, -1, null);
+
+            var snapshot = new Gtk.Snapshot ();
+            canvas.snapshot (snapshot);
+
+            unowned GenericArray<CanvasLine> lines = canvas.get_lines ();
+            assert (lines.length > 0);
+
+            // Verify lines have cached layouts populated
+            assert (lines[0].cached_layout != null);
+            var ptr_l0 = lines[0].cached_layout;
+            var ptr_l1 = (lines.length > 1) ? lines[1].cached_layout : null;
+
+            // Render 10 consecutive frames (simulating smooth glide / roll ticks)
+            for (int f = 0; f < 10; f++) {
+                canvas.snapshot (snapshot);
+                assert (lines[0].cached_layout == ptr_l0);
+                if (lines.length > 1) {
+                    assert (lines[1].cached_layout == ptr_l1);
+                }
+            }
+        });
+
+        Test.add_func ("/canvas/caching/invalidation_on_text_changed", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 10);
+            var canvas = new Canvas (engine);
+            var win = new Gtk.Window ();
+            win.set_child (canvas);
+            canvas.realize ();
+            canvas.allocate (500, 400, -1, null);
+
+            var snapshot = new Gtk.Snapshot ();
+            canvas.snapshot (snapshot);
+
+            unowned GenericArray<CanvasLine> lines = canvas.get_lines ();
+            assert (lines.length > 0);
+            assert (lines[0].cached_layout != null);
+
+            // Type a character -> triggers on_engine_text_changed -> invalidates cache
+            var w = engine.get_current_word ();
+            assert (w != null);
+            engine.handle_key (w.text.get_char (0));
+
+            // Cache must be invalidated
+            assert (lines[0].cached_layout == null);
+
+            // Next snapshot should rebuild cache
+            canvas.snapshot (snapshot);
+            assert (lines[0].cached_layout != null);
+        });
+
+        Test.add_func ("/canvas/caching/invalidation_on_font_size_change", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 10);
+            var canvas = new Canvas (engine);
+            var win = new Gtk.Window ();
+            win.set_child (canvas);
+            canvas.realize ();
+            canvas.allocate (500, 400, -1, null);
+
+            var snapshot = new Gtk.Snapshot ();
+            canvas.snapshot (snapshot);
+
+            unowned GenericArray<CanvasLine> lines = canvas.get_lines ();
+            assert (lines.length > 0);
+            assert (lines[0].cached_layout != null);
+
+            // Change font size
+            canvas.change_font_size (32);
+            assert (lines[0].cached_layout == null);
+
+            // Render again -> rebuilt with new font size
+            canvas.snapshot (snapshot);
+            lines = canvas.get_lines ();
+            assert (lines.length > 0);
+            assert (lines[0].cached_layout != null);
+        });
+
+        Test.add_func ("/canvas/caching/active_glyph_inverted_layout_parity", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 10);
+            var canvas = new Canvas (engine);
+            var win = new Gtk.Window ();
+            win.set_child (canvas);
+            canvas.realize ();
+            canvas.allocate (500, 400, -1, null);
+
+            var snapshot = new Gtk.Snapshot ();
+            canvas.snapshot (snapshot);
+
+            unowned GenericArray<CanvasLine> lines = canvas.get_lines ();
+            assert (lines.length > 0);
+            // Active line must have both normal and inverted layouts cached
+            assert (lines[0].cached_layout != null);
+            assert (lines[0].cached_layout_inverted != null);
+
+            // Caret metrology cached accurately
+            assert (lines[0].caret_char_width > 0.0);
+        });
     }
 
     public static int main (string[] args) {

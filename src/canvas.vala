@@ -7,6 +7,16 @@ namespace Pace {
         public double width;
         public int char_count;
 
+        // Cached Layout & Metrics (Ticket 01)
+        public Pango.Layout? cached_layout = null;
+        public Pango.Layout? cached_layout_inverted = null;
+        public int caret_byte_in_line = -1;
+        public double caret_pos_x = 0.0;
+        public double caret_pos_y = 0.0;
+        public double caret_char_width = 0.0;
+        public int active_char_byte_start = -1;
+        public int active_char_byte_end = -1;
+
         public CanvasLine (int line_index, int start_word_index, int end_word_index, double width, int char_count) {
             this.line_index = line_index;
             this.start_word_index = start_word_index;
@@ -17,6 +27,17 @@ namespace Pace {
 
         public inline bool contains_word (int word_idx) {
             return word_idx >= start_word_index && word_idx <= end_word_index;
+        }
+
+        public void clear_cache () {
+            cached_layout = null;
+            cached_layout_inverted = null;
+            caret_byte_in_line = -1;
+            caret_pos_x = 0.0;
+            caret_pos_y = 0.0;
+            caret_char_width = 0.0;
+            active_char_byte_start = -1;
+            active_char_byte_end = -1;
         }
     }
 
@@ -91,6 +112,14 @@ namespace Pace {
             start_blinking ();
         }
 
+        public void invalidate_layout_cache () {
+            if (lines != null) {
+                for (int i = 0; i < (int) lines.length; i++) {
+                    lines[i].clear_cache ();
+                }
+            }
+        }
+
         public void change_smooth_caret (bool enabled) {
             smooth_caret = enabled;
             if (!enabled) {
@@ -113,6 +142,7 @@ namespace Pace {
             char_width = 0;
             line_height = 0;
             layout_dirty = true;
+            invalidate_layout_cache ();
             update_font_metrics ();
             queue_resize ();
             queue_draw ();
@@ -125,6 +155,7 @@ namespace Pace {
             color_text_overflow = theme.color_text_overflow;
             color_caret = theme.color_caret;
             color_caret_inverted = theme.color_caret_inverted;
+            invalidate_layout_cache ();
             queue_draw ();
         }
 
@@ -166,6 +197,7 @@ namespace Pace {
             if (char_width <= 0.0) {
                 update_font_metrics ();
             }
+            invalidate_layout_cache ();
             double available_width = compute_available_width (width);
             partition_lines (available_width);
             update_scroll_target ();
@@ -233,6 +265,7 @@ namespace Pace {
         }
 
         private void on_engine_state_changed (EngineState state) {
+            invalidate_layout_cache ();
             if (state == EngineState.IDLE) {
                 if (tick_id != 0) {
                     remove_tick_callback (tick_id);
@@ -256,6 +289,7 @@ namespace Pace {
         }
 
         private void on_engine_text_changed () {
+            invalidate_layout_cache ();
             update_font_metrics ();
             update_scroll_target ();
             update_caret_target ();
@@ -481,7 +515,11 @@ namespace Pace {
             snapshot.pop ();
         }
 
-        private void render_line (Gtk.Snapshot snapshot, CanvasLine line, double line_x, double line_y, bool is_active_line) {
+        private void ensure_line_layout (CanvasLine line, bool is_active_line) {
+            if (line.cached_layout != null) {
+                return;
+            }
+
             var layout = create_pango_layout ("");
             layout.set_font_description (font_desc);
 
@@ -607,11 +645,47 @@ namespace Pace {
 
             layout.set_text (text_builder.str, (int) text_builder.len);
 
-            // Active Caret Positioning & Block Caret Rendering
+            line.caret_byte_in_line = caret_byte_in_line;
+            line.active_char_byte_start = active_char_byte_start;
+            line.active_char_byte_end = active_char_byte_end;
+
+            if (is_active_line && active_char_byte_start >= 0 && active_char_byte_end > active_char_byte_start) {
+                var attr_list_normal = attr_list.copy ();
+                add_color_attr (attr_list_normal, color_text_default, active_char_byte_start, active_char_byte_end);
+                layout.set_attributes (attr_list_normal);
+                line.cached_layout = layout;
+
+                var layout_inv = create_pango_layout (text_builder.str);
+                layout_inv.set_font_description (font_desc);
+                var attr_list_inverted = attr_list.copy ();
+                add_color_attr (attr_list_inverted, color_caret_inverted, active_char_byte_start, active_char_byte_end);
+                layout_inv.set_attributes (attr_list_inverted);
+                line.cached_layout_inverted = layout_inv;
+            } else {
+                if (active_char_byte_start >= 0 && active_char_byte_end > active_char_byte_start) {
+                    add_color_attr (attr_list, color_text_default, active_char_byte_start, active_char_byte_end);
+                }
+                layout.set_attributes (attr_list);
+                line.cached_layout = layout;
+                line.cached_layout_inverted = null;
+            }
+
             if (is_active_line && caret_byte_in_line >= 0) {
                 Pango.Rectangle pos = layout.index_to_pos (caret_byte_in_line);
-                target_caret_x = line_x + (pos.x / (double) Pango.SCALE);
-                target_caret_y = line_y + (pos.y / (double) Pango.SCALE);
+                line.caret_pos_x = pos.x / (double) Pango.SCALE;
+                line.caret_pos_y = pos.y / (double) Pango.SCALE;
+                line.caret_char_width = pos.width / (double) Pango.SCALE;
+            }
+        }
+
+        private void render_line (Gtk.Snapshot snapshot, CanvasLine line, double line_x, double line_y, bool is_active_line) {
+            ensure_line_layout (line, is_active_line);
+
+            // Active Caret Positioning & Block Caret Rendering
+            bool caret_encloses = false;
+            if (is_active_line && line.caret_byte_in_line >= 0) {
+                target_caret_x = line_x + line.caret_pos_x;
+                target_caret_y = line_y + line.caret_pos_y;
 
                 // Instant snap on line wrap or IDLE reset
                 if (!smooth_caret || Math.fabs (target_caret_y - current_caret_y) > 1.0 || engine.state == EngineState.IDLE) {
@@ -626,17 +700,15 @@ namespace Pace {
 
                 // Defensive active glyph contrast guard:
                 // Active character only inverts to #1e1e1e when block caret encloses it
-                if (active_char_byte_start >= 0 && active_char_byte_end > active_char_byte_start) {
+                if (line.active_char_byte_start >= 0 && line.active_char_byte_end > line.active_char_byte_start) {
                     double threshold = (char_width > 0.0) ? (char_width * 0.5) : 8.0;
-                    bool caret_encloses = caret_style == CaretStyle.BLOCK && caret_visible &&
-                                          engine.state != EngineState.COMPLETED &&
-                                          (Math.fabs (current_caret_x - target_caret_x) < threshold);
-                    var col = caret_encloses ? color_caret_inverted : color_text_default;
-                    add_color_attr (attr_list, col, active_char_byte_start, active_char_byte_end);
+                    caret_encloses = caret_style == CaretStyle.BLOCK && caret_visible &&
+                                     engine.state != EngineState.COMPLETED &&
+                                     (Math.fabs (current_caret_x - target_caret_x) < threshold);
                 }
 
                 if (caret_visible && engine.state != EngineState.COMPLETED) {
-                    double cw = pos.width / (double) Pango.SCALE;
+                    double cw = line.caret_char_width;
                     double cw_draw = (cw > 0) ? cw : char_width;
 
                     float caret_top = (float) current_caret_y + 2.0f;
@@ -657,18 +729,18 @@ namespace Pace {
                     snapshot.append_color (color_caret, caret_rect);
                     snapshot.pop ();
                 }
-            } else if (active_char_byte_start >= 0 && active_char_byte_end > active_char_byte_start) {
-                add_color_attr (attr_list, color_text_default, active_char_byte_start, active_char_byte_end);
             }
 
-            layout.set_attributes (attr_list);
+            var draw_layout = (caret_encloses && line.cached_layout_inverted != null)
+                              ? line.cached_layout_inverted
+                              : line.cached_layout;
 
             // Draw line text layout over background / block caret
             snapshot.save ();
             var pt = Graphene.Point ();
             pt.init ((float) line_x, (float) line_y);
             snapshot.translate (pt);
-            snapshot.append_layout (layout, color_text_default);
+            snapshot.append_layout (draw_layout, color_text_default);
             snapshot.restore ();
         }
 
