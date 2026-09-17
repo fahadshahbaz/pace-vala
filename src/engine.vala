@@ -78,6 +78,8 @@ namespace Pace {
         public signal void text_updated ();
         public signal void completed ();
 
+        public string language { get; private set; default = "english_1k"; }
+
         private double last_keystroke_us = 0;
         private double[] keystroke_intervals = new double[8];
 
@@ -86,12 +88,23 @@ namespace Pace {
             load_dictionary ();
         }
 
+        public void change_language (string lang) {
+            if (lang != "english_200" && lang != "english_1k") return;
+            language = lang;
+            load_dictionary ();
+            reset (mode, mode_limit);
+        }
+
+        public int get_dictionary_size () {
+            return dictionary.length;
+        }
+
         private void load_dictionary () {
             try {
-                var bytes = resources_lookup_data (
-                    "/com/github/fahadshahbaz/pace/words/english_200.txt",
-                    ResourceLookupFlags.NONE
-                );
+                string res_path = (language == "english_200")
+                    ? "/com/github/fahadshahbaz/pace/words/english_200.txt"
+                    : "/com/github/fahadshahbaz/pace/words/english_1k.txt";
+                var bytes = resources_lookup_data (res_path, ResourceLookupFlags.NONE);
                 unowned uint8[] data = bytes.get_data ();
                 unowned string text = (string) data;
                 string[] lines = text.split ("\n");

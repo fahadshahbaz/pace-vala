@@ -89,15 +89,6 @@ namespace Pace {
                     background-color: transparent;
                 }
 
-                .mode-capsule {
-                    background-color: %s;
-                    border: 1px solid %s;
-                }
-
-                .mode-separator {
-                    background-color: %s;
-                }
-
                 .mode-btn,
                 .mode-pill {
                     color: %s;
@@ -106,13 +97,11 @@ namespace Pace {
                 .mode-btn:hover,
                 .mode-pill:hover {
                     color: %s;
-                    background-color: %s;
                 }
 
                 .mode-btn.active,
                 .mode-pill.active {
                     color: %s;
-                    background-color: rgba(%d, %d, %d, 0.16);
                 }
 
                 .live-hud,
@@ -247,12 +236,9 @@ namespace Pace {
             """,
                 bg_color, accent_color, accent_color, text_color, error_color, overflow_color, text_muted_color, text_subtle_color,
                 bg_color, text_color,
-                surface_color, border_color,
-                border_color,
                 text_muted_color,
-                text_color, sub_surface_color,
+                text_color,
                 accent_color,
-                (int)(color_caret.red * 255), (int)(color_caret.green * 255), (int)(color_caret.blue * 255),
                 accent_color,
                 text_subtle_color, surface_color, border_color,
                 text_muted_color,

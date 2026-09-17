@@ -65,7 +65,7 @@ namespace Pace {
         public Canvas (Engine engine) {
             Object (
                 engine: engine,
-                hexpand: false,
+                hexpand: true,
                 vexpand: false
             );
         }
@@ -79,7 +79,8 @@ namespace Pace {
             color_caret          = Gdk.RGBA () { red = 0.886f, green = 0.718f, blue = 0.078f, alpha = 1.0f }; // #e2b714 Accent Gold
             color_caret_inverted = Gdk.RGBA () { red = 0.118f, green = 0.118f, blue = 0.118f, alpha = 1.0f }; // #1e1e1e Dark Charcoal
 
-            font_desc = Pango.FontDescription.from_string ("Adwaita Mono, monospace 34");
+            font_desc = Pango.FontDescription.from_string ("Adwaita Mono, monospace 30");
+            margin_x = 4.0;
 
             lines = new GenericArray<CanvasLine> ();
             word_to_line = null;
@@ -105,9 +106,9 @@ namespace Pace {
         }
 
         public void change_font_size (int pixels) {
-            if (pixels != 0 && pixels != 32 && pixels != 36 && pixels != 42 && pixels != 48) return;
+            if (pixels != 0 && pixels != 26 && pixels != 28 && pixels != 30 && pixels != 32 && pixels != 36) return;
             font_size = pixels;
-            font_desc = Pango.FontDescription.from_string ("Adwaita Mono, monospace 34");
+            font_desc = Pango.FontDescription.from_string ("Adwaita Mono, monospace 30");
             if (pixels > 0) font_desc.set_absolute_size (pixels * Pango.SCALE);
             char_width = 0;
             line_height = 0;
@@ -165,10 +166,7 @@ namespace Pace {
             if (char_width <= 0.0) {
                 update_font_metrics ();
             }
-            double available_width = width - (2.0 * margin_x);
-            if (available_width <= char_width * 4) {
-                available_width = width;
-            }
+            double available_width = compute_available_width (width);
             partition_lines (available_width);
             update_scroll_target ();
             update_caret_target ();
@@ -206,7 +204,7 @@ namespace Pace {
                 }
             }
 
-            line_spacing = Math.round (line_height * 0.32);
+            line_spacing = Math.round (line_height * 0.26);
             line_pitch = line_height + line_spacing;
         }
 
@@ -272,10 +270,7 @@ namespace Pace {
 
             int w = get_width ();
             if (w > 0 && (lines.length == 0 || layout_dirty)) {
-                double avail_w = w - (2.0 * margin_x);
-                if (avail_w <= char_width * 4) {
-                    avail_w = w;
-                }
+                double avail_w = compute_available_width (w);
                 partition_lines (avail_w);
             }
 
@@ -372,6 +367,15 @@ namespace Pace {
             return Source.CONTINUE;
         }
 
+        private inline double compute_available_width (int width) {
+            double buffer = (char_width > 0.0) ? (char_width * 2.5) : 60.0;
+            double avail = (double) width - (2.0 * margin_x) - buffer;
+            if (avail <= char_width * 4) {
+                return (double) width;
+            }
+            return avail;
+        }
+
         private void partition_lines (double available_width) {
             int total_words = (int) engine.words.length;
             if (total_words == 0 || available_width <= char_width * 4) {
@@ -436,10 +440,7 @@ namespace Pace {
 
             update_font_metrics ();
 
-            double available_width = width - (2.0 * margin_x);
-            if (available_width <= char_width * 4) {
-                available_width = width;
-            }
+            double available_width = compute_available_width (width);
 
             partition_lines (available_width);
             if (lines.length == 0) return;
@@ -455,9 +456,10 @@ namespace Pace {
             float box_h = (float)(3 * line_height + 2 * line_spacing);
             float origin_y = (height > box_h) ? (float) Math.floor ((height - box_h) / 2.0f) : 0.0f;
 
-            // 1. Hardware GPU Clipping: strictly prevent text bleeding outside the 3-line viewport
+            // 1. Hardware GPU Clipping: strictly prevent text bleeding outside the 3-line viewport vertically,
+            // while providing generous horizontal headroom so glyphs/carets are never clipped at right boundary.
             var clip_bounds = Graphene.Rect ();
-            clip_bounds.init (0.0f, origin_y, (float) width, box_h);
+            clip_bounds.init (-64.0f, origin_y, (float) width + 128.0f, box_h);
             snapshot.push_clip (clip_bounds);
 
             // 2. Translated camera space for smooth vertical roll-up

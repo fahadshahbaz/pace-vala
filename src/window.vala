@@ -9,6 +9,7 @@ namespace Pace {
         private Gtk.Stack stack;
         private Gtk.Label hud_progress;
         private Gtk.Box language_badge;
+        private Gtk.Label language_badge_label;
         private Gtk.Overlay overlay;
         private CommandPalette command_palette;
         private Gtk.CssProvider theme_provider;
@@ -37,6 +38,7 @@ namespace Pace {
         private Gtk.Label result_time_value;
         private Gtk.Label result_consistency_value;
 
+        private Gtk.Widget mode_capsule;
         private uint timer_source_id = 0;
 
         public Window (Adw.Application app) {
@@ -101,8 +103,22 @@ namespace Pace {
             canvas.set_theme (theme);
         }
 
-        private Gtk.Button create_mode_button (string label, string tooltip) {
+        private Gtk.Button create_mode_button (string label, string tooltip, string? icon_name = null) {
             var btn = new Gtk.Button.with_label (label);
+            if (icon_name != null) {
+                var content = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 4);
+                var icon = new Gtk.Image.from_icon_name (icon_name);
+                icon.pixel_size = 14;
+                content.append (icon);
+                content.append (new Gtk.Label (label));
+                btn.set_child (content);
+            } else {
+                // Reserve a stable, centred slot with room around three-digit
+                // limits, including their wider selected (bold) glyphs.
+                var number = btn.get_child () as Gtk.Label;
+                number.width_chars = 4;
+                number.xalign = 0.5f;
+            }
             // CRITICAL 4-layer focus safeguard: Spacebar during typing must never activate or focus buttons
             btn.can_focus = false;
             btn.focus_on_click = false;
@@ -113,21 +129,20 @@ namespace Pace {
         }
 
         private Gtk.Widget build_header_controls () {
-            var capsule = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 4);
+            var capsule = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
             capsule.add_css_class ("mode-capsule");
-            capsule.margin_top = 24;
-            capsule.margin_bottom = 8;
+            capsule.halign = Gtk.Align.CENTER;
+            capsule.margin_top = 28;
 
-            // Category selector (words, time)
-            var cat_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 2);
-            cat_box.add_css_class ("linked");
+            // Match the GPUI selector's icon labels and spacing.
+            var cat_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
 
-            btn_mode_words = create_mode_button ("words", "Word Count Mode");
+            btn_mode_words = create_mode_button ("words", "Word Count Mode", "pace-type-symbolic");
             btn_mode_words.clicked.connect (() => {
                 set_mode (TestMode.WORDS);
             });
 
-            btn_mode_time = create_mode_button ("time", "Time Limit Mode");
+            btn_mode_time = create_mode_button ("time", "Time Limit Mode", "pace-clock-symbolic");
             btn_mode_time.clicked.connect (() => {
                 set_mode (TestMode.TIME);
             });
@@ -139,6 +154,8 @@ namespace Pace {
             // Separator divider
             var sep = new Gtk.Separator (Gtk.Orientation.VERTICAL);
             sep.add_css_class ("mode-separator");
+            sep.valign = Gtk.Align.CENTER;
+            sep.height_request = 14;
             capsule.append (sep);
 
             // Dynamic Limits Stack
@@ -146,8 +163,7 @@ namespace Pace {
             limits_stack.transition_type = Gtk.StackTransitionType.NONE;
 
             // Word limits: 10, 25, 50, 100
-            var words_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 2);
-            words_box.add_css_class ("linked");
+            var words_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
             int num_words = WORD_LIMITS.length;
             word_buttons = new Gtk.Button[num_words];
             for (int i = 0; i < num_words; i++) {
@@ -162,8 +178,7 @@ namespace Pace {
             limits_stack.add_named (words_box, "words");
 
             // Time limits: 15, 30, 60, 120
-            var time_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 2);
-            time_box.add_css_class ("linked");
+            var time_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
             int num_times = TIME_LIMITS.length;
             time_buttons = new Gtk.Button[num_times];
             for (int i = 0; i < num_times; i++) {
@@ -216,6 +231,14 @@ namespace Pace {
             this.set_focus (null);
         }
 
+        public void set_language (string lang) {
+            engine.change_language (lang);
+            if (language_badge_label != null) {
+                language_badge_label.set_text (lang == "english_1k" ? "english 1k" : "english 200");
+            }
+            restart_test ();
+        }
+
         private void update_mode_ui () {
             // Category Buttons Active State
             if (current_mode == TestMode.WORDS) {
@@ -252,10 +275,12 @@ namespace Pace {
         private void setup_ui () {
             var root = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
 
-            // Headerbar with Monkeytype Mode Controls Capsule
+            // Native window controls stay in a compact draggable titlebar.
             var header = new Adw.HeaderBar ();
-            header.set_title_widget (build_header_controls ());
+            header.set_title_widget (new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0));
             root.append (header);
+            mode_capsule = build_header_controls ();
+            root.append (mode_capsule);
 
             // Stack for switching between Typing Canvas and Flat Results
             stack = new Gtk.Stack ();
@@ -264,14 +289,15 @@ namespace Pace {
             stack.vexpand = true;
             stack.hexpand = true;
 
-            // Page 1: Typing View (Centered Monkeytype Arena)
+            // Page 1: Typing View (Monkeytype Arena)
             var typing_page = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
-            typing_page.valign = Gtk.Align.CENTER;
+            typing_page.valign = Gtk.Align.START;
             typing_page.halign = Gtk.Align.CENTER;
-            typing_page.margin_top = 24;
+            typing_page.hexpand = true;
+            typing_page.margin_top = 40;
             typing_page.margin_bottom = 24;
-            typing_page.margin_start = 32;
-            typing_page.margin_end = 32;
+            typing_page.margin_start = 80;
+            typing_page.margin_end = 80;
 
             // Subtle HUD with Floating Accent Progress Indicator
             var hud_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0);
@@ -280,24 +306,37 @@ namespace Pace {
             hud_progress.add_css_class ("hud-accent");
             hud_progress.add_css_class ("ghost-hud");
             hud_progress.halign = Gtk.Align.START;
-            hud_progress.margin_start = 8;
-            hud_progress.margin_bottom = 12;
-            hud_box.height_request = 48;
+            hud_progress.margin_start = 4;
+            hud_progress.margin_bottom = 0;
+            hud_box.height_request = 36;
+            hud_box.margin_bottom = 60;
             hud_box.append (hud_progress);
             language_badge = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8);
             language_badge.add_css_class ("language-badge");
             language_badge.halign = Gtk.Align.CENTER;
             language_badge.valign = Gtk.Align.CENTER;
             language_badge.hexpand = true;
+            language_badge.set_cursor_from_name ("pointer");
             var globe = new Gtk.Image.from_icon_name ("pace-globe-symbolic");
             globe.pixel_size = 16;
             language_badge.append (globe);
-            language_badge.append (new Gtk.Label ("english 200"));
+            language_badge_label = new Gtk.Label (engine.language == "english_1k" ? "english 1k" : "english 200");
+            language_badge.append (language_badge_label);
+
+            var badge_click = new Gtk.GestureClick ();
+            badge_click.released.connect (() => {
+                string next_lang = (engine.language == "english_1k") ? "english_200" : "english_1k";
+                set_language (next_lang);
+            });
+            language_badge.add_controller (badge_click);
+
             hud_box.append (language_badge);
 
             typing_page.append (hud_box);
 
             // 3-Line Rolling Canvas (Distraction-free: zero footer button clutter)
+            canvas.hexpand = true;
+            canvas.halign = Gtk.Align.FILL;
             typing_page.append (canvas);
 
             stack.add_named (typing_page, "typing");
@@ -373,6 +412,31 @@ namespace Pace {
                 ));
             }
 
+            // 4. Languages
+            command_palette.add_command (new CommandItem (
+                "lang-english-1k",
+                "Language > english 1k",
+                "1000 common English words (Monkeytype)",
+                "Language",
+                "1k",
+                () => {
+                    set_language ("english_1k");
+                },
+                () => engine.language == "english_1k"
+            ));
+
+            command_palette.add_command (new CommandItem (
+                "lang-english-200",
+                "Language > english 200",
+                "200 common English words (simple)",
+                "Language",
+                "200",
+                () => {
+                    set_language ("english_200");
+                },
+                () => engine.language == "english_200"
+            ));
+
             foreach (bool smooth in new bool[] { true, false }) {
                 bool enabled = smooth;
                 command_palette.add_command (new CommandItem (
@@ -389,8 +453,7 @@ namespace Pace {
                     "caret-style-" + name, "Caret style > " + name, "Cursor shape", "Caret", "",
                     () => canvas.change_caret_style (option), () => canvas.caret_style == option));
             }
-            // Keep the original 34pt default (~45.3px), with the port's pixel-size choices.
-            foreach (int size in new int[] { 0, 32, 36, 42, 48 }) {
+            foreach (int size in new int[] { 0, 26, 28, 30, 32, 36 }) {
                 int option = size;
                 command_palette.add_command (new CommandItem (
                     "font-%d".printf (option),
@@ -498,8 +561,7 @@ namespace Pace {
                 repeat_test ();
             });
 
-            var practice_btn = create_icon_action_button ("pace-alert-circle-symbolic", "Practice Words (not yet available)");
-            practice_btn.sensitive = false;
+            var practice_btn = create_icon_action_button ("pace-alert-circle-symbolic", "Practice Words (coming soon)");
 
             action_box.append (restart_btn);
             action_box.append (repeat_btn);
@@ -676,6 +738,11 @@ namespace Pace {
         }
 
         private void on_engine_state_changed (EngineState state) {
+            if (mode_capsule != null) {
+                bool idle = (state == EngineState.IDLE);
+                mode_capsule.opacity = idle ? 1.0 : 0.0;
+                mode_capsule.can_target = idle;
+            }
             if (state == EngineState.RUNNING) {
                 start_timer_tick ();
             } else if (state == EngineState.COMPLETED) {

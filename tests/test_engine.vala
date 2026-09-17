@@ -45,6 +45,23 @@ namespace Pace.Tests {
      * ========================================================================= */
 
     void register_tier1_tests () {
+        // --- 0. Dictionary Loading & Language Switching ---
+        Test.add_func ("/tier1/dictionary/english_1k_loads_1000_words", () => {
+            var engine = new Engine ();
+            assert (engine.language == "english_1k");
+            assert (engine.get_dictionary_size () == 1000);
+        });
+
+        Test.add_func ("/tier1/dictionary/switch_to_english_200", () => {
+            var engine = new Engine ();
+            engine.change_language ("english_200");
+            assert (engine.language == "english_200");
+            assert (engine.get_dictionary_size () == 246);
+            engine.change_language ("english_1k");
+            assert (engine.language == "english_1k");
+            assert (engine.get_dictionary_size () == 1000);
+        });
+
         // --- 1. Keystroke Matching ---
         Test.add_func ("/tier1/keystroke_matching/01_single_correct_char", () => {
             var engine = new Engine ();

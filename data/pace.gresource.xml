@@ -2,6 +2,7 @@
 <gresources>
   <gresource prefix="/com/github/fahadshahbaz/pace">
     <file compressed="true">words/english_200.txt</file>
+    <file compressed="true">words/english_1k.txt</file>
     <file compressed="true">style.css</file>
     <file alias="icons/scalable/actions/pace-globe-symbolic.svg">icons/globe.svg</file>
     <file alias="icons/scalable/actions/pace-arrow-right-symbolic.svg">icons/arrow-right.svg</file>

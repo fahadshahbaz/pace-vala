@@ -63,11 +63,11 @@ namespace Pace.WindowTests {
             var header = root.get_first_child () as Adw.HeaderBar;
             assert (header != null);
 
-            stack = header.get_next_sibling () as Gtk.Stack;
-            assert (stack != null);
+            var capsule = header.get_next_sibling () as Gtk.Box;
+            assert (capsule != null && capsule.has_css_class ("mode-capsule"));
 
-            var capsule = header.get_title_widget () as Gtk.Box;
-            assert (capsule != null);
+            stack = capsule.get_next_sibling () as Gtk.Stack;
+            assert (stack != null);
 
             var cat_box = capsule.get_first_child () as Gtk.Box;
             assert (cat_box != null);
@@ -210,7 +210,129 @@ namespace Pace.WindowTests {
         }
     }
 
+    // Exercise GTK's symbolic-icon loader, not a generic SVG renderer: it can
+    // change inherited fill/stroke attributes while recoloring the artwork.
+    Gdk.Texture render_symbolic_icon (string name) {
+        var theme = Gtk.IconTheme.get_for_display (Gdk.Display.get_default ());
+        var icon = theme.lookup_icon (name, null, 24, 1, Gtk.TextDirection.LTR,
+                                     Gtk.IconLookupFlags.FORCE_SYMBOLIC);
+        var snapshot = new Gtk.Snapshot ();
+        var white = Theme.parse_color ("#ffffff");
+        icon.snapshot_symbolic (snapshot, 24, 24, new Gdk.RGBA[] { white, white, white, white });
+        var node = snapshot.free_to_node ();
+        var renderer = new Gsk.CairoRenderer ();
+        try {
+            renderer.realize (null);
+        } catch (Error e) {
+            error ("Cannot render icon: %s", e.message);
+        }
+        var viewport = Graphene.Rect ().init (0, 0, 24, 24);
+        var texture = renderer.render_texture (node, viewport);
+        renderer.unrealize ();
+        return texture;
+    }
+
+    uint8 alpha_at (Gdk.Texture texture, int x, int y) {
+        int stride = texture.get_width () * 4;
+        var pixels = new uint8[stride * texture.get_height ()];
+        texture.download (pixels, stride);
+        return pixels[y * stride + x * 4 + 3];
+    }
+
     void register_all_tests () {
+        Test.add_func ("/window/visual/symbolic_icon_outlines", () => {
+            var f = new TestFixture ();
+            var arrow = render_symbolic_icon ("pace-arrow-right-symbolic");
+            // A right arrow has a shaft, not just a filled triangle.
+            assert (alpha_at (arrow, 6, 12) > 128);
+            var repeat = render_symbolic_icon ("pace-rotate-cw-symbolic");
+            assert (alpha_at (repeat, 12, 12) < 32);
+            assert (alpha_at (repeat, 3, 12) > 128);
+            var practice = render_symbolic_icon ("pace-alert-circle-symbolic");
+            assert (alpha_at (practice, 8, 12) < 32);
+            assert (alpha_at (practice, 12, 9) > 128);
+            var type_icon = render_symbolic_icon ("pace-type-symbolic");
+            assert (alpha_at (type_icon, 12, 12) > 128);
+            assert (alpha_at (type_icon, 7, 12) < 32);
+            var clock = render_symbolic_icon ("pace-clock-symbolic");
+            assert (alpha_at (clock, 8, 12) < 32);
+            assert (alpha_at (clock, 12, 9) > 128);
+            f.window.destroy ();
+        });
+
+        Test.add_func ("/window/visual/compact_titlebar", () => {
+            var f = new TestFixture ();
+            var overlay = f.window.get_content () as Gtk.Overlay;
+            var header = overlay.get_child ().get_first_child () as Adw.HeaderBar;
+            int minimum, natural;
+            header.measure (Gtk.Orientation.VERTICAL, 1000, out minimum, out natural, null, null);
+            Test.message ("Titlebar natural height: %d", natural);
+            assert (natural <= 48);
+            f.window.destroy ();
+        });
+
+        Test.add_func ("/window/visual/mode_selector_has_icons", () => {
+            var f = new TestFixture ();
+            var words_content = f.btn_words.get_child () as Gtk.Box;
+            assert (words_content != null);
+            var words_icon = words_content.get_first_child () as Gtk.Image;
+            assert (words_icon != null && words_icon.icon_name == "pace-type-symbolic");
+            assert (words_icon.pixel_size == 14);
+            var time_content = f.btn_time.get_child () as Gtk.Box;
+            assert (time_content != null);
+            var time_icon = time_content.get_first_child () as Gtk.Image;
+            assert (time_icon != null && time_icon.icon_name == "pace-clock-symbolic");
+            assert (time_icon.pixel_size == 14);
+            var capsule = words_content.get_parent ().get_parent ().get_parent ();
+            int minimum, natural;
+            capsule.measure (Gtk.Orientation.VERTICAL, -1, out minimum, out natural, null, null);
+            // GTK measurement includes intentional content margins;
+            // ~28px button height plus the 4px/4px capsule padding and 1px border.
+            assert (natural - capsule.margin_top - capsule.margin_bottom <= 38);
+            assert (capsule.halign == Gtk.Align.CENTER);
+            assert (words_content.spacing == 4);
+            var words_label = words_content.get_last_child () as Gtk.Label;
+            assert (words_label != null && words_label.label == "words");
+            var time_label = time_content.get_last_child () as Gtk.Label;
+            assert (time_label != null && time_label.label == "time");
+            f.window.destroy ();
+        });
+
+        Test.add_func ("/window/visual/limit_labels_fit", () => {
+            var f = new TestFixture ();
+            f.window.present ();
+            for (int mode = 0; mode < 2; mode++) {
+                if (mode == 1) f.btn_time.clicked ();
+                var buttons = mode == 0 ? f.word_buttons : f.time_buttons;
+                foreach (var selected in buttons) {
+                    selected.clicked ();
+                    // Wait for style changes and a real GTK layout/frame.
+                    int64 until = get_monotonic_time () + 200000;
+                    while (get_monotonic_time () < until) {
+                        while (MainContext.default ().iteration (false)) {}
+                        Thread.usleep (1000);
+                    }
+                    foreach (var button in buttons) {
+                        var label = button.get_child () as Gtk.Label;
+                        Pango.Rectangle ink, logical;
+                        label.get_layout ().get_pixel_extents (out ink, out logical);
+                        int x, y;
+                        label.get_layout_offsets (out x, out y);
+                        Test.message ("%s: allocation %dx%d, ink %d,%d %dx%d offset %d,%d",
+                            label.label, label.get_width (), label.get_height (),
+                            ink.x, ink.y, ink.width, ink.height, x, y);
+                        // Keep glyphs clear of clipping boundaries, including
+                        // the heavier selected digits and three-digit limits.
+                        assert (x + ink.x >= 2);
+                        assert (y + ink.y >= 0);
+                        assert (x + ink.x + ink.width <= label.get_width () - 2);
+                        assert (y + ink.y + ink.height <= label.get_height ());
+                    }
+                }
+            }
+            f.window.destroy ();
+        });
+
         // --- 1. Focus Trap Immunity ---
         Test.add_func ("/window/focus/button_focus_properties", () => {
             var f = new TestFixture ();

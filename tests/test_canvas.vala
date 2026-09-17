@@ -701,6 +701,44 @@ namespace Pace.CanvasTests {
             engine.handle_key (' ');
             canvas.snapshot (snapshot);
         });
+
+        Test.add_func ("/canvas/wrapping/safety_buffer_prevents_overflow_clipping", () => {
+            var engine = new Engine ();
+            string[] raw = { "opposite", "dad", "tell", "stone", "my", "street" };
+            foreach (var s in raw) engine.words.add (new WordItem (s));
+
+            var canvas = new Canvas (engine);
+            var win = new Gtk.Window ();
+            win.set_child (canvas);
+            canvas.realize ();
+            canvas.allocate (840, 400, -1, null);
+            snapshot_canvas (canvas);
+
+            // "street" must wrap to line 1 because safety buffer reserves room on line 0
+            assert (canvas.get_line_for_word (0) == 0);
+            assert (canvas.get_line_for_word (4) == 0); // "my" is on line 0
+            assert (canvas.get_line_for_word (5) == 1); // "street" wraps to line 1
+
+            // Type with typo overflow on "tell" -> "tellst"
+            type_word_and_space (engine, "opposite");
+            type_word_and_space (engine, "dad");
+            type_string (engine, "tellst");
+            engine.handle_key (' ');
+            type_word_and_space (engine, "stone");
+            type_string (engine, "my");
+            snapshot_canvas (canvas);
+
+            // Caret at end of line 0 must remain well within canvas bounds (< 840)
+            assert (canvas.get_target_caret_x () < 840.0 - 20.0);
+            assert (canvas.get_line_for_word (engine.current_word_index) == 0);
+
+            // Space to move to line 1 ("street")
+            engine.handle_key (' ');
+            snapshot_canvas (canvas);
+            assert (canvas.get_line_for_word (engine.current_word_index) == 1);
+            // Caret is now at start of line 1, comfortably away from right boundary
+            assert (canvas.get_target_caret_x () < 200.0);
+        });
     }
 
     public static int main (string[] args) {
