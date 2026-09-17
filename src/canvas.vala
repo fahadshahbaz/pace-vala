@@ -533,27 +533,18 @@ namespace Pace {
                         add_color_attr (attr_list, color_text_correct, word_start_byte, (int) text_builder.len);
                     } else {
                         // Mistyped completed word: per-character matching & error underline
-                        int text_len = (int) w.text.char_count ();
-                        int typed_len = (int) w.typed.char_count ();
-                        int limit = int.min (text_len, typed_len);
+                        int text_offset = 0;
+                        int typed_offset = 0;
+                        unichar tc, yc;
 
-                        for (int c = 0; c < limit; c++) {
+                        while (w.text.get_next_char (ref text_offset, out tc)) {
                             int char_start = (int) text_builder.len;
-                            unichar tc = w.text.get_char (w.text.index_of_nth_char (c));
-                            unichar yc = w.typed.get_char (w.typed.index_of_nth_char (c));
                             text_builder.append_unichar (tc);
                             int char_end = (int) text_builder.len;
 
-                            var col = (yc == tc) ? color_text_correct : color_text_error;
+                            bool has_typed = w.typed.get_next_char (ref typed_offset, out yc);
+                            var col = (has_typed && yc == tc) ? color_text_correct : color_text_error;
                             add_color_attr (attr_list, col, char_start, char_end);
-                        }
-
-                        for (int c = limit; c < text_len; c++) {
-                            int char_start = (int) text_builder.len;
-                            unichar tc = w.text.get_char (w.text.index_of_nth_char (c));
-                            text_builder.append_unichar (tc);
-                            int char_end = (int) text_builder.len;
-                            add_color_attr (attr_list, color_text_error, char_start, char_end);
                         }
 
                         if (w.has_overflow ()) {
@@ -575,15 +566,18 @@ namespace Pace {
                     // Active word currently being typed
                     int text_len = (int) w.text.char_count ();
                     int typed_len = (int) w.typed.char_count ();
+                    int text_offset = 0;
+                    int typed_offset = 0;
+                    unichar tc, yc;
+                    int c = 0;
 
-                    for (int c = 0; c < text_len; c++) {
+                    while (w.text.get_next_char (ref text_offset, out tc)) {
                         int c_start = (int) text_builder.len;
-                        unichar tc = w.text.get_char (w.text.index_of_nth_char (c));
                         text_builder.append_unichar (tc);
                         int c_end = (int) text_builder.len;
 
                         if (c < typed_len) {
-                            unichar yc = w.typed.get_char (w.typed.index_of_nth_char (c));
+                            w.typed.get_next_char (ref typed_offset, out yc);
                             var col = (yc == tc) ? color_text_correct : color_text_error;
                             add_color_attr (attr_list, col, c_start, c_end);
                         } else if (c == typed_len) {
@@ -593,6 +587,7 @@ namespace Pace {
                         } else {
                             add_color_attr (attr_list, color_text_default, c_start, c_end);
                         }
+                        c++;
                     }
 
                     // Overflow characters

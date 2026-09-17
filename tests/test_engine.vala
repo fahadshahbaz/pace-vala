@@ -1314,6 +1314,112 @@ namespace Pace.Tests {
             assert (cb.missed == expected_missed_w0); // only completed words have missed
         });
     }
+
+    /* =========================================================================
+     * OPTIMIZATION & BUFFER SUITE (Ticket 05)
+     * ========================================================================= */
+
+    void register_optimization_and_buffer_tests () {
+        Test.add_func ("/engine/optimization/consistency_initial_and_zero_intervals", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 10);
+            assert (engine.get_consistency () == 100.0);
+            assert (engine.get_keystroke_intervals_count () == 0);
+
+            // First keystroke: no interval recorded yet (last_keystroke_us becomes non-zero)
+            engine.handle_key ('a');
+            assert (engine.get_keystroke_intervals_count () == 0);
+            assert (engine.get_consistency () == 100.0);
+        });
+
+        Test.add_func ("/engine/optimization/buffer_capacity_expansion", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 100);
+
+            // Type 300 characters to trigger dynamic expansion beyond initial 256 capacity
+            for (int i = 0; i < 300; i++) {
+                engine.handle_key ('a');
+            }
+
+            // Exactly 299 intervals recorded for 300 keystrokes
+            assert (engine.get_keystroke_intervals_count () == 299);
+            double consistency = engine.get_consistency ();
+            assert (consistency >= 0.0 && consistency <= 100.0);
+        });
+
+        Test.add_func ("/engine/optimization/buffer_reset_and_repeat", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 10);
+
+            for (int i = 0; i < 5; i++) {
+                engine.handle_key ('x');
+            }
+            assert (engine.get_keystroke_intervals_count () == 4);
+
+            engine.repeat ();
+            assert (engine.get_keystroke_intervals_count () == 0);
+            assert (engine.get_consistency () == 100.0);
+
+            for (int i = 0; i < 3; i++) {
+                engine.handle_key ('y');
+            }
+            assert (engine.get_keystroke_intervals_count () == 2);
+
+            engine.reset (TestMode.WORDS, 10);
+            assert (engine.get_keystroke_intervals_count () == 0);
+            assert (engine.get_consistency () == 100.0);
+        });
+
+        Test.add_func ("/engine/optimization/deduct_correct_keystrokes_single_pass", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 5);
+            engine.words[0] = new WordItem ("practice");
+
+            // Type 4 correct characters
+            engine.handle_key ('p');
+            engine.handle_key ('r');
+            engine.handle_key ('a');
+            engine.handle_key ('c');
+            assert (engine.correct_keystrokes == 4);
+
+            // Ctrl+Backspace deletes entire typed word and deducts correct keystrokes
+            engine.handle_backspace (true);
+            assert (engine.correct_keystrokes == 0);
+            assert (engine.words[0].typed == "");
+
+            // Type mixed: 4 correct + 3 wrong
+            engine.handle_key ('p');
+            engine.handle_key ('r');
+            engine.handle_key ('a');
+            engine.handle_key ('c');
+            engine.handle_key ('z');
+            engine.handle_key ('z');
+            engine.handle_key ('z');
+            assert (engine.correct_keystrokes == 4);
+
+            engine.handle_backspace (true);
+            assert (engine.correct_keystrokes == 0);
+            assert (engine.words[0].typed == "");
+        });
+
+        Test.add_func ("/engine/optimization/breakdown_multibyte_and_linear_parity", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 5);
+            engine.words[0] = new WordItem ("résumé");
+
+            // Type "ré" correctly
+            engine.handle_key ('r');
+            engine.handle_key ('é');
+            // Type 's' with typo 'z'
+            engine.handle_key ('z');
+
+            var cb = engine.get_character_breakdown ();
+            assert (cb.correct == 2);
+            assert (cb.incorrect == 1);
+            assert (cb.extra == 0);
+            assert (cb.missed == 0);
+        });
+    }
 }
 
 int main (string[] args) {
@@ -1324,6 +1430,7 @@ int main (string[] args) {
     Pace.Tests.register_tier3_tests ();
     Pace.Tests.register_tier4_tests ();
     Pace.Tests.register_character_breakdown_tests ();
+    Pace.Tests.register_optimization_and_buffer_tests ();
 
     return GLib.Test.run ();
 }

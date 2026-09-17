@@ -88,7 +88,8 @@ namespace Pace {
         public string language { get; private set; default = "english_1k"; }
 
         private double last_keystroke_us = 0;
-        private double[] keystroke_intervals = new double[8];
+        private double[] keystroke_intervals = new double[256];
+        private int keystroke_intervals_count = 0;
 
         public Engine () {
             words = new GenericArray<WordItem> ();
@@ -144,7 +145,7 @@ namespace Pace {
             error_keystrokes = 0;
 
             last_keystroke_us = 0;
-            keystroke_intervals.resize (0);
+            keystroke_intervals_count = 0;
 
             words = new GenericArray<WordItem> ();
             int count = (mode == TestMode.WORDS) ? limit : 80;
@@ -181,7 +182,7 @@ namespace Pace {
                 words[i].had_error = false;
             }
             last_keystroke_us = 0;
-            keystroke_intervals.resize (0);
+            keystroke_intervals_count = 0;
             state_changed (state);
             text_changed ();
             text_updated ();
@@ -249,7 +250,10 @@ namespace Pace {
             current.append_char (c);
             int64 now = GLib.get_monotonic_time ();
             if (last_keystroke_us != 0) {
-                keystroke_intervals += (now - last_keystroke_us) / 1000000.0;
+                if (keystroke_intervals_count >= keystroke_intervals.length) {
+                    keystroke_intervals.resize (keystroke_intervals.length * 2);
+                }
+                keystroke_intervals[keystroke_intervals_count++] = (now - last_keystroke_us) / 1000000.0;
             }
             last_keystroke_us = now;
             text_changed ();
@@ -263,13 +267,13 @@ namespace Pace {
         }
 
         private void deduct_correct_keystrokes (WordItem item) {
-            long typed_len = item.typed.char_count ();
-            long text_len = item.text.char_count ();
-            long limit = (typed_len < text_len) ? typed_len : text_len;
+            int typed_idx = 0;
+            int text_idx = 0;
+            unichar tc = 0;
+            unichar target_c = 0;
 
-            for (long i = 0; i < limit; i++) {
-                unichar tc = item.typed.get_char (item.typed.index_of_nth_char (i));
-                unichar target_c = item.text.get_char (item.text.index_of_nth_char (i));
+            while (item.typed.get_next_char (ref typed_idx, out tc) &&
+                   item.text.get_next_char (ref text_idx, out target_c)) {
                 if (tc == target_c && correct_keystrokes > 0) {
                     correct_keystrokes--;
                 }
@@ -408,19 +412,26 @@ namespace Pace {
         }
 
         public double get_consistency () {
-            if (keystroke_intervals.length < 2) return 100.0;
+            if (keystroke_intervals_count < 2) return 100.0;
             double sum = 0.0;
-            foreach (double interval in keystroke_intervals) sum += interval;
-            double mean = sum / keystroke_intervals.length;
+            for (int i = 0; i < keystroke_intervals_count; i++) {
+                sum += keystroke_intervals[i];
+            }
+            double mean = sum / keystroke_intervals_count;
             if (mean <= 0.0001) return 100.0;
             double variance = 0.0;
-            foreach (double interval in keystroke_intervals) {
-                variance += (interval - mean) * (interval - mean);
+            for (int i = 0; i < keystroke_intervals_count; i++) {
+                double diff = keystroke_intervals[i] - mean;
+                variance += diff * diff;
             }
-            variance /= keystroke_intervals.length;
+            variance /= keystroke_intervals_count;
             double cv = Math.sqrt (variance) / mean;
             double consistency = (1.0 - cv) * 100.0;
             return (consistency > 100.0) ? 100.0 : (consistency < 0.0 ? 0.0 : consistency);
+        }
+
+        public int get_keystroke_intervals_count () {
+            return keystroke_intervals_count;
         }
 
         public double get_raw_wpm () {
@@ -457,11 +468,13 @@ namespace Pace {
 
                 long text_len = item.text.char_count ();
                 long typed_len = item.typed.char_count ();
-                long min_len = (typed_len < text_len) ? typed_len : text_len;
+                int typed_idx = 0;
+                int text_idx = 0;
+                unichar tc = 0;
+                unichar target_c = 0;
 
-                for (long i = 0; i < min_len; i++) {
-                    unichar tc = item.typed.get_char (item.typed.index_of_nth_char (i));
-                    unichar target_c = item.text.get_char (item.text.index_of_nth_char (i));
+                while (item.typed.get_next_char (ref typed_idx, out tc) &&
+                       item.text.get_next_char (ref text_idx, out target_c)) {
                     if (tc == target_c) {
                         breakdown.correct++;
                     } else {
