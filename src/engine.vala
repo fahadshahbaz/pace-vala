@@ -55,6 +55,13 @@ namespace Pace {
         }
     }
 
+    public struct CharacterBreakdown {
+        public int correct;
+        public int incorrect;
+        public int extra;
+        public int missed;
+    }
+
     public class Engine : Object {
         public TestMode mode { get; set; default = TestMode.WORDS; }
         public int mode_limit { get; set; default = 25; }
@@ -433,6 +440,43 @@ namespace Pace {
             if (total_keystrokes == 0) return 100.0;
             double acc = ((double) correct_keystrokes / (double) total_keystrokes) * 100.0;
             return (acc > 100.0) ? 100.0 : (acc < 0.0 ? 0.0 : acc);
+        }
+
+        public CharacterBreakdown get_character_breakdown () {
+            var breakdown = CharacterBreakdown ();
+            breakdown.correct = 0;
+            breakdown.incorrect = 0;
+            breakdown.extra = 0;
+            breakdown.missed = 0;
+
+            for (int w = 0; w < (int) words.length; w++) {
+                var item = words[w];
+                if (!item.completed && item.typed.length == 0) {
+                    continue;
+                }
+
+                long text_len = item.text.char_count ();
+                long typed_len = item.typed.char_count ();
+                long min_len = (typed_len < text_len) ? typed_len : text_len;
+
+                for (long i = 0; i < min_len; i++) {
+                    unichar tc = item.typed.get_char (item.typed.index_of_nth_char (i));
+                    unichar target_c = item.text.get_char (item.text.index_of_nth_char (i));
+                    if (tc == target_c) {
+                        breakdown.correct++;
+                    } else {
+                        breakdown.incorrect++;
+                    }
+                }
+
+                if (typed_len > text_len) {
+                    breakdown.extra += (int) (typed_len - text_len);
+                } else if (item.completed && typed_len < text_len) {
+                    breakdown.missed += (int) (text_len - typed_len);
+                }
+            }
+
+            return breakdown;
         }
     }
 }

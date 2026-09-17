@@ -801,8 +801,7 @@ namespace Pace {
             int acc = (int) Math.round (engine.get_accuracy ());
             double elapsed = engine.get_elapsed_seconds ();
 
-            int correct_chars, incorrect_chars, extra_chars, missed_chars;
-            calculate_character_breakdown (out correct_chars, out incorrect_chars, out extra_chars, out missed_chars);
+            var chars = engine.get_character_breakdown ();
 
             result_wpm_value.set_text ("%d".printf (net_wpm));
             result_acc_value.set_text ("%d%%".printf (acc));
@@ -825,53 +824,19 @@ namespace Pace {
                  "<span color='%s'>%d</span>" +
                  "<span color='%s'>/</span>" +
                  "<span color='%s'>%d</span>").printf (
-                    cur_theme.text_color, correct_chars,
+                    cur_theme.text_color, chars.correct,
                     cur_theme.text_muted_color,
-                    cur_theme.error_color, incorrect_chars,
+                    cur_theme.error_color, chars.incorrect,
                     cur_theme.text_muted_color,
-                    cur_theme.overflow_color, extra_chars,
+                    cur_theme.overflow_color, chars.extra,
                     cur_theme.text_muted_color,
-                    cur_theme.text_subtle_color, missed_chars
+                    cur_theme.text_subtle_color, chars.missed
                 )
             );
 
             result_time_value.set_text ("%.0fs".printf (elapsed));
 
             stack.visible_child_name = "results";
-        }
-
-        private void calculate_character_breakdown (out int correct, out int incorrect, out int extra, out int missed) {
-            correct = 0;
-            incorrect = 0;
-            extra = 0;
-            missed = 0;
-
-            for (int w = 0; w < engine.words.length; w++) {
-                var item = engine.words[w];
-                if (!item.completed && item.typed.length == 0) {
-                    continue;
-                }
-
-                long text_len = item.text.char_count ();
-                long typed_len = item.typed.char_count ();
-                long min_len = (typed_len < text_len) ? typed_len : text_len;
-
-                for (long i = 0; i < min_len; i++) {
-                    unichar tc = item.typed.get_char (item.typed.index_of_nth_char (i));
-                    unichar target_c = item.text.get_char (item.text.index_of_nth_char (i));
-                    if (tc == target_c) {
-                        correct++;
-                    } else {
-                        incorrect++;
-                    }
-                }
-
-                if (typed_len > text_len) {
-                    extra += (int) (typed_len - text_len);
-                } else if (item.completed && typed_len < text_len) {
-                    missed += (int) (text_len - typed_len);
-                }
-            }
         }
 
         private void repeat_test () {

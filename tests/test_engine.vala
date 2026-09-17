@@ -1210,6 +1210,107 @@ namespace Pace.Tests {
             assert (engine.get_accuracy () == 100.0);
         });
     }
+
+    /* =========================================================================
+     * CHARACTER BREAKDOWN SUITE (Ticket 03)
+     * ========================================================================= */
+
+    void register_character_breakdown_tests () {
+        Test.add_func ("/engine/breakdown/idle_all_zero", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 10);
+            var cb = engine.get_character_breakdown ();
+            assert (cb.correct == 0);
+            assert (cb.incorrect == 0);
+            assert (cb.extra == 0);
+            assert (cb.missed == 0);
+        });
+
+        Test.add_func ("/engine/breakdown/flawless_completion", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 5);
+
+            int total_chars = 0;
+            for (int i = 0; i < 5; i++) {
+                total_chars += (int) engine.words[i].text.char_count ();
+                type_current_word (engine);
+                if (i < 4) {
+                    engine.handle_key (' ');
+                }
+            }
+
+            var cb = engine.get_character_breakdown ();
+            assert (cb.correct == total_chars);
+            assert (cb.incorrect == 0);
+            assert (cb.extra == 0);
+            assert (cb.missed == 0);
+        });
+
+        Test.add_func ("/engine/breakdown/mixed_typos", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 5);
+
+            // Word 0: type 1 correct, 1 typo, then rest correct
+            var w0 = engine.get_current_word ();
+            assert (w0 != null && w0.text.char_count () >= 2);
+            engine.handle_key (w0.text.get_char (0));
+            type_typo (engine);
+            for (int i = 2; i < w0.text.char_count (); i++) {
+                engine.handle_key (w0.text.get_char (w0.text.index_of_nth_char (i)));
+            }
+            engine.handle_key (' ');
+
+            var cb = engine.get_character_breakdown ();
+            assert (cb.correct == (int) w0.text.char_count () - 1);
+            assert (cb.incorrect == 1);
+            assert (cb.extra == 0);
+            assert (cb.missed == 0);
+        });
+
+        Test.add_func ("/engine/breakdown/overflow_characters", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 5);
+
+            var w0 = engine.get_current_word ();
+            assert (w0 != null);
+            type_current_word (engine);
+            // Type 3 extra characters
+            engine.handle_key ('x');
+            engine.handle_key ('y');
+            engine.handle_key ('z');
+            engine.handle_key (' ');
+
+            var cb = engine.get_character_breakdown ();
+            assert (cb.correct == (int) w0.text.char_count ());
+            assert (cb.incorrect == 0);
+            assert (cb.extra == 3);
+            assert (cb.missed == 0);
+        });
+
+        Test.add_func ("/engine/breakdown/uncompleted_and_missed_words", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 5);
+
+            // Word 0: type only 1 char then space (completed with missing chars)
+            var w0 = engine.words[0];
+            assert (w0.text.char_count () > 1);
+            engine.handle_key (w0.text.get_char (0));
+            engine.handle_key (' '); // commits word 0 prematurely
+            int expected_missed_w0 = (int) w0.text.char_count () - 1;
+
+            // Word 1: type 1 char but do NOT commit (uncompleted in-progress word)
+            var w1 = engine.words[1];
+            engine.handle_key (w1.text.get_char (0));
+
+            // Words 2, 3, 4: untouched
+
+            var cb = engine.get_character_breakdown ();
+            assert (cb.correct == 2); // 1 from w0 + 1 from w1
+            assert (cb.incorrect == 0);
+            assert (cb.extra == 0);
+            assert (cb.missed == expected_missed_w0); // only completed words have missed
+        });
+    }
 }
 
 int main (string[] args) {
@@ -1219,6 +1320,7 @@ int main (string[] args) {
     Pace.Tests.register_tier2_tests ();
     Pace.Tests.register_tier3_tests ();
     Pace.Tests.register_tier4_tests ();
+    Pace.Tests.register_character_breakdown_tests ();
 
     return GLib.Test.run ();
 }
