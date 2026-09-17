@@ -1249,6 +1249,7 @@ namespace Pace.Tests {
         Test.add_func ("/engine/breakdown/mixed_typos", () => {
             var engine = new Engine ();
             engine.reset (TestMode.WORDS, 5);
+            engine.words[0] = new WordItem ("practice");
 
             // Word 0: type 1 correct, 1 typo, then rest correct
             var w0 = engine.get_current_word ();
@@ -1290,6 +1291,8 @@ namespace Pace.Tests {
         Test.add_func ("/engine/breakdown/uncompleted_and_missed_words", () => {
             var engine = new Engine ();
             engine.reset (TestMode.WORDS, 5);
+            engine.words[0] = new WordItem ("practice");
+            engine.words[1] = new WordItem ("typing");
 
             // Word 0: type only 1 char then space (completed with missing chars)
             var w0 = engine.words[0];

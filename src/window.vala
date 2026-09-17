@@ -5,6 +5,8 @@ namespace Pace {
     public class Window : Adw.ApplicationWindow {
         private Engine engine;
         private Canvas canvas;
+        private ModeBar mode_bar;
+        private ResultsView results_view;
 
         private Gtk.Stack stack;
         private Gtk.Label hud_progress;
@@ -14,31 +16,10 @@ namespace Pace {
         private CommandPalette command_palette;
         private Gtk.CssProvider theme_provider;
 
-        // Header Mode Control State
         private TestMode current_mode = TestMode.WORDS;
         private int current_word_limit = 25;
         private int current_time_limit = 30;
 
-        // Header Mode Control Widgets
-        private Gtk.Button btn_mode_words;
-        private Gtk.Button btn_mode_time;
-        private Gtk.Stack limits_stack;
-        private Gtk.Button[] word_buttons;
-        private Gtk.Button[] time_buttons;
-
-        private const int[] WORD_LIMITS = { 10, 25, 50, 100 };
-        private const int[] TIME_LIMITS = { 15, 30, 60, 120 };
-
-        // Flat typography results elements
-        private Gtk.Label result_wpm_value;
-        private Gtk.Label result_acc_value;
-        private Gtk.Label result_type_value;
-        private Gtk.Label result_raw_value;
-        private Gtk.Label result_chars_value;
-        private Gtk.Label result_time_value;
-        private Gtk.Label result_consistency_value;
-
-        private Gtk.Widget mode_capsule;
         private uint timer_source_id = 0;
 
         public Window (Adw.Application app) {
@@ -67,13 +48,12 @@ namespace Pace {
 
             // Start in default 25-word mode
             engine.reset (TestMode.WORDS, 25);
-            update_mode_ui ();
+            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit);
             update_hud ();
         }
 
         private void setup_css () {
             var provider = new Gtk.CssProvider ();
-            // Embedded stylesheet applies wherever the binary runs.
             provider.load_from_resource ("/com/github/fahadshahbaz/pace/style.css");
             style_context_add_provider_for_display (
                 Gdk.Display.get_default (),
@@ -95,107 +75,14 @@ namespace Pace {
 
         private void on_theme_changed (Theme theme) {
             apply_theme (theme);
-            if (engine.state == EngineState.COMPLETED) show_results ();
+            if (engine.state == EngineState.COMPLETED) {
+                show_results ();
+            }
         }
 
         private void apply_theme (Theme theme) {
             theme_provider.load_from_string (theme.to_css ());
             canvas.set_theme (theme);
-        }
-
-        private Gtk.Button create_mode_button (string label, string tooltip, string? icon_name = null) {
-            var btn = new Gtk.Button.with_label (label);
-            if (icon_name != null) {
-                var content = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 4);
-                var icon = new Gtk.Image.from_icon_name (icon_name);
-                icon.pixel_size = 14;
-                content.append (icon);
-                content.append (new Gtk.Label (label));
-                btn.set_child (content);
-            } else {
-                // Reserve a stable, centred slot with room around three-digit
-                // limits, including their wider selected (bold) glyphs.
-                var number = btn.get_child () as Gtk.Label;
-                number.width_chars = 4;
-                number.xalign = 0.5f;
-            }
-            // CRITICAL 4-layer focus safeguard: Spacebar during typing must never activate or focus buttons
-            btn.can_focus = false;
-            btn.focus_on_click = false;
-            btn.tooltip_text = tooltip;
-            btn.add_css_class ("flat");
-            btn.add_css_class ("mode-btn");
-            return btn;
-        }
-
-        private Gtk.Widget build_header_controls () {
-            var capsule = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
-            capsule.add_css_class ("mode-capsule");
-            capsule.halign = Gtk.Align.CENTER;
-            capsule.margin_top = 28;
-
-            // Match the GPUI selector's icon labels and spacing.
-            var cat_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
-
-            btn_mode_words = create_mode_button ("words", "Word Count Mode", "pace-type-symbolic");
-            btn_mode_words.clicked.connect (() => {
-                set_mode (TestMode.WORDS);
-            });
-
-            btn_mode_time = create_mode_button ("time", "Time Limit Mode", "pace-clock-symbolic");
-            btn_mode_time.clicked.connect (() => {
-                set_mode (TestMode.TIME);
-            });
-
-            cat_box.append (btn_mode_words);
-            cat_box.append (btn_mode_time);
-            capsule.append (cat_box);
-
-            // Separator divider
-            var sep = new Gtk.Separator (Gtk.Orientation.VERTICAL);
-            sep.add_css_class ("mode-separator");
-            sep.valign = Gtk.Align.CENTER;
-            sep.height_request = 14;
-            capsule.append (sep);
-
-            // Dynamic Limits Stack
-            limits_stack = new Gtk.Stack ();
-            limits_stack.transition_type = Gtk.StackTransitionType.NONE;
-
-            // Word limits: 10, 25, 50, 100
-            var words_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
-            int num_words = WORD_LIMITS.length;
-            word_buttons = new Gtk.Button[num_words];
-            for (int i = 0; i < num_words; i++) {
-                int limit = WORD_LIMITS[i];
-                var btn = create_mode_button ("%d".printf (limit), "%d words".printf (limit));
-                btn.clicked.connect (() => {
-                    set_word_limit (limit);
-                });
-                word_buttons[i] = btn;
-                words_box.append (btn);
-            }
-            limits_stack.add_named (words_box, "words");
-
-            // Time limits: 15, 30, 60, 120
-            var time_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
-            int num_times = TIME_LIMITS.length;
-            time_buttons = new Gtk.Button[num_times];
-            for (int i = 0; i < num_times; i++) {
-                int limit = TIME_LIMITS[i];
-                var btn = create_mode_button ("%d".printf (limit), "%d seconds".printf (limit));
-                btn.clicked.connect (() => {
-                    set_time_limit (limit);
-                });
-                time_buttons[i] = btn;
-                time_box.append (btn);
-            }
-            limits_stack.add_named (time_box, "time");
-
-            capsule.append (limits_stack);
-
-            update_mode_ui ();
-            return capsule;
         }
 
         private void set_mode (TestMode mode) {
@@ -204,7 +91,7 @@ namespace Pace {
             stop_timer_tick ();
             engine.reset (current_mode, limit);
             switch_to_typing ();
-            update_mode_ui ();
+            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit);
             update_hud ();
             this.set_focus (null);
         }
@@ -215,7 +102,7 @@ namespace Pace {
             stop_timer_tick ();
             engine.reset (TestMode.WORDS, limit);
             switch_to_typing ();
-            update_mode_ui ();
+            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit);
             update_hud ();
             this.set_focus (null);
         }
@@ -226,7 +113,7 @@ namespace Pace {
             stop_timer_tick ();
             engine.reset (TestMode.TIME, limit);
             switch_to_typing ();
-            update_mode_ui ();
+            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit);
             update_hud ();
             this.set_focus (null);
         }
@@ -239,39 +126,6 @@ namespace Pace {
             restart_test ();
         }
 
-        private void update_mode_ui () {
-            // Category Buttons Active State
-            if (current_mode == TestMode.WORDS) {
-                btn_mode_words.add_css_class ("active");
-                btn_mode_time.remove_css_class ("active");
-                limits_stack.visible_child_name = "words";
-            } else {
-                btn_mode_words.remove_css_class ("active");
-                btn_mode_time.add_css_class ("active");
-                limits_stack.visible_child_name = "time";
-            }
-
-            // Word Limit Buttons Active State
-            int num_words = WORD_LIMITS.length;
-            for (int i = 0; i < num_words; i++) {
-                if (WORD_LIMITS[i] == current_word_limit) {
-                    word_buttons[i].add_css_class ("active");
-                } else {
-                    word_buttons[i].remove_css_class ("active");
-                }
-            }
-
-            // Time Limit Buttons Active State
-            int num_times = TIME_LIMITS.length;
-            for (int i = 0; i < num_times; i++) {
-                if (TIME_LIMITS[i] == current_time_limit) {
-                    time_buttons[i].add_css_class ("active");
-                } else {
-                    time_buttons[i].remove_css_class ("active");
-                }
-            }
-        }
-
         private void setup_ui () {
             var root = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
 
@@ -279,8 +133,12 @@ namespace Pace {
             var header = new Adw.HeaderBar ();
             header.set_title_widget (new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0));
             root.append (header);
-            mode_capsule = build_header_controls ();
-            root.append (mode_capsule);
+
+            mode_bar = new ModeBar ();
+            mode_bar.mode_selected.connect (set_mode);
+            mode_bar.word_limit_selected.connect (set_word_limit);
+            mode_bar.time_limit_selected.connect (set_time_limit);
+            root.append (mode_bar);
 
             // Stack for switching between Typing Canvas and Flat Results
             stack = new Gtk.Stack ();
@@ -311,6 +169,7 @@ namespace Pace {
             hud_box.height_request = 36;
             hud_box.margin_bottom = 60;
             hud_box.append (hud_progress);
+
             language_badge = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8);
             language_badge.add_css_class ("language-badge");
             language_badge.halign = Gtk.Align.CENTER;
@@ -331,7 +190,6 @@ namespace Pace {
             language_badge.add_controller (badge_click);
 
             hud_box.append (language_badge);
-
             typing_page.append (hud_box);
 
             // 3-Line Rolling Canvas (Distraction-free: zero footer button clutter)
@@ -342,8 +200,10 @@ namespace Pace {
             stack.add_named (typing_page, "typing");
 
             // Page 2: Flat Typographic Results View (NO cards!)
-            var results_page = build_results_view ();
-            stack.add_named (results_page, "results");
+            results_view = new ResultsView ();
+            results_view.restart_requested.connect (restart_test);
+            results_view.repeat_requested.connect (repeat_test);
+            stack.add_named (results_view, "results");
 
             root.append (stack);
 
@@ -381,8 +241,8 @@ namespace Pace {
             }
 
             // 2. Word count modes
-            for (int i = 0; i < (int) WORD_LIMITS.length; i++) {
-                int limit = WORD_LIMITS[i];
+            for (int i = 0; i < (int) ModeBar.WORD_LIMITS.length; i++) {
+                int limit = ModeBar.WORD_LIMITS[i];
                 command_palette.add_command (new CommandItem (
                     "words-%d".printf (limit),
                     "Mode > %d words".printf (limit),
@@ -397,8 +257,8 @@ namespace Pace {
             }
 
             // 3. Time limit modes
-            for (int i = 0; i < (int) TIME_LIMITS.length; i++) {
-                int limit = TIME_LIMITS[i];
+            for (int i = 0; i < (int) ModeBar.TIME_LIMITS.length; i++) {
+                int limit = ModeBar.TIME_LIMITS[i];
                 command_palette.add_command (new CommandItem (
                     "time-%d".printf (limit),
                     "Mode > %d seconds".printf (limit),
@@ -490,166 +350,6 @@ namespace Pace {
             return command_palette;
         }
 
-        private Gtk.Widget build_results_view () {
-            var results_page = new Gtk.Box (Gtk.Orientation.VERTICAL, 32);
-            results_page.add_css_class ("results-page");
-            results_page.width_request = 768;
-            results_page.valign = Gtk.Align.CENTER;
-            results_page.halign = Gtk.Align.CENTER;
-            results_page.margin_top = 32;
-            results_page.margin_bottom = 32;
-
-            // 1. Hero Row (WPM and Accuracy) - minimal, large, authentic Monkeytype
-            var hero_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 96);
-            hero_row.halign = Gtk.Align.CENTER;
-
-            // Hero Column 1: WPM
-            var wpm_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
-            wpm_box.halign = Gtk.Align.CENTER;
-            var wpm_lbl = new Gtk.Label ("wpm");
-            wpm_lbl.add_css_class ("hero-lbl");
-            wpm_lbl.add_css_class ("wpm-hero-label");
-            result_wpm_value = new Gtk.Label ("0");
-            result_wpm_value.add_css_class ("wpm-hero");
-            result_wpm_value.add_css_class ("wpm-hero-val");
-            wpm_box.append (wpm_lbl);
-            wpm_box.append (result_wpm_value);
-            hero_row.append (wpm_box);
-
-            // Hero Column 2: Accuracy
-            var acc_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
-            acc_box.halign = Gtk.Align.CENTER;
-            var acc_lbl = new Gtk.Label ("acc");
-            acc_lbl.add_css_class ("hero-lbl");
-            acc_lbl.add_css_class ("wpm-hero-label");
-            result_acc_value = new Gtk.Label ("100%");
-            result_acc_value.add_css_class ("acc-hero-val");
-            result_acc_value.add_css_class ("wpm-hero");
-            acc_box.append (acc_lbl);
-            acc_box.append (result_acc_value);
-            hero_row.append (acc_box);
-
-            results_page.append (hero_row);
-
-            // 2. Secondary Metrics Row (Flat Minimal Numbers, Zero Cards)
-            var stats_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 24);
-            stats_row.halign = Gtk.Align.FILL;
-            stats_row.add_css_class ("results-stats-row");
-
-            stats_row.append (make_stat_block ("test type", out result_type_value));
-            stats_row.append (make_stat_block ("raw", out result_raw_value));
-            stats_row.append (make_stat_block ("characters", out result_chars_value));
-            stats_row.append (make_stat_block ("consistency", out result_consistency_value));
-            stats_row.append (make_stat_block ("time", out result_time_value));
-            result_type_value.add_css_class ("result-type");
-            result_chars_value.add_css_class ("result-characters");
-
-            results_page.append (stats_row);
-
-            // 3. Minimal Icon Action Buttons (Monkeytype: > ↻ !)
-            var action_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 16);
-            action_box.halign = Gtk.Align.CENTER;
-            action_box.margin_top = 16;
-
-            var restart_btn = create_icon_action_button ("pace-arrow-right-symbolic", "Next Test (Escape)");
-            restart_btn.clicked.connect (() => {
-                restart_test ();
-            });
-
-            var repeat_btn = create_icon_action_button ("pace-rotate-cw-symbolic", "Repeat Test (Enter)");
-            repeat_btn.clicked.connect (() => {
-                repeat_test ();
-            });
-
-            var practice_btn = create_icon_action_button ("pace-alert-circle-symbolic", "Practice Words (coming soon)");
-
-            action_box.append (restart_btn);
-            action_box.append (repeat_btn);
-            action_box.append (practice_btn);
-            results_page.append (action_box);
-
-            // 4. Subtle Keycap Hints
-            var restart_hint = build_results_hint ();
-            results_page.append (restart_hint);
-
-            return results_page;
-        }
-
-        private Gtk.Button create_icon_action_button (string icon_name, string tooltip) {
-            var btn = new Gtk.Button ();
-            var icon = new Gtk.Image.from_icon_name (icon_name);
-            icon.pixel_size = 22;
-            btn.set_child (icon);
-            btn.can_focus = false;
-            btn.focus_on_click = false;
-            btn.tooltip_text = tooltip;
-            btn.add_css_class ("flat");
-            btn.add_css_class ("icon-action-btn");
-            return btn;
-        }
-
-        private Gtk.Widget build_results_hint () {
-            var box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 20);
-            box.halign = Gtk.Align.CENTER;
-            box.margin_top = 4;
-            box.add_css_class ("results-hint");
-
-            var item_tab = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
-            var key_tab = new Gtk.Label ("tab");
-            key_tab.add_css_class ("keycap");
-            var desc_tab = new Gtk.Label ("command line");
-            desc_tab.add_css_class ("hint-text");
-            item_tab.append (key_tab);
-            item_tab.append (desc_tab);
-
-            var item_esc = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
-            var key_esc = new Gtk.Label ("esc");
-            key_esc.add_css_class ("keycap");
-            var desc_esc = new Gtk.Label ("next test");
-            desc_esc.add_css_class ("hint-text");
-            item_esc.append (key_esc);
-            item_esc.append (desc_esc);
-
-            var item_enter = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
-            var key_enter = new Gtk.Label ("enter");
-            key_enter.add_css_class ("keycap");
-            var desc_enter = new Gtk.Label ("repeat test");
-            desc_enter.add_css_class ("hint-text");
-            item_enter.append (key_enter);
-            item_enter.append (desc_enter);
-
-            box.append (item_esc);
-            box.append (item_enter);
-            box.append (item_tab);
-            return box;
-        }
-
-        private Gtk.Box make_stat_block (string label_text, out Gtk.Label value_label, string? sublabel_text = null) {
-            var box = new Gtk.Box (Gtk.Orientation.VERTICAL, 2);
-            box.halign = Gtk.Align.FILL;
-            box.hexpand = true;
-            box.add_css_class ("stat-block");
-
-            var lbl = new Gtk.Label (label_text);
-            lbl.add_css_class ("stat-lbl");
-            lbl.xalign = 0;
-
-            value_label = new Gtk.Label ("--");
-            value_label.add_css_class ("stat-val");
-            value_label.xalign = 0;
-
-            box.append (lbl);
-            box.append (value_label);
-
-            if (sublabel_text != null) {
-                var sublbl = new Gtk.Label (sublabel_text);
-                sublbl.add_css_class ("stat-sublbl");
-                box.append (sublbl);
-            }
-
-            return box;
-        }
-
         private void setup_input () {
             var controller = new Gtk.EventControllerKey ();
             // CRITICAL 4-layer focus safeguard: Intercept keys in CAPTURE phase before any child widget
@@ -689,9 +389,7 @@ namespace Pace {
                     command_palette.activate_selected ();
                     return true;
                 }
-                // Keep keyboard focus inside the search entry.
                 if (keyval == Gdk.Key.ISO_Left_Tab || keyval == Gdk.Key.Tab) return true;
-                // Allow search_entry to receive all characters and editing keystrokes
                 return false;
             }
 
@@ -699,7 +397,7 @@ namespace Pace {
             if (keyval == Gdk.Key.ISO_Left_Tab || keyval == Gdk.Key.Escape ||
                 (keyval == Gdk.Key.Tab && (state & Gdk.ModifierType.SHIFT_MASK) != 0)) {
                 restart_test ();
-                return true; // Consumes Tab to halt GTK focus navigation!
+                return true;
             }
 
             // On results: Enter repeats the same words; Space starts a new test.
@@ -738,10 +436,8 @@ namespace Pace {
         }
 
         private void on_engine_state_changed (EngineState state) {
-            if (mode_capsule != null) {
-                bool idle = (state == EngineState.IDLE);
-                mode_capsule.opacity = idle ? 1.0 : 0.0;
-                mode_capsule.can_target = idle;
+            if (mode_bar != null) {
+                mode_bar.set_idle_state (state == EngineState.IDLE);
             }
             if (state == EngineState.RUNNING) {
                 start_timer_tick ();
@@ -796,46 +492,7 @@ namespace Pace {
         }
 
         private void show_results () {
-            int net_wpm = (int) Math.round (engine.get_net_wpm ());
-            int raw_wpm = (int) Math.round (engine.get_raw_wpm ());
-            int acc = (int) Math.round (engine.get_accuracy ());
-            double elapsed = engine.get_elapsed_seconds ();
-
-            var chars = engine.get_character_breakdown ();
-
-            result_wpm_value.set_text ("%d".printf (net_wpm));
-            result_acc_value.set_text ("%d%%".printf (acc));
-
-            string type_str = (engine.mode == TestMode.WORDS)
-                ? "words %d / english".printf (engine.mode_limit)
-                : "time %ds / english".printf (engine.mode_limit);
-            result_type_value.set_text (type_str);
-
-            result_raw_value.set_text ("%d".printf (raw_wpm));
-            result_consistency_value.set_text ("%.0f%%".printf (engine.get_consistency ()));
-
-            // Color-coded character breakdown: cor / inc / ext / mis (themed)
-            var cur_theme = ThemeManager.get_default ().current_theme;
-            result_chars_value.set_markup (
-                ("<span color='%s'>%d</span>" +
-                 "<span color='%s'>/</span>" +
-                 "<span color='%s'>%d</span>" +
-                 "<span color='%s'>/</span>" +
-                 "<span color='%s'>%d</span>" +
-                 "<span color='%s'>/</span>" +
-                 "<span color='%s'>%d</span>").printf (
-                    cur_theme.text_color, chars.correct,
-                    cur_theme.text_muted_color,
-                    cur_theme.error_color, chars.incorrect,
-                    cur_theme.text_muted_color,
-                    cur_theme.overflow_color, chars.extra,
-                    cur_theme.text_muted_color,
-                    cur_theme.text_subtle_color, chars.missed
-                )
-            );
-
-            result_time_value.set_text ("%.0fs".printf (elapsed));
-
+            results_view.show_results (engine);
             stack.visible_child_name = "results";
         }
 

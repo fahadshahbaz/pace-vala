@@ -43,6 +43,8 @@ resources = gnome.compile_resources(
 sources = files(
   'src/main.vala',
   'src/window.vala',
+  'src/mode_bar.vala',
+  'src/results_view.vala',
   'src/engine.vala',
   'src/canvas.vala',
   'src/theme.vala',
@@ -94,6 +96,8 @@ test('canvas-tests', canvas_test_exe, args: ['--tap'], protocol: 'tap', is_paral
 window_test_sources = files(
   'tests/test_window.vala',
   'src/window.vala',
+  'src/mode_bar.vala',
+  'src/results_view.vala',
   'src/canvas.vala',
   'src/engine.vala',
   'src/theme.vala',
