@@ -1,0 +1,10 @@
+[Desktop Entry]
+Name=Pace
+Comment=A minimalistic, keyboard-centric typing experience
+Exec=pace
+Icon=dev.fahad.pace
+Terminal=false
+Type=Application
+Categories=Utility;Education;
+StartupNotify=true
+Keywords=typing;test;keyboard;monkeytype;

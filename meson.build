@@ -58,7 +58,17 @@ executable('pace',
   sources,
   resources,
   dependencies: dependencies,
-  install: false,
+  install: true,
+)
+
+install_data(
+  'data/dev.fahad.pace.desktop',
+  install_dir: get_option('datadir') / 'applications',
+)
+
+install_data(
+  'data/dev.fahad.pace.svg',
+  install_dir: get_option('datadir') / 'icons/hicolor/scalable/apps',
 )
 
 test_sources = files(
