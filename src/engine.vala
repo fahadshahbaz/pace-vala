@@ -1,3 +1,6 @@
+[CCode (cname = "g_strndup", cheader_filename = "glib.h")]
+extern string g_strndup (void* str, size_t n);
+
 namespace Pace {
     public enum TestMode {
         WORDS,
@@ -113,8 +116,9 @@ namespace Pace {
                     ? "/com/github/fahadshahbaz/pace/words/english_200.txt"
                     : "/com/github/fahadshahbaz/pace/words/english_1k.txt";
                 var bytes = resources_lookup_data (res_path, ResourceLookupFlags.NONE);
+                size_t size = bytes.get_size ();
                 unowned uint8[] data = bytes.get_data ();
-                unowned string text = (string) data;
+                string text = g_strndup (data, size);
                 string[] lines = text.split ("\n");
                 GenericArray<string> clean = new GenericArray<string> ();
                 foreach (var w in lines) {
