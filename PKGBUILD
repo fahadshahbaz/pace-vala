@@ -14,17 +14,17 @@ source=("git+https://github.com/fahadshahbaz/pace.git")
 sha256sums=('SKIP')
 
 pkgver() {
-  cd "\$srcdir/pace"
-  printf "r%s.%s" "\$(git rev-list --count HEAD)" "\$(git rev-parse --short HEAD)"
+  cd "$srcdir/pace"
+  printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
 }
 
 build() {
-  cd "\$srcdir/pace"
+  cd "$srcdir/pace"
   arch-meson build
   meson compile -C build
 }
 
 package() {
-  cd "\$srcdir/pace"
-  meson install -C build --destdir "\$pkgdir"
+  cd "$srcdir/pace"
+  meson install -C build --destdir "$pkgdir"
 }
