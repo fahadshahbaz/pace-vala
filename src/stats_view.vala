@@ -24,35 +24,32 @@ namespace Pace {
             hexpand = true;
             vexpand = true;
 
-            // 1. Navigation Header
-            var nav_bar = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 16);
+            // 1. Navigation Header (True Center Overlay Layout)
+            var nav_bar = new Gtk.CenterBox ();
             nav_bar.add_css_class ("stats-nav-bar");
             nav_bar.margin_top = 16;
             nav_bar.margin_bottom = 16;
             nav_bar.margin_start = 32;
             nav_bar.margin_end = 32;
 
-            var back_btn = new Gtk.Button.with_label ("← back to typing (esc)");
+            var back_btn = new Gtk.Button.with_label ("← Back (esc)");
             back_btn.add_css_class ("flat");
             back_btn.add_css_class ("stats-back-btn");
             back_btn.can_focus = false;
             back_btn.focus_on_click = false;
             back_btn.clicked.connect (() => back_requested ());
-            nav_bar.append (back_btn);
+            nav_bar.set_start_widget (back_btn);
 
-            var title_lbl = new Gtk.Label ("statistics & history");
+            var title_lbl = new Gtk.Label ("Statistics & History");
             title_lbl.add_css_class ("stats-title");
-            title_lbl.hexpand = true;
-            title_lbl.halign = Gtk.Align.CENTER;
-            nav_bar.append (title_lbl);
+            nav_bar.set_center_widget (title_lbl);
 
-            var clear_btn = new Gtk.Button.with_label ("clear history");
-            clear_btn.add_css_class ("flat");
+            var clear_btn = new Gtk.Button.with_label ("Clear History");
             clear_btn.add_css_class ("stats-clear-btn");
             clear_btn.can_focus = false;
             clear_btn.focus_on_click = false;
             clear_btn.clicked.connect (on_clear_clicked);
-            nav_bar.append (clear_btn);
+            nav_bar.set_end_widget (clear_btn);
 
             append (nav_bar);
 
