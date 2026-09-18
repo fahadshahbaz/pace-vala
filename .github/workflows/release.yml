@@ -39,9 +39,9 @@ jobs:
           DIST="pace-v${VERSION}-linux-x86_64"
           mkdir -p "${DIST}"
           cp build/pace "${DIST}/pace"
-          cp data/dev.fahad.pace.desktop "${DIST}/dev.fahad.pace.desktop"
-          cp data/dev.fahad.pace.svg "${DIST}/dev.fahad.pace.svg"
-          tar -czvf "${DIST}.tar.gz" -C "${DIST}" pace dev.fahad.pace.desktop dev.fahad.pace.svg
+          cp data/dev.fahadshahbaz.pace.desktop "${DIST}/dev.fahadshahbaz.pace.desktop"
+          cp data/dev.fahadshahbaz.pace.svg "${DIST}/dev.fahadshahbaz.pace.svg"
+          tar -czvf "${DIST}.tar.gz" -C "${DIST}" pace dev.fahadshahbaz.pace.desktop dev.fahadshahbaz.pace.svg
           sha256sum "${DIST}.tar.gz" > "${DIST}.tar.gz.sha256"
 
       - name: Create GitHub Release

@@ -62,12 +62,12 @@ executable('pace',
 )
 
 install_data(
-  'data/dev.fahad.pace.desktop',
+  'data/dev.fahadshahbaz.pace.desktop',
   install_dir: get_option('datadir') / 'applications',
 )
 
 install_data(
-  'data/dev.fahad.pace.svg',
+  'data/dev.fahadshahbaz.pace.svg',
   install_dir: get_option('datadir') / 'icons/hicolor/scalable/apps',
 )
 

@@ -15,6 +15,6 @@ sha256sums_x86_64=('SKIP')
 
 package() {
   install -Dm755 "$srcdir/pace" "$pkgdir/usr/bin/pace"
-  install -Dm644 "$srcdir/dev.fahad.pace.desktop" "$pkgdir/usr/share/applications/dev.fahad.pace.desktop"
-  install -Dm644 "$srcdir/dev.fahad.pace.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/dev.fahad.pace.svg"
+  install -Dm644 "$srcdir/dev.fahadshahbaz.pace.desktop" "$pkgdir/usr/share/applications/dev.fahadshahbaz.pace.desktop"
+  install -Dm644 "$srcdir/dev.fahadshahbaz.pace.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/dev.fahadshahbaz.pace.svg"
 }

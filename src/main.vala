@@ -7,7 +7,7 @@ namespace Pace {
 
         public Application () {
             Object (
-                application_id: "dev.fahad.pace",
+                application_id: "dev.fahadshahbaz.pace",
                 flags: ApplicationFlags.DEFAULT_FLAGS
             );
             add_main_option_entries (OPTIONS);
