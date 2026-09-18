@@ -240,8 +240,8 @@ namespace Pace {
                 title.xalign = 0;
 
                 string val_str = (pb.wpm > 0.0)
-                    ? "%d wpm <span color='#7f849c'>/ %.0f%%</span>".printf ((int) Math.round (pb.wpm), pb.accuracy)
-                    : "<span color='#646669'>--</span>";
+                    ? "%d wpm <span alpha='60%%'>/ %.0f%%%%</span>".printf ((int) Math.round (pb.wpm), pb.accuracy)
+                    : "<span alpha='40%'>--</span>";
                 var val = new Gtk.Label ("");
                 val.set_markup (val_str);
                 val.add_css_class ("pb-cell-val");

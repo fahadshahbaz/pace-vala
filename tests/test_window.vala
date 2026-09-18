@@ -1160,6 +1160,9 @@ namespace Pace.WindowTests {
             string css = dracula.to_css ();
             assert (css.contains (".icon-action-btn:hover,"));
             assert (css.contains (".icon-action-btn:hover image"));
+            assert (css.contains (".stats-back-btn:hover"));
+            assert (css.contains (".stats-card-val"));
+            assert (css.contains (".hist-col-wpm"));
             assert (css.contains (dracula.accent_color)); // #bd93f9
 
             // Reset back to Serika Dark

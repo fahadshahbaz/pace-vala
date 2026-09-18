@@ -78,6 +78,7 @@ namespace Pace {
                 @define-color text_overflow %s;
                 @define-color text_muted %s;
                 @define-color text_subtle %s;
+                @define-color theme_accent %s;
 
                 window.pace-window,
                 .pace-window {
@@ -113,6 +114,14 @@ namespace Pace {
                     color: %s;
                 }
 
+                .language-badge {
+                    color: %s;
+                }
+
+                .language-badge:hover {
+                    color: %s;
+                }
+
                 .keycap {
                     color: %s;
                     background-color: %s;
@@ -137,15 +146,118 @@ namespace Pace {
                     color: %s;
                 }
 
+                .pb-badge {
+                    color: %s;
+                    background-color: %s;
+                    border: 1px solid %s;
+                }
+
                 .icon-action-btn,
                 .icon-action-btn image {
                     color: %s;
                 }
 
                 .icon-action-btn:hover,
-                .icon-action-btn:hover image,
+                .icon-action-btn:hover image {
+                    color: %s;
+                }
+
                 .icon-action-btn:active,
                 .icon-action-btn:active image {
+                    color: %s;
+                }
+
+                /* Stats Page Theming */
+                .stats-title {
+                    color: %s;
+                }
+
+                .stats-back-btn {
+                    color: %s;
+                }
+
+                .stats-back-btn:hover {
+                    color: %s;
+                    background-color: %s;
+                }
+
+                .stats-clear-btn {
+                    color: %s;
+                    background-color: %s;
+                    border: 1px solid %s;
+                }
+
+                .stats-clear-btn:hover {
+                    color: %s;
+                    background-color: %s;
+                    border-color: %s;
+                }
+
+                .stats-card {
+                    background-color: %s;
+                    border: 1px solid %s;
+                }
+
+                .stats-card-title {
+                    color: %s;
+                }
+
+                .stats-card-val {
+                    color: %s;
+                }
+
+                .stats-section-title {
+                    color: %s;
+                }
+
+                .stats-pb-grid {
+                    background-color: %s;
+                    border: 1px solid %s;
+                }
+
+                .pb-cell-title {
+                    color: %s;
+                }
+
+                .pb-cell-val {
+                    color: %s;
+                }
+
+                .stats-history-header {
+                    color: %s;
+                    border-bottom: 1px solid %s;
+                }
+
+                .stats-history-row {
+                    background-color: %s;
+                    border: 1px solid %s;
+                }
+
+                .stats-history-row:hover {
+                    background-color: %s;
+                }
+
+                .hist-col-date {
+                    color: %s;
+                }
+
+                .hist-col-mode {
+                    color: %s;
+                }
+
+                .hist-col-wpm {
+                    color: %s;
+                }
+
+                .hist-col-raw {
+                    color: %s;
+                }
+
+                .hist-col-acc {
+                    color: %s;
+                }
+
+                .stats-empty-label {
                     color: %s;
                 }
 
@@ -241,18 +353,43 @@ namespace Pace {
                     padding: 8px 16px;
                 }
             """,
-                bg_color, accent_color, accent_color, text_color, error_color, overflow_color, text_muted_color, text_subtle_color,
+                bg_color, accent_color, accent_color, text_color, error_color, overflow_color, text_muted_color, text_subtle_color, accent_color,
                 bg_color, text_color,
                 text_muted_color,
                 text_color,
                 accent_color,
                 accent_color,
+                text_muted_color,
+                text_color,
                 text_subtle_color, surface_color, border_color,
                 text_muted_color,
                 text_muted_color,
                 accent_color,
+                accent_color, surface_color, border_color,
                 text_muted_color,
+                text_color,
                 accent_color,
+                text_color,
+                text_subtle_color,
+                accent_color, surface_color,
+                error_color, surface_color, border_color,
+                text_color, error_color, error_color,
+                surface_color, border_color,
+                text_subtle_color,
+                accent_color,
+                text_color,
+                surface_color, border_color,
+                text_muted_color,
+                text_color,
+                text_muted_color, border_color,
+                surface_color, border_color,
+                sub_surface_color,
+                text_subtle_color,
+                text_color,
+                accent_color,
+                text_muted_color,
+                text_color,
+                text_muted_color,
                 surface_color, border_color,
                 border_color,
                 accent_color,
