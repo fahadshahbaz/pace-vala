@@ -4,26 +4,28 @@ Native GTK4/libadwaita typing app written in Vala.
 
 ## Installation
 
-### One-Line Install (Recommended)
+### Arch Linux / CachyOS (AUR)
+
+Once published to the AUR, install using `paru`:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/fahadshahbaz/pace/main/install.sh | bash
+paru -S pace-git
 ```
 
-This installs `pace` to `~/.local/bin`, adds the desktop launcher to your application menu, and sets up high-resolution icons.
-
-### Arch Linux (AUR)
+Or clone and build with `makepkg`:
 
 ```sh
+git clone https://aur.archlinux.org/pace-git.git  # or clone this repo
+cd pace-git
 makepkg -si
 ```
 
-### Local Build & Install
+### Manual Build & Run
 
 ```sh
-git clone https://github.com/fahadshahbaz/pace.git
-cd pace
-./install.sh
+meson setup build
+meson compile -C build
+./build/pace
 ```
 
 ## Command line
