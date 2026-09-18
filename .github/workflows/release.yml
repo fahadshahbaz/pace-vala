@@ -1,0 +1,54 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            meson \
+            ninja-build \
+            valac \
+            gcc \
+            pkg-config \
+            libgtk-4-dev \
+            libadwaita-1-dev \
+            libsqlite3-dev
+
+      - name: Configure and build
+        run: |
+          meson setup build --buildtype=release --prefix=/usr
+          meson compile -C build
+
+      - name: Package release asset
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          DIST="pace-v${VERSION}-linux-x86_64"
+          mkdir -p "${DIST}"
+          cp build/pace "${DIST}/pace"
+          cp data/dev.fahad.pace.desktop "${DIST}/dev.fahad.pace.desktop"
+          cp data/dev.fahad.pace.svg "${DIST}/dev.fahad.pace.svg"
+          tar -czvf "${DIST}.tar.gz" -C "${DIST}" pace dev.fahad.pace.desktop dev.fahad.pace.svg
+          sha256sum "${DIST}.tar.gz" > "${DIST}.tar.gz.sha256"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            pace-*-linux-x86_64.tar.gz
+            pace-*-linux-x86_64.tar.gz.sha256
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,29 +1,20 @@
 # Maintainer: Fahad Shahbaz
-pkgname=pace-git
+pkgname=pace-bin
 _pkgname=pace
 pkgver=0.1.0
 pkgrel=1
-pkgdesc="A minimalistic, keyboard-centric typing experience"
-arch=('x86_64' 'aarch64')
+pkgdesc="A minimalistic, keyboard-centric typing experience (prebuilt binary)"
+arch=('x86_64')
 url="https://github.com/fahadshahbaz/pace"
 license=('GPL-3.0-or-later')
 depends=('gtk4' 'libadwaita' 'sqlite')
-makedepends=('git' 'meson' 'ninja' 'vala')
 provides=('pace')
-conflicts=('pace')
-source=("git+https://github.com/fahadshahbaz/pace.git")
-sha256sums=('SKIP')
-
-pkgver() {
-  cd "$srcdir/pace"
-  printf "r%s.%s" "$(git rev-list --count HEAD)" "$(git rev-parse --short HEAD)"
-}
-
-build() {
-  arch-meson "$srcdir/pace" build
-  meson compile -C build
-}
+conflicts=('pace' 'pace-git')
+source_x86_64=("https://github.com/fahadshahbaz/pace/releases/download/v${pkgver}/pace-v${pkgver}-linux-x86_64.tar.gz")
+sha256sums_x86_64=('SKIP')
 
 package() {
-  meson install -C build --destdir "$pkgdir"
+  install -Dm755 "$srcdir/pace" "$pkgdir/usr/bin/pace"
+  install -Dm644 "$srcdir/dev.fahad.pace.desktop" "$pkgdir/usr/share/applications/dev.fahad.pace.desktop"
+  install -Dm644 "$srcdir/dev.fahad.pace.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/dev.fahad.pace.svg"
 }

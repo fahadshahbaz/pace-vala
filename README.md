@@ -9,14 +9,14 @@ Native GTK4/libadwaita typing app written in Vala.
 Once published to the AUR, install using `paru`:
 
 ```sh
-paru -S pace-git
+paru -S pace-bin
 ```
 
-Or clone and build with `makepkg`:
+Or build manually with `makepkg`:
 
 ```sh
-git clone https://aur.archlinux.org/pace-git.git  # or clone this repo
-cd pace-git
+git clone https://aur.archlinux.org/pace-bin.git
+cd pace-bin
 makepkg -si
 ```
 
