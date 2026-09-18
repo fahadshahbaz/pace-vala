@@ -169,7 +169,7 @@ namespace Pace {
 
                 .command-palette-prompt {
                     color: %s;
-                    font-family: 'Adwaita Mono', monospace;
+                    font-family: 'Adwaita Sans', sans-serif;
                     font-size: 16px;
                     font-weight: 400;
                     opacity: 0.7;
@@ -177,7 +177,7 @@ namespace Pace {
 
                 .command-palette-entry {
                     color: %s;
-                    font-family: 'Adwaita Mono', monospace;
+                    font-family: 'Adwaita Sans', sans-serif;
                     font-size: 15px;
                     background: transparent;
                     border: none;
@@ -209,9 +209,9 @@ namespace Pace {
                 }
 
                 .command-row-title {
-                    font-family: 'Adwaita Mono', monospace;
+                    font-family: 'Adwaita Sans', sans-serif;
                     font-size: 14px;
-                    font-weight: 400;
+                    font-weight: 500;
                     color: %s;
                 }
 
@@ -220,13 +220,13 @@ namespace Pace {
                 }
 
                 .command-row-desc {
-                    font-family: 'Adwaita Mono', monospace;
+                    font-family: 'Adwaita Sans', sans-serif;
                     font-size: 12px;
                     color: %s;
                 }
 
                 .command-badge {
-                    font-family: 'Adwaita Mono', monospace;
+                    font-family: 'Adwaita Sans', sans-serif;
                     font-size: 11px;
                     font-weight: 600;
                     color: %s;

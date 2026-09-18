@@ -150,10 +150,11 @@ namespace Pace {
 
             // Page 1: Typing View (Monkeytype Arena)
             var typing_page = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
-            typing_page.valign = Gtk.Align.START;
+            typing_page.valign = Gtk.Align.CENTER;
             typing_page.halign = Gtk.Align.CENTER;
             typing_page.hexpand = true;
-            typing_page.margin_top = 40;
+            typing_page.vexpand = true;
+            typing_page.margin_top = 0;
             typing_page.margin_bottom = 24;
             typing_page.margin_start = 80;
             typing_page.margin_end = 80;

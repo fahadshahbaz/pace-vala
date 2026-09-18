@@ -94,18 +94,19 @@ window.pace-window,
 .live-hud,
 .hud-accent,
 .ghost-hud {
-    font-family: 'Adwaita Mono', monospace;
+    font-family: 'Adwaita Sans', sans-serif;
     font-size: 28px;
     font-weight: 700;
+    font-variant-numeric: tabular-nums;
     color: #e2b714;
     letter-spacing: 0.5px;
 }
 
 /* Keycap Badges & Footer Keyboard Hints */
 .keycap {
-    font-family: 'Adwaita Mono', monospace;
+    font-family: 'Adwaita Sans', sans-serif;
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 600;
     color: #9399b2;
     background-color: #2c2e31;
     border: 1px solid rgba(255, 255, 255, 0.08);
@@ -118,39 +119,40 @@ window.pace-window,
 }
 
 .hint-text {
-    font-family: 'Adwaita Mono', monospace;
+    font-family: 'Adwaita Sans', sans-serif;
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 400;
     color: #646669;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.3px;
 }
 
 /* Flat Results: Hero Metrics (R4) */
 .hero-lbl,
 .wpm-hero-label {
-    font-family: 'Adwaita Mono', monospace;
-    font-size: 24px;
+    font-family: 'Adwaita Sans', sans-serif;
+    font-size: 20px;
     font-weight: 500;
     color: #646669;
     text-transform: lowercase;
     letter-spacing: 0.5px;
-    margin-bottom: -4px;
+    margin-bottom: -2px;
 }
 
 .wpm-hero,
 .wpm-hero-val,
 .acc-hero-val {
-    font-family: 'Adwaita Mono', monospace;
-    font-size: 96px;
+    font-family: 'Adwaita Sans', sans-serif;
+    font-size: 80px;
     font-weight: 800;
-    letter-spacing: -3px;
-    margin-bottom: 8px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -2px;
+    margin-bottom: 4px;
 }
 
 /* Flat Results: Secondary Metrics (Strictly Flat - Zero Cards) */
 .results-stats-row {
-    margin-top: 16px;
-    margin-bottom: 20px;
+    margin-top: 8px;
+    margin-bottom: 8px;
 }
 
 .stat-block {
@@ -161,40 +163,40 @@ window.pace-window,
 }
 
 .stat-lbl {
-    font-family: 'Adwaita Mono', monospace;
-    font-size: 18px;
+    font-family: 'Adwaita Sans', sans-serif;
+    font-size: 14px;
     font-weight: 500;
     color: #646669;
     text-transform: lowercase;
-    letter-spacing: 0.5px;
-    margin-bottom: -2px;
+    letter-spacing: 0.3px;
+    margin-bottom: 0px;
 }
 
 .stat-val {
-    font-family: 'Adwaita Mono', monospace;
-    font-size: 42px;
+    font-family: 'Adwaita Sans', sans-serif;
+    font-size: 32px;
     font-weight: 700;
-    letter-spacing: -1.5px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.5px;
 }
 
 .stat-sublbl {
-    font-family: 'Adwaita Mono', monospace;
+    font-family: 'Adwaita Sans', sans-serif;
     font-size: 12px;
     font-weight: 500;
     color: #646669;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.3px;
     margin-top: 2px;
 }
 
-
 .results-hint {
-    opacity: 0.6;
-    margin-top: 6px;
+    opacity: 0.7;
+    margin-top: 4px;
 }
 
 /* Language Badge (english 200, Monkeytype style) */
 .language-badge {
-    font-family: 'Adwaita Mono', monospace;
+    font-family: 'Adwaita Sans', sans-serif;
     font-size: 14px;
     color: #646669;
     opacity: 0.65;
@@ -217,49 +219,44 @@ window.pace-window,
 
 /* Results Page */
 .results-page {
-    font-family: 'Adwaita Mono', monospace;
+    font-family: 'Adwaita Sans', sans-serif;
 }
 
 .result-type {
-    font-size: 18px;
+    font-size: 26px;
+    font-weight: 600;
 }
 
 .result-characters {
-    font-size: 20px;
+    font-size: 24px;
+    font-weight: 600;
 }
-
 
 /* Icon action buttons */
 .icon-action-btn {
-    min-width: 36px;
-    min-height: 36px;
-    padding: 4px;
-    border-radius: 8px;
+    min-width: 42px;
+    min-height: 42px;
+    padding: 8px;
+    border-radius: 50%;
     background: transparent;
     background-color: transparent;
-    border: none;
+    border: 1px solid transparent;
     box-shadow: none;
     outline: none;
-    font-size: 22px;
-    transition: color 150ms ease, opacity 150ms ease;
+    color: #646669;
+    transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
 }
 
 .icon-action-btn:hover {
-    background: transparent;
-    background-color: transparent;
-    border: none;
-    box-shadow: none;
-    outline: none;
-    transform: none;
+    color: #e6e6e6;
+    background-color: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.05);
 }
 
 .icon-action-btn:active,
 .icon-action-btn:focus {
-    background: transparent;
-    background-color: transparent;
-    border: none;
-    box-shadow: none;
-    outline: none;
+    color: #e2b714;
+    background-color: rgba(255, 255, 255, 0.12);
 }
 
 .icon-action-btn:disabled {
@@ -299,10 +296,10 @@ window.pace-window,
 
 /* Personal Best Badge */
 .pb-badge {
-    font-family: 'Adwaita Mono', monospace;
-    font-size: 13px;
+    font-family: 'Adwaita Sans', sans-serif;
+    font-size: 12px;
     font-weight: 700;
-    border-radius: 20px;
+    border-radius: 9999px;
     padding: 4px 14px;
     letter-spacing: 0.5px;
     transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
@@ -320,7 +317,7 @@ window.pace-window,
 
 /* Stats Page Styling */
 .stats-page {
-    font-family: 'Adwaita Mono', monospace;
+    font-family: 'Adwaita Sans', sans-serif;
     background-color: transparent;
 }
 
@@ -330,7 +327,7 @@ window.pace-window,
 }
 
 .stats-title {
-    font-family: 'Adwaita Mono', monospace;
+    font-family: 'Adwaita Sans', sans-serif;
     font-size: 24px;
     font-weight: 800;
     color: #e6e6e6;
@@ -339,7 +336,7 @@ window.pace-window,
 
 .stats-back-btn,
 .stats-clear-btn {
-    font-family: 'Adwaita Mono', monospace;
+    font-family: 'Adwaita Sans', sans-serif;
     font-size: 14px;
     font-weight: 600;
     color: #9399b2;

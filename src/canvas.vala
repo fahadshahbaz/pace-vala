@@ -51,6 +51,7 @@ namespace Pace {
         private double line_spacing = 0.0;
         private double line_pitch = 0.0;
         private double margin_x = 8.0;
+        private double effective_margin_x = 8.0;
 
         // Line Partitioning Cache
         private GenericArray<CanvasLine> lines;
@@ -100,8 +101,9 @@ namespace Pace {
             color_caret          = Gdk.RGBA () { red = 0.886f, green = 0.718f, blue = 0.078f, alpha = 1.0f }; // #e2b714 Accent Gold
             color_caret_inverted = Gdk.RGBA () { red = 0.118f, green = 0.118f, blue = 0.118f, alpha = 1.0f }; // #1e1e1e Dark Charcoal
 
-            font_desc = Pango.FontDescription.from_string ("Adwaita Mono, monospace 30");
+            font_desc = Pango.FontDescription.from_string ("JetBrainsMono Nerd Font, JetBrains Mono, monospace 30");
             margin_x = 4.0;
+            effective_margin_x = 4.0;
 
             lines = new GenericArray<CanvasLine> ();
             word_to_line = null;
@@ -137,7 +139,7 @@ namespace Pace {
         public void change_font_size (int pixels) {
             if (pixels != 0 && pixels != 26 && pixels != 28 && pixels != 30 && pixels != 32 && pixels != 36) return;
             font_size = pixels;
-            font_desc = Pango.FontDescription.from_string ("Adwaita Mono, monospace 30");
+            font_desc = Pango.FontDescription.from_string ("JetBrainsMono Nerd Font, JetBrains Mono, monospace 30");
             if (pixels > 0) font_desc.set_absolute_size (pixels * Pango.SCALE);
             char_width = 0;
             line_height = 0;
@@ -335,7 +337,7 @@ namespace Pace {
                 char_offset += typed_len;
             }
 
-            target_caret_x = margin_x + ((double) char_offset * char_width);
+            target_caret_x = effective_margin_x + ((double) char_offset * char_width);
 
             if (!smooth_caret || Math.fabs (target_caret_y - current_caret_y) > 1.0 || engine.state == EngineState.IDLE) {
                 current_caret_x = target_caret_x;
@@ -415,6 +417,7 @@ namespace Pace {
             if (total_words == 0 || available_width <= char_width * 4) {
                 lines = new GenericArray<CanvasLine> ();
                 word_to_line = null;
+                effective_margin_x = margin_x;
                 return;
             }
 
@@ -464,6 +467,24 @@ namespace Pace {
             if (line_start < total_words) {
                 lines.add (new CanvasLine (line_idx, line_start, total_words - 1, cur_w, cur_c));
             }
+
+            // Optically center the text block within the canvas while strictly preserving safety buffer headroom:
+            double max_line_w = 0.0;
+            int check_count = int.min ((int) lines.length, 3);
+            for (int k = 0; k < check_count; k++) {
+                if (lines[k].width > max_line_w) {
+                    max_line_w = lines[k].width;
+                }
+            }
+            int canvas_w = get_width ();
+            double total_w = (canvas_w > 0) ? (double) canvas_w : (available_width + (2.0 * margin_x));
+            double buffer = (char_width > 0.0) ? (char_width * 2.5) : 60.0;
+            double headroom = total_w - max_line_w - buffer;
+            if (headroom > 0.0 && max_line_w > 0.0) {
+                effective_margin_x = double.max (margin_x, Math.floor (headroom / 2.0));
+            } else {
+                effective_margin_x = margin_x;
+            }
         }
 
         public override void snapshot (Gtk.Snapshot snapshot) {
@@ -500,7 +521,7 @@ namespace Pace {
             int last_visible = int.min ((int) lines.length - 1, first_visible + 4);
 
             for (int l = first_visible; l <= last_visible; l++) {
-                render_line (snapshot, lines[l], margin_x, l * line_pitch, (l == k));
+                render_line (snapshot, lines[l], effective_margin_x, l * line_pitch, (l == k));
             }
 
             // 4. Pop translation matrix and hardware clip
@@ -754,7 +775,9 @@ namespace Pace {
         public double get_current_caret_y () { return current_caret_y; }
         public double get_target_scroll_y () { return target_scroll_y; }
         public double get_current_scroll_y () { return current_scroll_y; }
-        public double get_margin_x () { return margin_x; }
+        public double get_margin_x () { return effective_margin_x; }
+        public double get_effective_margin_x () { return effective_margin_x; }
+        public double get_base_margin_x () { return margin_x; }
         public double get_line_pitch () { return line_pitch; }
         public double get_char_width () { return char_width; }
         public double get_line_height () { return line_height; }

@@ -23,31 +23,26 @@ namespace Pace {
         public ResultsView () {
             Object (
                 orientation: Gtk.Orientation.VERTICAL,
-                spacing: 20
+                spacing: 28
             );
         }
 
         construct {
             add_css_class ("results-page");
-            width_request = 800;
-            valign = Gtk.Align.FILL;
+            valign = Gtk.Align.CENTER;
             halign = Gtk.Align.CENTER;
             vexpand = true;
-            margin_top = 8;
-            margin_bottom = 28;
-
-            // Top spacer: gives optical centering to hero metrics & chart
-            var top_spacer = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
-            top_spacer.vexpand = true;
-            append (top_spacer);
+            hexpand = true;
+            margin_top = 32;
+            margin_bottom = 32;
 
             // 1. Hero Row (WPM, Accuracy, and PB Badge)
-            var hero_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 96);
+            var hero_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 72);
             hero_row.halign = Gtk.Align.CENTER;
             hero_row.valign = Gtk.Align.CENTER;
 
             // Hero Column 1: WPM
-            var wpm_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+            var wpm_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 2);
             wpm_box.halign = Gtk.Align.CENTER;
             var wpm_lbl = new Gtk.Label ("wpm");
             wpm_lbl.add_css_class ("hero-lbl");
@@ -60,7 +55,7 @@ namespace Pace {
             hero_row.append (wpm_box);
 
             // Hero Column 2: Accuracy
-            var acc_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+            var acc_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 2);
             acc_box.halign = Gtk.Align.CENTER;
             var acc_lbl = new Gtk.Label ("acc");
             acc_lbl.add_css_class ("hero-lbl");
@@ -81,8 +76,8 @@ namespace Pace {
 
             append (hero_row);
 
-            // 3. Secondary Metrics Row (Flat Minimal Numbers, Zero Cards)
-            var stats_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 48);
+            // 2. Secondary Metrics Row (Flat Minimal Numbers, Zero Cards)
+            var stats_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 44);
             stats_row.halign = Gtk.Align.CENTER;
             stats_row.add_css_class ("results-stats-row");
 
@@ -104,15 +99,11 @@ namespace Pace {
 
             append (stats_row);
 
-            // Bottom spacer: pushes action buttons and shortcut hints to the bottom of the window
-            var bottom_spacer = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
-            bottom_spacer.vexpand = true;
-            append (bottom_spacer);
-
-            // 4. Footer: Minimal Icon Action Buttons + Subtle Keycap Hints
-            var footer_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 8);
+            // 3. Footer: Minimal Icon Action Buttons + Subtle Keycap Hints
+            var footer_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 16);
             footer_box.halign = Gtk.Align.CENTER;
-            footer_box.valign = Gtk.Align.END;
+            footer_box.valign = Gtk.Align.CENTER;
+            footer_box.margin_top = 8;
 
             var action_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 16);
             action_box.halign = Gtk.Align.CENTER;
@@ -143,7 +134,7 @@ namespace Pace {
             action_box.append (stats_btn);
             footer_box.append (action_box);
 
-            // 5. Subtle Keycap Hints
+            // 4. Subtle Keycap Hints
             var restart_hint = build_results_hint ();
             footer_box.append (restart_hint);
 
