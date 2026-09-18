@@ -1,4 +1,4 @@
-# Maintainer: Fahad Shahbaz <fahad@example.com>
+# Maintainer: Fahad Shahbaz
 pkgname=pace-git
 _pkgname=pace
 pkgver=0.1.0
