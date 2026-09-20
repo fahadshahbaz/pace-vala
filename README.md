@@ -5,7 +5,7 @@
 
   **A minimalistic, keyboard-centric typing experience**
 
-  Native GTK4 and Libadwaita typing app written in Vala.
+  Native GTK4 and Libadwaita typing app written in Vala, inspired by [Monkeytype](https://monkeytype.com).
 </div>
 
 
@@ -75,3 +75,8 @@ meson test -C build --print-errorlogs
 ```
 
 Widget tests require a working graphical display.
+
+## Acknowledgements
+
+Heavily inspired by [Monkeytype](https://monkeytype.com) and its community.
+
