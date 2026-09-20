@@ -52,6 +52,9 @@ namespace Pace {
             if (config.punctuation) {
                 engine.set_punctuation (true);
             }
+            if (config.numbers) {
+                engine.set_numbers (true);
+            }
             canvas = new Canvas (engine);
             canvas.change_smooth_caret (config.smooth_caret);
             canvas.change_caret_style (config.caret_style);
@@ -69,7 +72,7 @@ namespace Pace {
             // Start in configured mode & limit
             int start_limit = (current_mode == TestMode.WORDS) ? current_word_limit : current_time_limit;
             engine.reset (current_mode, start_limit);
-            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled);
+            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled, engine.numbers_enabled);
             update_hud ();
 
             this.close_request.connect (() => {
@@ -126,7 +129,7 @@ namespace Pace {
             stop_timer_tick ();
             engine.reset (current_mode, limit);
             switch_to_typing ();
-            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled);
+            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled, engine.numbers_enabled);
             update_hud ();
             this.set_focus (null);
         }
@@ -141,7 +144,7 @@ namespace Pace {
             stop_timer_tick ();
             engine.reset (TestMode.WORDS, limit);
             switch_to_typing ();
-            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled);
+            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled, engine.numbers_enabled);
             update_hud ();
             this.set_focus (null);
         }
@@ -156,7 +159,7 @@ namespace Pace {
             stop_timer_tick ();
             engine.reset (TestMode.TIME, limit);
             switch_to_typing ();
-            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled);
+            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled, engine.numbers_enabled);
             update_hud ();
             this.set_focus (null);
         }
@@ -170,7 +173,20 @@ namespace Pace {
             var cfg = ConfigStore.get_default ();
             cfg.punctuation = enabled;
             cfg.save ();
-            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled);
+            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled, engine.numbers_enabled);
+            restart_test ();
+        }
+
+        public void toggle_numbers () {
+            set_numbers (!engine.numbers_enabled);
+        }
+
+        public void set_numbers (bool enabled) {
+            engine.set_numbers (enabled);
+            var cfg = ConfigStore.get_default ();
+            cfg.numbers = enabled;
+            cfg.save ();
+            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled, engine.numbers_enabled);
             restart_test ();
         }
 
@@ -198,6 +214,7 @@ namespace Pace {
             mode_bar.word_limit_selected.connect (set_word_limit);
             mode_bar.time_limit_selected.connect (set_time_limit);
             mode_bar.punctuation_toggled.connect (set_punctuation);
+            mode_bar.numbers_toggled.connect (set_numbers);
             root.append (mode_bar);
 
             // Stack for switching between Typing Canvas, Flat Results, and Stats
@@ -376,6 +393,18 @@ namespace Pace {
                     toggle_punctuation ();
                 },
                 () => engine.punctuation_enabled
+            ));
+
+            command_palette.add_command (new CommandItem (
+                "mod-numbers-toggle",
+                "Typing > Numbers",
+                "Toggle digits and numbers intermixed with words",
+                "Typing",
+                "num",
+                () => {
+                    toggle_numbers ();
+                },
+                () => engine.numbers_enabled
             ));
 
             foreach (bool smooth in new bool[] { true, false }) {

@@ -7,10 +7,12 @@ namespace Pace {
         public int current_word_limit { get; private set; default = 25; }
         public int current_time_limit { get; private set; default = 30; }
         public bool current_punctuation { get; private set; default = false; }
+        public bool current_numbers { get; private set; default = false; }
 
         private Gtk.Button btn_mode_words;
         private Gtk.Button btn_mode_time;
         private Gtk.Button btn_modifier_punctuation;
+        private Gtk.Button btn_modifier_numbers;
         private Gtk.Stack limits_stack;
         private Gtk.Button[] word_buttons;
         private Gtk.Button[] time_buttons;
@@ -19,6 +21,7 @@ namespace Pace {
         public signal void word_limit_selected (int limit);
         public signal void time_limit_selected (int limit);
         public signal void punctuation_toggled (bool enabled);
+        public signal void numbers_toggled (bool enabled);
 
         public ModeBar () {
             Object (
@@ -105,9 +108,15 @@ namespace Pace {
                 punctuation_toggled (!current_punctuation);
             });
             mod_box.append (btn_modifier_punctuation);
+
+            btn_modifier_numbers = create_mode_button ("numbers", "Toggle Numbers Mode", "pace-numbers-symbolic");
+            btn_modifier_numbers.clicked.connect (() => {
+                numbers_toggled (!current_numbers);
+            });
+            mod_box.append (btn_modifier_numbers);
             append (mod_box);
 
-            update_mode_ui (current_mode, current_word_limit, current_time_limit, current_punctuation);
+            update_mode_ui (current_mode, current_word_limit, current_time_limit, current_punctuation, current_numbers);
         }
 
         private Gtk.Button create_mode_button (string label, string tooltip, string? icon_name = null) {
@@ -133,11 +142,12 @@ namespace Pace {
             return btn;
         }
 
-        public void update_mode_ui (TestMode mode, int word_limit, int time_limit, bool punctuation = false) {
+        public void update_mode_ui (TestMode mode, int word_limit, int time_limit, bool punctuation = false, bool numbers = false) {
             current_mode = mode;
             current_word_limit = word_limit;
             current_time_limit = time_limit;
             current_punctuation = punctuation;
+            current_numbers = numbers;
 
             // Category Buttons Active State
             if (current_mode == TestMode.WORDS) {
@@ -175,6 +185,12 @@ namespace Pace {
                 btn_modifier_punctuation.add_css_class ("active");
             } else {
                 btn_modifier_punctuation.remove_css_class ("active");
+            }
+
+            if (current_numbers) {
+                btn_modifier_numbers.add_css_class ("active");
+            } else {
+                btn_modifier_numbers.remove_css_class ("active");
             }
         }
 

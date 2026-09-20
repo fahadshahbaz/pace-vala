@@ -9,6 +9,7 @@ namespace Pace {
         public int time_limit { get; set; default = 30; }
         public string language { get; set; default = "english_200"; }
         public bool punctuation { get; set; default = false; }
+        public bool numbers { get; set; default = false; }
         public bool smooth_caret { get; set; default = true; }
         public CaretStyle caret_style { get; set; default = CaretStyle.LINE; }
         public int font_size { get; set; default = 0; }
@@ -113,6 +114,14 @@ namespace Pace {
             }
 
             try {
+                if (kf.has_key ("Typing", "numbers")) {
+                    numbers = kf.get_boolean ("Typing", "numbers");
+                }
+            } catch (GLib.Error e) {
+                debug ("Invalid Typing.numbers in config: %s", e.message);
+            }
+
+            try {
                 if (kf.has_key ("Caret", "smooth")) {
                     smooth_caret = kf.get_boolean ("Caret", "smooth");
                 }
@@ -204,6 +213,7 @@ namespace Pace {
             kf.set_integer ("Mode", "time_limit", time_limit);
             kf.set_string ("Typing", "language", language);
             kf.set_boolean ("Typing", "punctuation", punctuation);
+            kf.set_boolean ("Typing", "numbers", numbers);
             kf.set_boolean ("Caret", "smooth", smooth_caret);
 
             string style_str = "line";

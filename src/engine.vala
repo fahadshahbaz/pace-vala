@@ -106,6 +106,7 @@ namespace Pace {
 
         public string language { get; private set; default = "english_1k"; }
         public bool punctuation_enabled { get; private set; default = false; }
+        public bool numbers_enabled { get; private set; default = false; }
 
         private double last_keystroke_us = 0;
         private double[] keystroke_intervals = new double[256];
@@ -115,10 +116,11 @@ namespace Pace {
         private int last_sampled_second = 0;
         private int errors_in_current_second = 0;
 
-        // Punctuation generation tracking state
+        // Punctuation & number generation tracking state
         private bool next_word_capitalize = true;
         private int sentence_word_count = 0;
         private bool open_quote = false;
+        private int words_since_last_number = 0;
 
         public Engine () {
             words = new GenericArray<WordItem> ();
@@ -129,6 +131,12 @@ namespace Pace {
         public void set_punctuation (bool enabled) {
             if (punctuation_enabled == enabled) return;
             punctuation_enabled = enabled;
+            reset (mode, mode_limit);
+        }
+
+        public void set_numbers (bool enabled) {
+            if (numbers_enabled == enabled) return;
+            numbers_enabled = enabled;
             reset (mode, mode_limit);
         }
 
@@ -170,6 +178,47 @@ namespace Pace {
             }
         }
 
+        private string generate_number_token () {
+            if (punctuation_enabled) {
+                int style = Random.int_range (0, 10);
+                if (style == 0) {
+                    // Currency (e.g. $25)
+                    int amount = Random.int_range (1, 100);
+                    return "$%d".printf (amount);
+                } else if (style == 1) {
+                    // Percentage (e.g. 50%)
+                    int pct = Random.int_range (1, 100);
+                    return "%d%%".printf (pct);
+                } else if (style == 2) {
+                    // Thousands with comma (e.g. 10,000)
+                    int thousands = Random.int_range (1, 99);
+                    int hundreds = Random.int_range (0, 1000);
+                    return "%d,%03d".printf (thousands, hundreds);
+                } else if (style == 3) {
+                    // Decimal (e.g. 3.14)
+                    int whole = Random.int_range (1, 50);
+                    int dec = Random.int_range (1, 99);
+                    return "%d.%02d".printf (whole, dec);
+                }
+            }
+
+            int r = Random.int_range (0, 10);
+            if (r < 4) {
+                // 1-2 digits (1 to 99)
+                return "%d".printf (Random.int_range (1, 100));
+            } else if (r < 7) {
+                // 3 digits (100 to 999)
+                return "%d".printf (Random.int_range (100, 1000));
+            } else if (r < 9) {
+                // 4-digit numbers / years (1950 to 2030)
+                return "%d".printf (Random.int_range (1950, 2030));
+            } else {
+                // Round numbers
+                int[] rounds = { 10, 20, 50, 100, 200, 500, 1000 };
+                return "%d".printf (rounds[Random.int_range (0, rounds.length)]);
+            }
+        }
+
         private string format_word_punctuated (string base_word, bool is_last_word) {
             string w = base_word;
             sentence_word_count++;
@@ -178,11 +227,13 @@ namespace Pace {
             if (next_word_capitalize) {
                 if (w.length > 0) {
                     unichar first_char = w.get_char (0);
-                    int first_char_bytes = w.index_of_nth_char (1);
-                    string rest = (first_char_bytes < w.length) ? w.substring (first_char_bytes) : "";
-                    w = first_char.to_string ().up () + rest;
+                    if (first_char.isalpha ()) {
+                        int first_char_bytes = w.index_of_nth_char (1);
+                        string rest = (first_char_bytes < w.length) ? w.substring (first_char_bytes) : "";
+                        w = first_char.to_string ().up () + rest;
+                        next_word_capitalize = false;
+                    }
                 }
-                next_word_capitalize = false;
             }
 
             // 2. Open quote check (~4% chance if not already open and sentence has room)
@@ -198,7 +249,9 @@ namespace Pace {
                     w += "\"";
                     open_quote = false;
                 }
-                w += ".";
+                if (!w.has_suffix (".") && !w.has_suffix ("?") && !w.has_suffix ("!")) {
+                    w += ".";
+                }
                 next_word_capitalize = true;
                 sentence_word_count = 0;
             } else if (open_quote && sentence_word_count >= 3 && Random.int_range (0, 3) == 0) {
@@ -225,25 +278,30 @@ namespace Pace {
                 int r = Random.int_range (0, 100);
                 if (r < 22) {
                     // End sentence
-                    int term_type = Random.int_range (0, 10);
-                    if (term_type < 7) {
-                        w += ".";
-                    } else if (term_type < 9) {
-                        w += "?";
-                    } else {
-                        w += "!";
+                    if (!w.has_suffix (".") && !w.has_suffix ("?") && !w.has_suffix ("!")) {
+                        int term_type = Random.int_range (0, 10);
+                        if (term_type < 7) {
+                            w += ".";
+                        } else if (term_type < 9) {
+                            w += "?";
+                        } else {
+                            w += "!";
+                        }
+                        next_word_capitalize = true;
+                        sentence_word_count = 0;
                     }
-                    next_word_capitalize = true;
-                    sentence_word_count = 0;
                 } else if (r < 40) {
                     // Mid-sentence punctuation: comma, semicolon, hyphen
-                    int mid_type = Random.int_range (0, 10);
-                    if (mid_type < 7) {
-                        w += ",";
-                    } else if (mid_type < 9) {
-                        w += ";";
-                    } else {
-                        w += "-";
+                    if (!w.has_suffix (",") && !w.has_suffix (";") && !w.has_suffix ("-") &&
+                        !w.has_suffix (".") && !w.has_suffix ("?") && !w.has_suffix ("!") && !w.has_suffix ("%")) {
+                        int mid_type = Random.int_range (0, 10);
+                        if (mid_type < 7) {
+                            w += ",";
+                        } else if (mid_type < 9) {
+                            w += ";";
+                        } else {
+                            w += "-";
+                        }
                     }
                 }
             }
@@ -271,6 +329,7 @@ namespace Pace {
             next_word_capitalize = true;
             sentence_word_count = 0;
             open_quote = false;
+            words_since_last_number = 0;
 
             words = new GenericArray<WordItem> ();
             int count = (mode == TestMode.WORDS) ? limit : 80;
@@ -279,10 +338,23 @@ namespace Pace {
             string last_word = "";
             for (int i = 0; i < count; i++) {
                 string pick = "";
-                do {
-                    int idx = Random.int_range (0, dictionary.length);
-                    pick = dictionary[idx];
-                } while (pick == last_word && dictionary.length > 1);
+                bool is_number = false;
+                if (numbers_enabled) {
+                    words_since_last_number++;
+                    if (i > 0 && words_since_last_number >= 5 && (Random.int_range (0, 4) == 0 || words_since_last_number >= 9)) {
+                        is_number = true;
+                        words_since_last_number = 0;
+                    }
+                }
+
+                if (is_number) {
+                    pick = generate_number_token ();
+                } else {
+                    do {
+                        int idx = Random.int_range (0, dictionary.length);
+                        pick = dictionary[idx];
+                    } while (pick == last_word && dictionary.length > 1);
+                }
 
                 last_word = pick;
                 string final_text = punctuation_enabled ? format_word_punctuated (pick, i == count - 1) : pick;
@@ -488,10 +560,23 @@ namespace Pace {
             string last_word = words.length > 0 ? words[words.length - 1].text : "";
             for (int i = 0; i < additional; i++) {
                 string pick = "";
-                do {
-                    int idx = Random.int_range (0, dictionary.length);
-                    pick = dictionary[idx];
-                } while (pick == last_word && dictionary.length > 1);
+                bool is_number = false;
+                if (numbers_enabled) {
+                    words_since_last_number++;
+                    if (words_since_last_number >= 5 && (Random.int_range (0, 4) == 0 || words_since_last_number >= 9)) {
+                        is_number = true;
+                        words_since_last_number = 0;
+                    }
+                }
+
+                if (is_number) {
+                    pick = generate_number_token ();
+                } else {
+                    do {
+                        int idx = Random.int_range (0, dictionary.length);
+                        pick = dictionary[idx];
+                    } while (pick == last_word && dictionary.length > 1);
+                }
 
                 last_word = pick;
                 string final_text = punctuation_enabled ? format_word_punctuated (pick, false) : pick;

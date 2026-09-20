@@ -1529,6 +1529,112 @@ namespace Pace.Tests {
             assert (breakdown.extra == 0);
             assert (breakdown.correct > 0);
         });
+
+        Test.add_func ("/engine/numbers/word_generation_and_toggling", () => {
+            var engine = new Engine ();
+            assert (!engine.numbers_enabled);
+            engine.reset (TestMode.WORDS, 50);
+
+            // Normal words: no digits
+            bool found_digit = false;
+            for (int i = 0; i < engine.words.length; i++) {
+                string text = engine.words[i].text;
+                for (int c = 0; c < text.length; c++) {
+                    if (text.get (c).isdigit ()) {
+                        found_digit = true;
+                        break;
+                    }
+                }
+            }
+            assert (!found_digit);
+
+            // Enable numbers
+            engine.set_numbers (true);
+            assert (engine.numbers_enabled);
+            assert (engine.words.length == 50);
+
+            // Generated stream should contain numeric tokens
+            int digit_words_count = 0;
+            for (int i = 0; i < engine.words.length; i++) {
+                string text = engine.words[i].text;
+                bool word_has_digit = false;
+                for (int c = 0; c < text.length; c++) {
+                    if (text.get (c).isdigit ()) {
+                        word_has_digit = true;
+                        break;
+                    }
+                }
+                if (word_has_digit) {
+                    digit_words_count++;
+                }
+            }
+            // In 50 words, with an interval of ~5-10 words, should have between 3 and 12 numbers
+            assert (digit_words_count >= 2);
+            assert (digit_words_count < 25);
+
+            // Disable numbers
+            engine.set_numbers (false);
+            assert (!engine.numbers_enabled);
+            found_digit = false;
+            for (int i = 0; i < engine.words.length; i++) {
+                string text = engine.words[i].text;
+                for (int c = 0; c < text.length; c++) {
+                    if (text.get (c).isdigit ()) {
+                        found_digit = true;
+                        break;
+                    }
+                }
+            }
+            assert (!found_digit);
+        });
+
+        Test.add_func ("/engine/numbers/combined_with_punctuation", () => {
+            var engine = new Engine ();
+            engine.set_numbers (true);
+            engine.set_punctuation (true);
+            assert (engine.numbers_enabled);
+            assert (engine.punctuation_enabled);
+            engine.reset (TestMode.WORDS, 50);
+
+            // Should have both digits and punctuation
+            bool has_digits = false;
+            bool has_punc = false;
+            for (int i = 0; i < engine.words.length; i++) {
+                string t = engine.words[i].text;
+                for (int c = 0; c < t.length; c++) {
+                    if (t.get (c).isdigit ()) has_digits = true;
+                    if (t.get (c) == '.' || t.get (c) == ',' || t.get (c) == '?' || t.get (c) == '!' || t.get (c) == '$' || t.get (c) == '%') has_punc = true;
+                }
+            }
+            assert (has_digits);
+            assert (has_punc);
+
+            // Last word must terminate cleanly
+            string last_word = engine.words[engine.words.length - 1].text;
+            assert (last_word.has_suffix (".") || last_word.has_suffix ("\"") || last_word.has_suffix ("!"));
+        });
+
+        Test.add_func ("/engine/numbers/keystroke_matching_with_numbers", () => {
+            var engine = new Engine ();
+            engine.set_numbers (true);
+            engine.reset (TestMode.WORDS, 25);
+
+            for (int i = 0; i < 25; i++) {
+                string w = engine.words[i].text;
+                type_chars (engine, w);
+                if (i < 24) {
+                    engine.handle_key (' ');
+                }
+            }
+
+            assert (engine.state == EngineState.COMPLETED);
+            assert (engine.get_accuracy () == 100.0);
+            var breakdown = engine.get_character_breakdown ();
+            assert (breakdown.incorrect == 0);
+            assert (breakdown.missed == 0);
+            assert (breakdown.extra == 0);
+            assert (breakdown.correct > 0);
+        });
     }
 }
 

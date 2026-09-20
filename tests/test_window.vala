@@ -1886,6 +1886,63 @@ namespace Pace.WindowTests {
 
             f.window.destroy ();
         });
+
+        Test.add_func ("/window/modifiers/numbers_toggle_and_config", () => {
+            string test_conf = "/tmp/pace_numbers_test_%ld.ini".printf ((long) GLib.get_real_time ());
+            FileUtils.unlink (test_conf);
+            var cfg = new ConfigStore (test_conf);
+
+            assert (!cfg.numbers);
+
+            var f = new TestFixture (cfg);
+            assert (!f.engine.numbers_enabled);
+
+            // Toggle numbers via window API
+            f.window.toggle_numbers ();
+            assert (f.engine.numbers_enabled);
+            assert (cfg.numbers);
+
+            // Verify written to disk and persists
+            var reloaded = new Pace.ConfigStore (test_conf);
+            assert (reloaded.numbers);
+
+            // Toggle off
+            f.window.toggle_numbers ();
+            assert (!f.engine.numbers_enabled);
+            assert (!cfg.numbers);
+
+            f.window.destroy ();
+            FileUtils.unlink (test_conf);
+        });
+
+        Test.add_func ("/window/modifiers/command_palette_numbers_action", () => {
+            var f = new TestFixture ();
+            var palette = f.window.get_command_palette ();
+            var items = palette.get_all_commands ();
+
+            bool found = false;
+            foreach (var item in items) {
+                if (item.id == "mod-numbers-toggle") {
+                    found = true;
+                    // Initial state is off
+                    assert (item.active != null && !item.active ());
+
+                    // Execute action
+                    item.action ();
+                    assert (f.engine.numbers_enabled);
+                    assert (item.active ());
+
+                    // Toggle off again
+                    item.action ();
+                    assert (!f.engine.numbers_enabled);
+                    assert (!item.active ());
+                    break;
+                }
+            }
+            assert (found);
+
+            f.window.destroy ();
+        });
     }
 
     public static int main (string[] args) {
