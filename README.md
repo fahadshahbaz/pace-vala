@@ -2,31 +2,47 @@
 
 Native GTK4/libadwaita typing app written in Vala.
 
-## Installation
+## Building from Source
 
-### Arch Linux / CachyOS (AUR)
+### Dependencies
 
-Once published to the AUR, install using `paru`:
-
+**Arch Linux / CachyOS:**
 ```sh
-paru -S pace-bin
+sudo pacman -S vala meson ninja gtk4 libadwaita sqlite libpulse
 ```
 
-Or build manually with `makepkg`:
-
+**Fedora:**
 ```sh
-git clone https://aur.archlinux.org/pace-bin.git
-cd pace-bin
-makepkg -si
+sudo dnf install vala meson ninja-build gtk4-devel libadwaita-devel sqlite-devel pulseaudio-libs-devel
 ```
 
-### Manual Build & Run
+**Ubuntu / Debian:**
+```sh
+sudo apt install valac meson ninja-build libgtk-4-dev libadwaita-1-dev libsqlite3-dev libpulse-dev
+```
+
+### Build & Run
 
 ```sh
 meson setup build
 meson compile -C build
 ./build/pace
 ```
+
+### Installation
+
+**Install for current user (`~/.local`, no root required):**
+```sh
+meson setup build --prefix="$HOME/.local"
+meson install -C build
+```
+
+**Install system-wide:**
+```sh
+meson setup build --prefix=/usr
+sudo meson install -C build
+```
+
 
 ## Command line
 
