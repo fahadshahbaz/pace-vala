@@ -29,6 +29,7 @@ namespace Pace {
             Object (
                 application: app,
                 title: "pace",
+                icon_name: "dev.fahadshahbaz.pace",
                 default_width: config.window_width > 400 ? config.window_width : 1000,
                 default_height: config.window_height > 300 ? config.window_height : 600
             );

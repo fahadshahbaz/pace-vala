@@ -87,6 +87,13 @@ install_data(
   install_dir: get_option('datadir') / 'icons/hicolor/scalable/apps',
 )
 
+foreach s : ['32x32', '48x48', '64x64', '128x128', '256x256', '512x512']
+  install_data(
+    'data/icons/hicolor' / s / 'apps/dev.fahadshahbaz.pace.png',
+    install_dir: get_option('datadir') / 'icons/hicolor' / s / 'apps',
+  )
+endforeach
+
 test_sources = files(
   'tests/test_engine.vala',
   'src/engine.vala',
