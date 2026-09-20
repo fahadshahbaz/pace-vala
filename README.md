@@ -1,6 +1,13 @@
-# pace
+<div align="center">
+  <img src="data/dev.fahadshahbaz.pace.png" alt="Pace" width="128" height="128" />
 
-Native GTK4/libadwaita typing app written in Vala.
+  # Pace
+
+  **A minimalistic, keyboard-centric typing experience**
+
+  Native GTK4 and Libadwaita typing app written in Vala.
+</div>
+
 
 ## Building from Source
 
