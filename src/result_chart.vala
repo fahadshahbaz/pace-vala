@@ -51,8 +51,7 @@ namespace Pace {
 
             // Chart DrawingArea
             chart_area = new Gtk.DrawingArea ();
-            chart_area.set_content_height (190);
-            chart_area.set_content_width (540);
+            chart_area.set_content_height (240);
             chart_area.hexpand = true;
             chart_area.vexpand = true;
             chart_area.set_draw_func (draw_chart);

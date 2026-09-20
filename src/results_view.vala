@@ -36,25 +36,29 @@ namespace Pace {
             vexpand = true;
             hexpand = true;
 
-            // Main center container with ample negative space (open canvas layout)
+            // Main container utilizing the whole page with comfortable negative space
             var center_container = new Gtk.Box (Gtk.Orientation.VERTICAL, 28);
             center_container.valign = Gtk.Align.CENTER;
-            center_container.halign = Gtk.Align.CENTER;
+            center_container.halign = Gtk.Align.FILL;
+            center_container.hexpand = true;
             center_container.vexpand = true;
+            center_container.margin_start = 64;
+            center_container.margin_end = 64;
             center_container.add_css_class ("results-content");
 
             // 1. Two-Column Hero Row: Left Meta Column + Right Timeline Spline Graph
-            var hero_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 36);
+            var hero_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 48);
             hero_row.halign = Gtk.Align.FILL;
             hero_row.valign = Gtk.Align.CENTER;
             hero_row.hexpand = true;
+            hero_row.vexpand = true;
             hero_row.add_css_class ("results-hero-row");
 
             // Left Meta Column
-            var meta_col = new Gtk.Box (Gtk.Orientation.VERTICAL, 12);
+            var meta_col = new Gtk.Box (Gtk.Orientation.VERTICAL, 16);
             meta_col.valign = Gtk.Align.CENTER;
             meta_col.halign = Gtk.Align.START;
-            meta_col.set_size_request (135, -1);
+            meta_col.set_size_request (150, -1);
             meta_col.add_css_class ("results-meta-col");
 
             // Net WPM
@@ -117,9 +121,10 @@ namespace Pace {
             center_container.append (hero_row);
 
             // 2. Secondary Metrics (Pure Typographic Columns - Zero Cards)
-            var stats_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 44);
+            var stats_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 32);
             stats_row.halign = Gtk.Align.FILL;
             stats_row.hexpand = true;
+            stats_row.homogeneous = true;
             stats_row.add_css_class ("results-stats-row");
 
             Gtk.Label raw_lbl, chars_lbl, con_lbl, time_lbl;

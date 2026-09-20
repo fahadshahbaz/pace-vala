@@ -68,8 +68,8 @@ namespace Pace {
             nav_bar.add_css_class ("stats-nav-bar");
             nav_bar.margin_top = 16;
             nav_bar.margin_bottom = 8;
-            nav_bar.margin_start = 32;
-            nav_bar.margin_end = 32;
+            nav_bar.margin_start = 56;
+            nav_bar.margin_end = 56;
 
             var back_btn = new Gtk.Button.with_label ("← Back (esc)");
             back_btn.add_css_class ("flat");
@@ -118,10 +118,10 @@ namespace Pace {
             scroll.vscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
 
             var body = new Gtk.Box (Gtk.Orientation.VERTICAL, 28);
-            body.width_request = 880;
-            body.halign = Gtk.Align.CENTER;
-            body.margin_start = 32;
-            body.margin_end = 32;
+            body.halign = Gtk.Align.FILL;
+            body.hexpand = true;
+            body.margin_start = 56;
+            body.margin_end = 56;
             body.margin_top = 12;
             body.margin_bottom = 48;
 

@@ -163,7 +163,7 @@ window.pace-window,
 .wpm-hero-val,
 .acc-hero-val {
     font-family: 'Adwaita Sans', sans-serif;
-    font-size: 52px;
+    font-size: 60px;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     letter-spacing: -1.5px;
@@ -183,7 +183,7 @@ window.pace-window,
 
 .result-chart-title {
     font-family: 'Adwaita Sans', sans-serif;
-    font-size: 11px;
+    font-size: 11.5px;
     font-weight: 500;
     letter-spacing: 0.4px;
     opacity: 0.40;
@@ -202,8 +202,8 @@ window.pace-window,
 
 /* Secondary Metrics: Typographic Columns */
 .results-stats-row {
-    margin-top: 4px;
-    margin-bottom: 4px;
+    margin-top: 8px;
+    margin-bottom: 8px;
 }
 
 .stat-block {
@@ -215,7 +215,7 @@ window.pace-window,
 
 .stat-lbl {
     font-family: 'Adwaita Sans', sans-serif;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 500;
     text-transform: lowercase;
     letter-spacing: 0.3px;
@@ -224,7 +224,7 @@ window.pace-window,
 
 .stat-val {
     font-family: 'Adwaita Sans', sans-serif;
-    font-size: 26px;
+    font-size: 32px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.4px;
@@ -232,7 +232,7 @@ window.pace-window,
 
 .result-characters {
     font-family: 'Adwaita Sans', sans-serif;
-    font-size: 20px;
+    font-size: 24px;
     font-weight: 600;
 }
 
