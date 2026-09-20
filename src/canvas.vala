@@ -328,7 +328,7 @@ namespace Pace {
             for (int i = line.start_word_index; i < cur_idx && i <= line.end_word_index; i++) {
                 var pw = engine.words[i];
                 int word_len = int.max ((int) pw.text.char_count (), (int) pw.typed.char_count ());
-                char_offset += word_len + 1;
+                char_offset += word_len + (pw.has_newline ? 0 : 1);
             }
 
             if (cur_idx >= line.start_word_index && cur_idx <= line.end_word_index) {
@@ -449,7 +449,8 @@ namespace Pace {
                     word_to_line[i] = line_idx;
                 } else {
                     double needed = char_width + w_width;
-                    if (cur_w + needed <= available_width) {
+                    bool force_break = (i > 0 && engine.words[i - 1].has_newline);
+                    if (!force_break && (cur_w + needed <= available_width)) {
                         cur_w += needed;
                         cur_c += 1 + w_len;
                         word_to_line[i] = line_idx;
@@ -580,7 +581,7 @@ namespace Pace {
                         add_error_underline (attr_list, word_start_byte, word_end_byte);
                     }
 
-                    if (i < line.end_word_index) {
+                    if (i < line.end_word_index && !w.has_newline) {
                         text_builder.append (" ");
                     }
                 } else if (i == engine.current_word_index) {

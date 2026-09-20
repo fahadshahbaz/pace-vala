@@ -66,7 +66,13 @@ namespace Pace {
             try {
                 if (kf.has_key ("Mode", "type")) {
                     string m = kf.get_string ("Mode", "type");
-                    mode = (m == "time") ? TestMode.TIME : TestMode.WORDS;
+                    if (m == "time") {
+                        mode = TestMode.TIME;
+                    } else if (m == "zen") {
+                        mode = TestMode.ZEN;
+                    } else {
+                        mode = TestMode.WORDS;
+                    }
                 }
             } catch (GLib.Error e) {
                 debug ("Invalid Mode.type in config: %s", e.message);
@@ -208,7 +214,8 @@ namespace Pace {
             var kf = new GLib.KeyFile ();
 
             kf.set_string ("Theme", "id", theme_id);
-            kf.set_string ("Mode", "type", (mode == TestMode.TIME) ? "time" : "words");
+            string mode_str = (mode == TestMode.TIME) ? "time" : ((mode == TestMode.ZEN) ? "zen" : "words");
+            kf.set_string ("Mode", "type", mode_str);
             kf.set_integer ("Mode", "word_limit", word_limit);
             kf.set_integer ("Mode", "time_limit", time_limit);
             kf.set_string ("Typing", "language", language);

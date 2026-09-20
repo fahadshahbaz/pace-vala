@@ -195,7 +195,9 @@ namespace Pace {
 
             string type_str = (engine.mode == TestMode.WORDS)
                 ? "words %d / english".printf (engine.mode_limit)
-                : "time %ds / english".printf (engine.mode_limit);
+                : ((engine.mode == TestMode.TIME)
+                    ? "time %ds / english".printf (engine.mode_limit)
+                    : "zen / english");
             result_type_value.set_text (type_str);
 
             result_raw_value.set_text ("%d".printf (raw_wpm));

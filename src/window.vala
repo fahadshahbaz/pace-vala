@@ -358,6 +358,19 @@ namespace Pace {
                 ));
             }
 
+            // 4. Zen mode
+            command_palette.add_command (new CommandItem (
+                "mode-zen",
+                "Mode > zen",
+                "Infinite freeform typing without limits or error penalties",
+                "Mode",
+                "zen",
+                () => {
+                    set_mode (TestMode.ZEN);
+                },
+                () => engine.mode == TestMode.ZEN
+            ));
+
             // 4. Languages
             command_palette.add_command (new CommandItem (
                 "lang-english-1k",
@@ -619,6 +632,20 @@ namespace Pace {
                 return true;
             }
 
+            // Enter / Return handling (Zen mode)
+            if (engine.mode == TestMode.ZEN && (keyval == Gdk.Key.Return || keyval == Gdk.Key.KP_Enter)) {
+                if ((state & Gdk.ModifierType.SHIFT_MASK) != 0) {
+                    if (engine.state == EngineState.RUNNING) {
+                        engine.finish_test ();
+                    }
+                    return true;
+                } else {
+                    engine.handle_enter ();
+                    SoundManager.get_default ().play_click ();
+                    return true;
+                }
+            }
+
             // Pass-through for other Control shortcuts (e.g. Ctrl+Q)
             if ((state & Gdk.ModifierType.CONTROL_MASK) != 0) {
                 return false;
@@ -682,12 +709,14 @@ namespace Pace {
             hud_progress.visible = !idle;
             if (engine.mode == TestMode.WORDS) {
                 hud_progress.set_text ("%d/%d".printf (engine.current_word_index, engine.mode_limit));
-            } else {
+            } else if (engine.mode == TestMode.TIME) {
                 int remaining = (int) Math.ceil (engine.get_remaining_seconds ());
                 if (remaining < 0) {
                     remaining = 0;
                 }
                 hud_progress.set_text ("%d".printf (remaining));
+            } else {
+                hud_progress.set_text ("%d".printf (engine.current_word_index));
             }
         }
 

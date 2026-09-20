@@ -164,7 +164,7 @@ namespace Pace {
             is_personal_best = false;
             if (db == null) return false;
 
-            string mode_str = (engine.mode == TestMode.WORDS) ? "words" : "time";
+            string mode_str = (engine.mode == TestMode.WORDS) ? "words" : ((engine.mode == TestMode.TIME) ? "time" : "zen");
             int limit = engine.mode_limit;
             double wpm = engine.get_net_wpm ();
             double raw_wpm = engine.get_raw_wpm ();

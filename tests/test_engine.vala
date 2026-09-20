@@ -1636,6 +1636,100 @@ namespace Pace.Tests {
             assert (breakdown.correct > 0);
         });
     }
+
+    void register_zen_mode_tests () {
+        Test.add_func ("/engine/zen/initialization", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.ZEN, 0);
+            assert (engine.mode == TestMode.ZEN);
+            assert (engine.state == EngineState.IDLE);
+            assert (engine.words.length == 1);
+            assert (engine.words[0].text == "");
+            assert (engine.words[0].typed == "");
+            assert (engine.current_word_index == 0);
+        });
+
+        Test.add_func ("/engine/zen/freeform_typing_and_spaces", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.ZEN, 0);
+
+            // Typing characters
+            type_chars (engine, "hello");
+            assert (engine.state == EngineState.RUNNING);
+            assert (engine.words[0].typed == "hello");
+            assert (engine.words[0].text == "hello");
+            assert (engine.get_accuracy () == 100.0);
+
+            // Space commits word and creates new empty word
+            engine.handle_key (' ');
+            assert (engine.current_word_index == 1);
+            assert (engine.words.length == 2);
+            assert (engine.words[0].completed);
+            assert (engine.words[1].text == "");
+
+            type_chars (engine, "world");
+            assert (engine.words[1].typed == "world");
+            assert (engine.words[1].text == "world");
+        });
+
+        Test.add_func ("/engine/zen/multiline_enter", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.ZEN, 0);
+
+            type_chars (engine, "first");
+            engine.handle_enter ();
+
+            assert (engine.words[0].has_newline);
+            assert (engine.words[0].completed);
+            assert (engine.current_word_index == 1);
+            assert (engine.words.length == 2);
+
+            type_chars (engine, "second");
+            assert (engine.words[1].text == "second");
+        });
+
+        Test.add_func ("/engine/zen/backspace_and_retrace", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.ZEN, 0);
+
+            type_chars (engine, "code");
+            assert (engine.words[0].typed == "code");
+
+            engine.handle_backspace (false);
+            assert (engine.words[0].typed == "cod");
+            assert (engine.words[0].text == "cod");
+
+            // Advance to next word
+            engine.handle_key (' ');
+            assert (engine.current_word_index == 1);
+            assert (engine.words[1].typed == "");
+
+            // Backspacing on empty word steps back to previous word
+            engine.handle_backspace (false);
+            assert (engine.current_word_index == 0);
+            assert (engine.words.length == 1);
+            assert (!engine.words[0].completed);
+            assert (engine.words[0].typed == "cod");
+        });
+
+        Test.add_func ("/engine/zen/completion_and_stats", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.ZEN, 0);
+
+            type_chars (engine, "zen");
+            engine.handle_key (' ');
+            type_chars (engine, "mode");
+
+            engine.finish_test ();
+            assert (engine.state == EngineState.COMPLETED);
+            assert (engine.get_accuracy () == 100.0);
+            var breakdown = engine.get_character_breakdown ();
+            assert (breakdown.incorrect == 0);
+            assert (breakdown.missed == 0);
+            assert (breakdown.extra == 0);
+            assert (breakdown.correct == 7); // "zen" (3) + "mode" (4) = 7
+        });
+    }
 }
 
 int main (string[] args) {
@@ -1648,6 +1742,7 @@ int main (string[] args) {
     Pace.Tests.register_character_breakdown_tests ();
     Pace.Tests.register_optimization_and_buffer_tests ();
     Pace.Tests.register_telemetry_and_practice_tests ();
+    Pace.Tests.register_zen_mode_tests ();
 
     return GLib.Test.run ();
 }
