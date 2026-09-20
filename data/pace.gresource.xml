@@ -13,5 +13,11 @@
     <file alias="icons/scalable/actions/pace-type-symbolic.svg">icons/type.svg</file>
     <file alias="icons/scalable/actions/pace-chevron-right-symbolic.svg">icons/chevron-right.svg</file>
     <file alias="icons/scalable/actions/pace-chart-symbolic.svg">icons/chart.svg</file>
+    <file>sounds/nk_creams/1.wav</file>
+    <file>sounds/nk_creams/2.wav</file>
+    <file>sounds/nk_creams/3.wav</file>
+    <file>sounds/nk_creams/4.wav</file>
+    <file>sounds/nk_creams/5.wav</file>
+    <file>sounds/nk_creams/6.wav</file>
   </gresource>
 </gresources>

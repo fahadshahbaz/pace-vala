@@ -34,6 +34,14 @@ dependencies = [
   m_dep,
 ]
 
+pulse_dep = dependency('libpulse', required: false)
+pulse_glib_dep = dependency('libpulse-mainloop-glib', required: false)
+
+if pulse_dep.found() and pulse_glib_dep.found()
+  add_project_arguments('-DHAVE_PULSEAUDIO=1', language: 'c')
+  dependencies += [pulse_dep, pulse_glib_dep]
+endif
+
 resources = gnome.compile_resources(
   'pace-resources',
   'data/pace.gresource.xml',
@@ -41,22 +49,30 @@ resources = gnome.compile_resources(
   c_name: 'pace',
 )
 
+inc = include_directories('src')
+
 sources = files(
   'src/main.vala',
   'src/window.vala',
   'src/mode_bar.vala',
   'src/results_view.vala',
+  'src/result_chart.vala',
   'src/stats_store.vala',
   'src/stats_view.vala',
+  'src/heatmap_widget.vala',
   'src/engine.vala',
   'src/canvas.vala',
   'src/theme.vala',
   'src/command_palette.vala',
+  'src/config_store.vala',
+  'src/sound_backend.c',
+  'src/sound_manager.vala',
 )
 
 executable('pace',
   sources,
   resources,
+  include_directories: inc,
   dependencies: dependencies,
   install: true,
 )
@@ -95,6 +111,7 @@ canvas_test_sources = files(
   'src/canvas.vala',
   'src/engine.vala',
   'src/theme.vala',
+  'src/config_store.vala',
 )
 
 canvas_test_exe = executable('test-canvas',
@@ -111,18 +128,23 @@ window_test_sources = files(
   'src/window.vala',
   'src/mode_bar.vala',
   'src/results_view.vala',
-
+  'src/result_chart.vala',
   'src/stats_store.vala',
   'src/stats_view.vala',
+  'src/heatmap_widget.vala',
   'src/canvas.vala',
   'src/engine.vala',
   'src/theme.vala',
   'src/command_palette.vala',
+  'src/config_store.vala',
+  'src/sound_backend.c',
+  'src/sound_manager.vala',
 )
 
 window_test_exe = executable('test-window',
   window_test_sources,
   resources,
+  include_directories: inc,
   dependencies: dependencies,
   install: false,
 )

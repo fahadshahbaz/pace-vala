@@ -181,23 +181,34 @@ namespace Pace {
                     background-color: %s;
                 }
 
+                .stats-action-btn,
                 .stats-clear-btn {
                     color: %s;
                     background-color: %s;
-                    border: 1px solid %s;
+                    outline-color: %s;
                 }
 
+                .stats-action-btn:hover,
                 .stats-clear-btn:hover {
                     color: %s;
                     background-color: %s;
-                    border-color: %s;
+                    outline-color: %s;
                 }
 
+                .stats-heatmap-box,
+                .stats-momentum-box,
                 .stats-card {
                     background-color: %s;
-                    border: 1px solid %s;
+                    outline-color: %s;
                 }
 
+                .stats-vital-lbl,
+                .stats-vital-sub,
+                .stats-heatmap-sub,
+                .stats-momentum-sub,
+                .stats-heatmap-legend,
+                .momentum-header,
+                .momentum-avg,
                 .stats-card-title {
                     color: %s;
                 }
@@ -212,7 +223,7 @@ namespace Pace {
 
                 .stats-pb-grid {
                     background-color: %s;
-                    border: 1px solid %s;
+                    outline-color: %s;
                 }
 
                 .pb-cell-title {
@@ -230,7 +241,7 @@ namespace Pace {
 
                 .stats-history-row {
                     background-color: %s;
-                    border: 1px solid %s;
+                    outline-color: %s;
                 }
 
                 .stats-history-row:hover {
@@ -423,6 +434,9 @@ namespace Pace {
                 .acc-hero-val,
                 .stat-val,
                 .stats-card-val,
+                .stats-vital-val,
+                .momentum-best,
+                .stats-filter-pill.active,
                 .hist-col-wpm {
                     color: %s;
                 }
@@ -451,8 +465,8 @@ namespace Pace {
             themes = new GenericArray<Theme> ();
             register_themes ();
 
-            // Default theme is Serika Dark
-            current_theme = get_theme_by_id ("serika-dark") ?? themes[0];
+            string saved_id = ConfigStore.get_default ().theme_id;
+            current_theme = get_theme_by_id (saved_id) ?? get_theme_by_id ("serika-dark") ?? themes[0];
         }
 
         private void register_themes () {
@@ -544,6 +558,9 @@ namespace Pace {
                 return;
             }
             current_theme = theme;
+            var cfg = ConfigStore.get_default ();
+            cfg.theme_id = theme.id;
+            cfg.save ();
             theme_changed (current_theme);
         }
     }

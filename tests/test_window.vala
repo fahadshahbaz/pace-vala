@@ -32,7 +32,21 @@ namespace Pace.WindowTests {
 
         public Gtk.EventControllerKey key_controller;
 
-        public TestFixture () {
+        public TestFixture (ConfigStore? config = null, StatsStore? stats = null) {
+            if (config != null) {
+                ConfigStore.set_default_instance (config);
+            } else {
+                FileUtils.unlink ("/tmp/pace_test_isolated.ini");
+                ConfigStore.set_default_instance (new ConfigStore ("/tmp/pace_test_isolated.ini"));
+            }
+
+            if (stats != null) {
+                StatsStore.set_default_instance (stats);
+            } else {
+                FileUtils.unlink ("/tmp/pace_test_isolated.db");
+                StatsStore.set_default_instance (new StatsStore ("/tmp/pace_test_isolated.db"));
+            }
+
             if (shared_app == null) {
                 shared_app = new Adw.Application ("com.github.fahadshahbaz.pace.test", ApplicationFlags.NON_UNIQUE);
                 try {
@@ -281,10 +295,11 @@ namespace Pace.WindowTests {
         });
 
         Test.add_func ("/window/visual/limit_labels_fit", () => {
-            var f = new TestFixture ();
-            f.window.present ();
             for (int mode = 0; mode < 2; mode++) {
-                if (mode == 1) f.btn_time.clicked ();
+                var cfg = new ConfigStore ("/tmp/pace_test_isolated.ini");
+                cfg.mode = (mode == 0) ? TestMode.WORDS : TestMode.TIME;
+                var f = new TestFixture (cfg);
+                f.window.present ();
                 var buttons = mode == 0 ? f.word_buttons : f.time_buttons;
                 foreach (var selected in buttons) {
                     selected.clicked ();
@@ -311,8 +326,8 @@ namespace Pace.WindowTests {
                         assert (y + ink.y + ink.height <= label.get_height ());
                     }
                 }
+                f.window.destroy ();
             }
-            f.window.destroy ();
         });
 
         // --- 1. Focus Trap Immunity ---
@@ -489,6 +504,27 @@ namespace Pace.WindowTests {
             assert (handled);
             assert (f.engine.state == EngineState.IDLE);
             assert (f.stack.visible_child_name == "typing");
+        });
+
+        Test.add_func ("/window/results/dribbble_bento_and_chart_display", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked ();
+            f.complete_session ();
+
+            var results_page = f.stack.get_child_by_name ("results") as ResultsView;
+            assert (results_page != null);
+            assert (results_page.result_chart != null);
+            assert (results_page.result_wpm_value != null);
+            assert (results_page.result_acc_value != null);
+            assert (results_page.result_type_value != null);
+            assert (results_page.result_raw_value != null);
+            assert (results_page.result_chars_value != null);
+            assert (results_page.result_time_value != null);
+            assert (results_page.result_consistency_value != null);
+            assert (results_page.restart_btn != null);
+            assert (results_page.repeat_btn != null);
+            assert (results_page.practice_btn != null);
+            assert (results_page.stats_btn != null);
         });
 
         Test.add_func ("/window/shortcuts/results_page_enter_and_space_and_button", () => {
@@ -1401,9 +1437,128 @@ namespace Pace.WindowTests {
             assert (recents[0].mode == "words");
             assert (recents[0].mode_limit == 2);
 
+            // Test detailed overview
+            var detail = store.get_detailed_overview ();
+            assert (detail.total_tests == 1);
+            assert (detail.best_wpm > 0.0);
+            assert (detail.avg_acc == 100.0);
+            assert (detail.current_streak_days == 1);
+            assert (detail.best_streak_days == 1);
+
+            // Test momentum stats
+            var momentum = store.get_momentum_stats ();
+            assert (momentum.total_completed == 1);
+            assert (momentum.recent_completed == 1);
+            assert (momentum.best_wpm > 0.0);
+            assert (momentum.recent_wpm == momentum.best_wpm);
+
+            // Test daily activity
+            int period_tests = 0;
+            var activity = store.get_daily_activity (20, out period_tests);
+            assert (activity.length == 140);
+            assert (period_tests == 1);
+
+            // Test filtered results
+            int words_count = 0;
+            var words_results = store.get_filtered_results ("words", 10, 0, out words_count);
+            assert (words_count == 1);
+            assert (words_results.length == 1);
+
+            int time_count = 0;
+            var time_results = store.get_filtered_results ("time", 10, 0, out time_count);
+            assert (time_count == 0);
+            assert (time_results.length == 0);
+
+            // Test CSV export
+            string csv_path = "";
+            int csv_count = 0;
+            bool exported = store.export_csv (out csv_path, out csv_count);
+            assert (exported);
+            assert (csv_count == 1);
+            assert (FileUtils.test (csv_path, FileTest.EXISTS));
+            FileUtils.unlink (csv_path);
+
             store.clear_history ();
             store.get_overview_stats (out total_tests, out total_time, out best_wpm, out avg_wpm, out avg_acc);
             assert (total_tests == 0);
+
+            FileUtils.unlink (test_db);
+        });
+
+        Test.add_func ("/window/stats/heatmap_widget_component", () => {
+            var widget = new HeatmapWidget ();
+            assert (widget != null);
+
+            var items = new GenericArray<DayActivityItem> ();
+            var item1 = new DayActivityItem ();
+            item1.date_str = "2026-09-20";
+            item1.count = 5;
+            item1.day_of_week = 6;
+            item1.week_index = 19;
+            item1.is_future = false;
+            items.add (item1);
+
+            widget.set_items (items, 5);
+
+            // Trigger theme changed signal
+            ThemeManager.get_default ().set_theme_by_id ("tokyo-night");
+
+            widget.unrealize ();
+            widget.dispose ();
+        });
+
+        Test.add_func ("/window/stats/personal_bests_and_streaks_optimization", () => {
+            string test_db = "/tmp/test_pace_store_opt_%ld.db".printf ((long) GLib.get_real_time ());
+            var store = new StatsStore (test_db);
+
+            Sqlite.Database db;
+            Sqlite.Database.open (test_db, out db);
+
+            var now = new GLib.DateTime.now_local ();
+            int64 now_sec = now.to_unix ();
+            int64 yest_sec = now.add_days (-1).to_unix ();
+            int64 two_days_ago_sec = now.add_days (-2).to_unix ();
+            int64 four_days_ago_sec = now.add_days (-4).to_unix ();
+
+            string insert_sql = "INSERT INTO test_results (timestamp, mode, mode_limit, language, wpm, raw_wpm, accuracy, consistency, elapsed_seconds, correct_chars, incorrect_chars, extra_chars, missed_chars) VALUES " +
+                "(" + now_sec.to_string () + ", 'words', 10, 'english_1k', 80.5, 85.0, 98.0, 90.0, 10.0, 50, 1, 0, 0)," +
+                "(" + now_sec.to_string () + ", 'words', 10, 'english_1k', 95.0, 100.0, 99.0, 92.0, 9.0, 50, 0, 0, 0)," +
+                "(" + yest_sec.to_string () + ", 'words', 25, 'english_1k', 72.0, 75.0, 95.0, 88.0, 25.0, 125, 2, 0, 0)," +
+                "(" + two_days_ago_sec.to_string () + ", 'time', 30, 'english_1k', 88.0, 90.0, 97.0, 89.0, 30.0, 200, 3, 0, 0)," +
+                "(" + four_days_ago_sec.to_string () + ", 'time', 30, 'english_1k', 60.0, 65.0, 92.0, 85.0, 30.0, 150, 5, 0, 0);";
+
+            char* errmsg = null;
+            assert (db.exec (insert_sql, null, out errmsg) == Sqlite.OK);
+
+            // Test Personal Bests single-query extraction
+            var pbs = store.get_personal_bests ();
+            assert (pbs.length == 8); // 4 words + 4 time
+
+            // words 10 should be 95.0 with 99.0 acc
+            assert (pbs[0].mode == "words" && pbs[0].mode_limit == 10);
+            assert (pbs[0].wpm == 95.0);
+            assert (pbs[0].accuracy == 99.0);
+
+            // words 25 should be 72.0 with 95.0 acc
+            assert (pbs[1].mode == "words" && pbs[1].mode_limit == 25);
+            assert (pbs[1].wpm == 72.0);
+
+            // words 50 and 100 should be 0.0
+            assert (pbs[2].mode == "words" && pbs[2].mode_limit == 50);
+            assert (pbs[2].wpm == 0.0);
+            assert (pbs[3].mode == "words" && pbs[3].mode_limit == 100);
+            assert (pbs[3].wpm == 0.0);
+
+            // time 30 should be 88.0 with 97.0 acc
+            assert (pbs[5].mode == "time" && pbs[5].mode_limit == 30);
+            assert (pbs[5].wpm == 88.0);
+            assert (pbs[5].accuracy == 97.0);
+
+            // Test linear streak calculation:
+            // four_days_ago, two_days_ago, yesterday, today -> consecutive streak ending today is 3 days
+            var detail = store.get_detailed_overview ();
+            assert (detail.current_streak_days == 3);
+            assert (detail.best_streak_days >= 3);
 
             FileUtils.unlink (test_db);
         });
@@ -1449,14 +1604,252 @@ namespace Pace.WindowTests {
 
             f.window.destroy ();
         });
+
+        Test.add_func ("/window/persistence/config_store_save_load", () => {
+            string test_conf = "/tmp/pace_persistence_unit_test.ini";
+            FileUtils.unlink (test_conf);
+            var cfg = new ConfigStore (test_conf);
+            cfg.theme_id = "tokyo-night";
+            cfg.mode = TestMode.TIME;
+            cfg.time_limit = 60;
+            cfg.word_limit = 50;
+            cfg.language = "english_1k";
+            cfg.smooth_caret = false;
+            cfg.caret_style = CaretStyle.BLOCK;
+            cfg.font_size = 32;
+            cfg.save ();
+
+            // Reload in a fresh instance
+            var reloaded = new ConfigStore (test_conf);
+            assert (reloaded.theme_id == "tokyo-night");
+            assert (reloaded.mode == TestMode.TIME);
+            assert (reloaded.time_limit == 60);
+            assert (reloaded.word_limit == 50);
+            assert (reloaded.language == "english_1k");
+            assert (!reloaded.smooth_caret);
+            assert (reloaded.caret_style == CaretStyle.BLOCK);
+            assert (reloaded.font_size == 32);
+
+            FileUtils.unlink (test_conf);
+        });
+
+        Test.add_func ("/window/persistence/window_restores_saved_config", () => {
+            string test_conf = "/tmp/pace_window_restores_test.ini";
+            FileUtils.unlink (test_conf);
+            var cfg = new ConfigStore (test_conf);
+            cfg.theme_id = "catppuccin-mocha";
+            cfg.mode = TestMode.TIME;
+            cfg.time_limit = 120;
+            cfg.language = "english_1k";
+            cfg.save ();
+
+            var f = new TestFixture (new ConfigStore (test_conf));
+            assert (f.engine.mode == TestMode.TIME);
+            assert (f.engine.mode_limit == 120);
+            assert (f.engine.language == "english_1k");
+
+            f.window.destroy ();
+            FileUtils.unlink (test_conf);
+        });
+
+        Test.add_func ("/window/persistence/config_store_corrupted_fallback", () => {
+            string test_conf = "/tmp/pace_corrupted_test_%ld.ini".printf ((long) GLib.get_real_time ());
+            FileUtils.unlink (test_conf);
+
+            // Write completely malformed syntax to file
+            try {
+                FileUtils.set_contents (test_conf, "[[CORRUPTED SYNTAX\nnot=valid\nkey without value\n");
+            } catch (GLib.Error e) {
+                assert_not_reached ();
+            }
+
+            // Should load safely and fall back to default values without crashing
+            var cfg = new ConfigStore (test_conf);
+            assert (cfg.theme_id == "serika-dark");
+            assert (cfg.mode == TestMode.WORDS);
+            assert (cfg.word_limit == 25);
+            assert (cfg.time_limit == 30);
+            assert (cfg.language == "english_200");
+            assert (cfg.smooth_caret);
+            assert (cfg.caret_style == CaretStyle.LINE);
+
+            // Write partially corrupted file: valid theme, but corrupted word_limit
+            try {
+                FileUtils.set_contents (test_conf, "[Theme]\nid=nord\n[Mode]\ntype=words\nword_limit=NOT_AN_INT\n");
+            } catch (GLib.Error e) {
+                assert_not_reached ();
+            }
+
+            var cfg2 = new ConfigStore (test_conf);
+            assert (cfg2.theme_id == "nord"); // valid key loaded
+            assert (cfg2.word_limit == 25); // invalid key fell back to default 25
+
+            // Test atomic save
+            cfg2.word_limit = 50;
+            cfg2.save ();
+
+            var reloaded = new ConfigStore (test_conf);
+            assert (reloaded.theme_id == "nord");
+            assert (reloaded.word_limit == 50);
+
+            FileUtils.unlink (test_conf);
+        });
+
+        Test.add_func ("/window/stats/store_di_and_test_isolation", () => {
+            string test_db = "/tmp/pace_di_test_%ld.db".printf ((long) GLib.get_real_time ());
+            FileUtils.unlink (test_db);
+            var custom_store = new StatsStore (test_db);
+            StatsStore.set_default_instance (custom_store);
+
+            assert (StatsStore.get_default () == custom_store);
+            assert (StatsStore.get_default ().db_path == test_db);
+
+            // Record a test via window session
+            var f = new TestFixture (null, custom_store);
+            f.word_buttons[0].clicked (); // 10 words
+            f.complete_session ();
+
+            int total_tests = 0;
+            double total_time = 0.0, best_wpm = 0.0, avg_wpm = 0.0, avg_acc = 0.0;
+            custom_store.get_overview_stats (out total_tests, out total_time, out best_wpm, out avg_wpm, out avg_acc);
+            assert (total_tests == 1);
+            assert (avg_acc == 100.0);
+
+            // Restore isolated default
+            FileUtils.unlink ("/tmp/pace_test_isolated.db");
+            StatsStore.set_default_instance (new StatsStore ("/tmp/pace_test_isolated.db"));
+            f.window.destroy ();
+            FileUtils.unlink (test_db);
+        });
+
+        Test.add_func ("/window/sound/sound_manager_initialization_and_properties", () => {
+            var sm = SoundManager.get_default ();
+            assert (sm != null);
+
+            // Test toggling pack and volume
+            sm.sound_pack = "nk_creams";
+            assert (sm.enabled);
+            assert (sm.sound_pack == "nk_creams");
+
+            sm.volume = 0.75;
+            assert (Math.fabs (sm.volume - 0.75) < 0.001);
+
+            // Volume clamp checks
+            sm.volume = 1.5;
+            assert (sm.volume == 1.0);
+            sm.volume = -0.5;
+            assert (sm.volume == 0.0);
+
+            // Turning off
+            sm.sound_pack = "off";
+            assert (!sm.enabled);
+            assert (sm.sound_pack == "off");
+
+            // Safe playback call (even when off or on)
+            sm.play_click ();
+            sm.sound_pack = "nk_creams";
+            sm.volume = 0.5;
+            sm.play_click ();
+        });
+
+        Test.add_func ("/window/sound/sound_config_persistence", () => {
+            string test_conf = "/tmp/pace_sound_test_%ld.ini".printf ((long) GLib.get_real_time ());
+            FileUtils.unlink (test_conf);
+            var cfg = new ConfigStore (test_conf);
+            cfg.sound_click = "nk_creams";
+            cfg.sound_volume = 0.8;
+            cfg.save ();
+
+            var reloaded = new ConfigStore (test_conf);
+            assert (reloaded.sound_click == "nk_creams");
+            assert (Math.fabs (reloaded.sound_volume - 0.8) < 0.001);
+
+            FileUtils.unlink (test_conf);
+        });
+
+        Test.add_func ("/window/sound/command_palette_sound_actions", () => {
+            var f = new TestFixture ();
+            var palette = f.window.get_command_palette ();
+            assert (palette != null);
+
+            var items = palette.get_all_commands ();
+            bool found_nk = false;
+            bool found_off = false;
+            bool found_vol = false;
+
+            foreach (var item in items) {
+                if (item.id == "sound-nk-creams") {
+                    found_nk = true;
+                    item.action ();
+                    assert (SoundManager.get_default ().sound_pack == "nk_creams");
+                    assert (item.active != null && item.active ());
+                } else if (item.id == "sound-off") {
+                    found_off = true;
+                    item.action ();
+                    assert (SoundManager.get_default ().sound_pack == "off");
+                    assert (item.active != null && item.active ());
+                } else if (item.id == "sound-volume-75") {
+                    found_vol = true;
+                    item.action ();
+                    assert (Math.fabs (SoundManager.get_default ().volume - 0.75) < 0.001);
+                    assert (item.active != null && item.active ());
+                }
+            }
+
+            assert (found_nk);
+            assert (found_off);
+            assert (found_vol);
+
+            // Restore defaults
+            SoundManager.get_default ().sound_pack = "nk_creams";
+            SoundManager.get_default ().volume = 0.5;
+
+            f.window.destroy ();
+        });
+
+        Test.add_func ("/window/sound/typing_and_backspace_play_sound", () => {
+            var f = new TestFixture ();
+            SoundManager.get_default ().sound_pack = "nk_creams";
+            SoundManager.get_default ().volume = 0.5;
+
+            // Send printable char
+            bool handled = f.send_key (Gdk.Key.t, 0);
+            assert (handled);
+
+            // Send Space
+            handled = f.send_key (Gdk.Key.space, 0);
+            assert (handled);
+
+            // Send BackSpace
+            handled = f.send_key (Gdk.Key.BackSpace, 0);
+            assert (handled);
+
+            // Send Ctrl+BackSpace
+            handled = f.send_key (Gdk.Key.BackSpace, Gdk.ModifierType.CONTROL_MASK);
+            assert (handled);
+
+            f.window.destroy ();
+        });
     }
 
     public static int main (string[] args) {
         Adw.init ();
         Test.init (ref args);
 
+        // Pre-initialize isolated test storage before test registrations
+        FileUtils.unlink ("/tmp/pace_test_isolated.ini");
+        FileUtils.unlink ("/tmp/pace_test_isolated.db");
+        ConfigStore.set_default_instance (new ConfigStore ("/tmp/pace_test_isolated.ini"));
+        StatsStore.set_default_instance (new StatsStore ("/tmp/pace_test_isolated.db"));
+
         register_all_tests ();
 
-        return Test.run ();
+        int rc = Test.run ();
+
+        // Teardown temporary test files
+        FileUtils.unlink ("/tmp/pace_test_isolated.ini");
+        FileUtils.unlink ("/tmp/pace_test_isolated.db");
+
+        return rc;
     }
 }

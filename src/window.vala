@@ -24,19 +24,35 @@ namespace Pace {
         private uint timer_source_id = 0;
 
         public Window (Adw.Application app) {
+            var config = ConfigStore.get_default ();
+
             Object (
                 application: app,
                 title: "pace",
-                default_width: 1000,
-                default_height: 600
+                default_width: config.window_width > 400 ? config.window_width : 1000,
+                default_height: config.window_height > 300 ? config.window_height : 600
             );
+
+            current_mode = config.mode;
+            current_word_limit = config.word_limit;
+            current_time_limit = config.time_limit;
 
             // 1. Force Modern Libadwaita Dark Theme
             Adw.StyleManager.get_default ().color_scheme = Adw.ColorScheme.FORCE_DARK;
             add_css_class ("pace-window");
 
+            if (config.window_maximized) {
+                maximize ();
+            }
+
             engine = new Engine ();
+            if (config.language != null && config.language.length > 0) {
+                engine.change_language (config.language);
+            }
             canvas = new Canvas (engine);
+            canvas.change_smooth_caret (config.smooth_caret);
+            canvas.change_caret_style (config.caret_style);
+            canvas.change_font_size (config.font_size);
 
             Gtk.IconTheme.get_for_display (get_display ()).add_resource_path (
                 "/com/github/fahadshahbaz/pace/icons");
@@ -47,10 +63,22 @@ namespace Pace {
             engine.state_changed.connect (on_engine_state_changed);
             engine.text_updated.connect (update_hud);
 
-            // Start in default 25-word mode
-            engine.reset (TestMode.WORDS, 25);
+            // Start in configured mode & limit
+            int start_limit = (current_mode == TestMode.WORDS) ? current_word_limit : current_time_limit;
+            engine.reset (current_mode, start_limit);
             mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit);
             update_hud ();
+
+            this.close_request.connect (() => {
+                var cfg = ConfigStore.get_default ();
+                cfg.window_maximized = this.is_maximized ();
+                if (!cfg.window_maximized) {
+                    cfg.window_width = this.get_width ();
+                    cfg.window_height = this.get_height ();
+                }
+                cfg.save ();
+                return false;
+            });
         }
 
         private void setup_css () {
@@ -88,6 +116,9 @@ namespace Pace {
 
         private void set_mode (TestMode mode) {
             current_mode = mode;
+            var cfg = ConfigStore.get_default ();
+            cfg.mode = mode;
+            cfg.save ();
             int limit = (mode == TestMode.WORDS) ? current_word_limit : current_time_limit;
             stop_timer_tick ();
             engine.reset (current_mode, limit);
@@ -100,6 +131,10 @@ namespace Pace {
         private void set_word_limit (int limit) {
             current_word_limit = limit;
             current_mode = TestMode.WORDS;
+            var cfg = ConfigStore.get_default ();
+            cfg.mode = TestMode.WORDS;
+            cfg.word_limit = limit;
+            cfg.save ();
             stop_timer_tick ();
             engine.reset (TestMode.WORDS, limit);
             switch_to_typing ();
@@ -111,6 +146,10 @@ namespace Pace {
         private void set_time_limit (int limit) {
             current_time_limit = limit;
             current_mode = TestMode.TIME;
+            var cfg = ConfigStore.get_default ();
+            cfg.mode = TestMode.TIME;
+            cfg.time_limit = limit;
+            cfg.save ();
             stop_timer_tick ();
             engine.reset (TestMode.TIME, limit);
             switch_to_typing ();
@@ -121,6 +160,9 @@ namespace Pace {
 
         public void set_language (string lang) {
             engine.change_language (lang);
+            var cfg = ConfigStore.get_default ();
+            cfg.language = lang;
+            cfg.save ();
             if (language_badge_label != null) {
                 language_badge_label.set_text (lang == "english_1k" ? "english 1k" : "english 200");
             }
@@ -224,6 +266,7 @@ namespace Pace {
                 this.set_focus (null);
             });
             overlay.add_overlay (command_palette);
+            SoundManager.get_default ();
 
             set_content (overlay);
         }
@@ -311,7 +354,12 @@ namespace Pace {
                     enabled ? "caret-smooth-on" : "caret-smooth-off",
                     "Smooth caret > " + (enabled ? "on" : "off"),
                     "Glide or snap between characters", "Caret", "",
-                    () => canvas.change_smooth_caret (enabled),
+                    () => {
+                        canvas.change_smooth_caret (enabled);
+                        var cfg = ConfigStore.get_default ();
+                        cfg.smooth_caret = enabled;
+                        cfg.save ();
+                    },
                     () => canvas.smooth_caret == enabled));
             }
             foreach (CaretStyle style in new CaretStyle[] { CaretStyle.BLOCK, CaretStyle.LINE, CaretStyle.UNDERLINE }) {
@@ -319,7 +367,13 @@ namespace Pace {
                 string name = option == CaretStyle.BLOCK ? "block" : (option == CaretStyle.LINE ? "line" : "underline");
                 command_palette.add_command (new CommandItem (
                     "caret-style-" + name, "Caret style > " + name, "Cursor shape", "Caret", "",
-                    () => canvas.change_caret_style (option), () => canvas.caret_style == option));
+                    () => {
+                        canvas.change_caret_style (option);
+                        var cfg = ConfigStore.get_default ();
+                        cfg.caret_style = option;
+                        cfg.save ();
+                    },
+                    () => canvas.caret_style == option));
             }
             foreach (int size in new int[] { 0, 26, 28, 30, 32, 36 }) {
                 int option = size;
@@ -327,7 +381,55 @@ namespace Pace {
                     "font-%d".printf (option),
                     option == 0 ? "Font size > original (default)" : "Font size > %dpx".printf (option),
                     "Typing text size", "Appearance", "",
-                    () => canvas.change_font_size (option), () => canvas.font_size == option));
+                    () => {
+                        canvas.change_font_size (option);
+                        var cfg = ConfigStore.get_default ();
+                        cfg.font_size = option;
+                        cfg.save ();
+                    },
+                    () => canvas.font_size == option));
+            }
+
+            // Sound Settings
+            command_palette.add_command (new CommandItem (
+                "sound-nk-creams",
+                "Sound > NK Creams (mechanical)",
+                "Play NovelKeys Cream mechanical switch sound on key press",
+                "Sound",
+                "",
+                () => {
+                    SoundManager.get_default ().sound_pack = "nk_creams";
+                    SoundManager.get_default ().play_click ();
+                },
+                () => SoundManager.get_default ().sound_pack == "nk_creams"
+            ));
+
+            command_palette.add_command (new CommandItem (
+                "sound-off",
+                "Sound > Off",
+                "Disable key click sounds",
+                "Sound",
+                "",
+                () => {
+                    SoundManager.get_default ().sound_pack = "off";
+                },
+                () => SoundManager.get_default ().sound_pack == "off"
+            ));
+
+            foreach (int vol in new int[] { 25, 50, 75, 100 }) {
+                int option = vol;
+                command_palette.add_command (new CommandItem (
+                    "sound-volume-%d".printf (option),
+                    "Sound Volume > %d%%".printf (option),
+                    "Adjust sound effects volume",
+                    "Sound",
+                    "",
+                    () => {
+                        SoundManager.get_default ().volume = (double) option / 100.0;
+                        SoundManager.get_default ().play_click ();
+                    },
+                    () => (int) Math.round (SoundManager.get_default ().volume * 100.0) == option
+                ));
             }
 
             // Test Actions
@@ -453,6 +555,7 @@ namespace Pace {
             if (keyval == Gdk.Key.BackSpace) {
                 bool is_ctrl = (state & Gdk.ModifierType.CONTROL_MASK) != 0;
                 engine.handle_backspace (is_ctrl);
+                SoundManager.get_default ().play_click ();
                 return true;
             }
 
@@ -465,6 +568,7 @@ namespace Pace {
             unichar c = Gdk.keyval_to_unicode (keyval);
             if (c >= 32 && c != 127) {
                 engine.handle_key (c);
+                SoundManager.get_default ().play_click ();
                 return true;
             }
 

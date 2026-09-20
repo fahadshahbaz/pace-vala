@@ -141,6 +141,7 @@ namespace Pace {
         }
 
         public void add_command (CommandItem item) { items.add (item); }
+        public GenericArray<CommandItem> get_all_commands () { return items; }
         public void clear_commands () { items = new GenericArray<CommandItem> (); refilter (); }
         public void open () {
             is_open = true;
