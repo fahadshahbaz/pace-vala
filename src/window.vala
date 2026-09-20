@@ -49,6 +49,9 @@ namespace Pace {
             if (config.language != null && config.language.length > 0) {
                 engine.change_language (config.language);
             }
+            if (config.punctuation) {
+                engine.set_punctuation (true);
+            }
             canvas = new Canvas (engine);
             canvas.change_smooth_caret (config.smooth_caret);
             canvas.change_caret_style (config.caret_style);
@@ -66,7 +69,7 @@ namespace Pace {
             // Start in configured mode & limit
             int start_limit = (current_mode == TestMode.WORDS) ? current_word_limit : current_time_limit;
             engine.reset (current_mode, start_limit);
-            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit);
+            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled);
             update_hud ();
 
             this.close_request.connect (() => {
@@ -123,7 +126,7 @@ namespace Pace {
             stop_timer_tick ();
             engine.reset (current_mode, limit);
             switch_to_typing ();
-            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit);
+            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled);
             update_hud ();
             this.set_focus (null);
         }
@@ -138,7 +141,7 @@ namespace Pace {
             stop_timer_tick ();
             engine.reset (TestMode.WORDS, limit);
             switch_to_typing ();
-            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit);
+            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled);
             update_hud ();
             this.set_focus (null);
         }
@@ -153,9 +156,22 @@ namespace Pace {
             stop_timer_tick ();
             engine.reset (TestMode.TIME, limit);
             switch_to_typing ();
-            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit);
+            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled);
             update_hud ();
             this.set_focus (null);
+        }
+
+        public void toggle_punctuation () {
+            set_punctuation (!engine.punctuation_enabled);
+        }
+
+        public void set_punctuation (bool enabled) {
+            engine.set_punctuation (enabled);
+            var cfg = ConfigStore.get_default ();
+            cfg.punctuation = enabled;
+            cfg.save ();
+            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled);
+            restart_test ();
         }
 
         public void set_language (string lang) {
@@ -181,6 +197,7 @@ namespace Pace {
             mode_bar.mode_selected.connect (set_mode);
             mode_bar.word_limit_selected.connect (set_word_limit);
             mode_bar.time_limit_selected.connect (set_time_limit);
+            mode_bar.punctuation_toggled.connect (set_punctuation);
             root.append (mode_bar);
 
             // Stack for switching between Typing Canvas, Flat Results, and Stats
@@ -346,6 +363,19 @@ namespace Pace {
                     set_language ("english_200");
                 },
                 () => engine.language == "english_200"
+            ));
+
+            // Modifiers
+            command_palette.add_command (new CommandItem (
+                "mod-punctuation-toggle",
+                "Typing > Punctuation",
+                "Toggle capitalization, periods, commas, and quotes",
+                "Typing",
+                "punc",
+                () => {
+                    toggle_punctuation ();
+                },
+                () => engine.punctuation_enabled
             ));
 
             foreach (bool smooth in new bool[] { true, false }) {

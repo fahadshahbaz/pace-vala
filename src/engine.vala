@@ -105,6 +105,7 @@ namespace Pace {
         public signal void completed ();
 
         public string language { get; private set; default = "english_1k"; }
+        public bool punctuation_enabled { get; private set; default = false; }
 
         private double last_keystroke_us = 0;
         private double[] keystroke_intervals = new double[256];
@@ -114,10 +115,21 @@ namespace Pace {
         private int last_sampled_second = 0;
         private int errors_in_current_second = 0;
 
+        // Punctuation generation tracking state
+        private bool next_word_capitalize = true;
+        private int sentence_word_count = 0;
+        private bool open_quote = false;
+
         public Engine () {
             words = new GenericArray<WordItem> ();
             timeline = new GenericArray<TimelineSample> ();
             load_dictionary ();
+        }
+
+        public void set_punctuation (bool enabled) {
+            if (punctuation_enabled == enabled) return;
+            punctuation_enabled = enabled;
+            reset (mode, mode_limit);
         }
 
         public void change_language (string lang) {
@@ -158,6 +170,87 @@ namespace Pace {
             }
         }
 
+        private string format_word_punctuated (string base_word, bool is_last_word) {
+            string w = base_word;
+            sentence_word_count++;
+
+            // 1. Capitalization: if beginning of test or sentence, capitalize
+            if (next_word_capitalize) {
+                if (w.length > 0) {
+                    unichar first_char = w.get_char (0);
+                    int first_char_bytes = w.index_of_nth_char (1);
+                    string rest = (first_char_bytes < w.length) ? w.substring (first_char_bytes) : "";
+                    w = first_char.to_string ().up () + rest;
+                }
+                next_word_capitalize = false;
+            }
+
+            // 2. Open quote check (~4% chance if not already open and sentence has room)
+            if (!open_quote && sentence_word_count >= 2 && !is_last_word && Random.int_range (0, 25) == 0) {
+                open_quote = true;
+                w = "\"" + w;
+            }
+
+            // 3. Sentence terminator or mid-sentence punctuation
+            if (is_last_word) {
+                // Last word must terminate sentence
+                if (open_quote) {
+                    w += "\"";
+                    open_quote = false;
+                }
+                w += ".";
+                next_word_capitalize = true;
+                sentence_word_count = 0;
+            } else if (open_quote && sentence_word_count >= 3 && Random.int_range (0, 3) == 0) {
+                // Close quote
+                w += "\"";
+                open_quote = false;
+                // Sentence terminator after quote
+                int term_p = Random.int_range (0, 10);
+                if (term_p < 7) {
+                    w += ".";
+                    next_word_capitalize = true;
+                    sentence_word_count = 0;
+                } else if (term_p < 9) {
+                    w += "?";
+                    next_word_capitalize = true;
+                    sentence_word_count = 0;
+                } else {
+                    w += "!";
+                    next_word_capitalize = true;
+                    sentence_word_count = 0;
+                }
+            } else if (sentence_word_count >= 4) {
+                // Potential sentence terminator (~22% chance) or mid-sentence pause (~18% chance)
+                int r = Random.int_range (0, 100);
+                if (r < 22) {
+                    // End sentence
+                    int term_type = Random.int_range (0, 10);
+                    if (term_type < 7) {
+                        w += ".";
+                    } else if (term_type < 9) {
+                        w += "?";
+                    } else {
+                        w += "!";
+                    }
+                    next_word_capitalize = true;
+                    sentence_word_count = 0;
+                } else if (r < 40) {
+                    // Mid-sentence punctuation: comma, semicolon, hyphen
+                    int mid_type = Random.int_range (0, 10);
+                    if (mid_type < 7) {
+                        w += ",";
+                    } else if (mid_type < 9) {
+                        w += ";";
+                    } else {
+                        w += "-";
+                    }
+                }
+            }
+
+            return w;
+        }
+
         public void reset (TestMode mode = TestMode.WORDS, int limit = 25) {
             this.mode = mode;
             this.mode_limit = limit;
@@ -175,6 +268,10 @@ namespace Pace {
             last_sampled_second = 0;
             errors_in_current_second = 0;
 
+            next_word_capitalize = true;
+            sentence_word_count = 0;
+            open_quote = false;
+
             words = new GenericArray<WordItem> ();
             int count = (mode == TestMode.WORDS) ? limit : 80;
             if (dictionary.length == 0) return;
@@ -188,7 +285,8 @@ namespace Pace {
                 } while (pick == last_word && dictionary.length > 1);
 
                 last_word = pick;
-                words.add (new WordItem (pick));
+                string final_text = punctuation_enabled ? format_word_punctuated (pick, i == count - 1) : pick;
+                words.add (new WordItem (final_text));
             }
 
             state_changed (state);
@@ -396,7 +494,8 @@ namespace Pace {
                 } while (pick == last_word && dictionary.length > 1);
 
                 last_word = pick;
-                words.add (new WordItem (pick));
+                string final_text = punctuation_enabled ? format_word_punctuated (pick, false) : pick;
+                words.add (new WordItem (final_text));
             }
         }
 

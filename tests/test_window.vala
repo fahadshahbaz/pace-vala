@@ -1830,6 +1830,62 @@ namespace Pace.WindowTests {
 
             f.window.destroy ();
         });
+
+        Test.add_func ("/window/modifiers/punctuation_toggle_and_config", () => {
+            string test_conf = "/tmp/pace_punctuation_test_%ld.ini".printf ((long) GLib.get_real_time ());
+            FileUtils.unlink (test_conf);
+            var cfg = new ConfigStore (test_conf);
+            assert (!cfg.punctuation);
+
+            var f = new TestFixture (cfg);
+            assert (!f.engine.punctuation_enabled);
+
+            // Toggle punctuation via window API
+            f.window.toggle_punctuation ();
+            assert (f.engine.punctuation_enabled);
+            assert (cfg.punctuation);
+
+            // Verify reloaded config
+            var reloaded = new ConfigStore (test_conf);
+            assert (reloaded.punctuation);
+
+            // Toggle back
+            f.window.toggle_punctuation ();
+            assert (!f.engine.punctuation_enabled);
+            assert (!cfg.punctuation);
+
+            f.window.destroy ();
+            FileUtils.unlink (test_conf);
+        });
+
+        Test.add_func ("/window/modifiers/command_palette_punctuation_action", () => {
+            var f = new TestFixture ();
+            var palette = f.window.get_command_palette ();
+            var items = palette.get_all_commands ();
+
+            bool found = false;
+            foreach (var item in items) {
+                if (item.id == "mod-punctuation-toggle") {
+                    found = true;
+                    // Initial state is off
+                    assert (item.active != null && !item.active ());
+
+                    // Execute action
+                    item.action ();
+                    assert (f.engine.punctuation_enabled);
+                    assert (item.active ());
+
+                    // Toggle off again
+                    item.action ();
+                    assert (!f.engine.punctuation_enabled);
+                    assert (!item.active ());
+                    break;
+                }
+            }
+            assert (found);
+
+            f.window.destroy ();
+        });
     }
 
     public static int main (string[] args) {

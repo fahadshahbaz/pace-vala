@@ -1465,6 +1465,70 @@ namespace Pace.Tests {
             assert (engine.words[0].text == w0);
             assert (engine.state == EngineState.IDLE);
         });
+
+        Test.add_func ("/engine/punctuation/word_generation_and_toggling", () => {
+            var engine = new Engine ();
+            assert (!engine.punctuation_enabled);
+            engine.reset (TestMode.WORDS, 25);
+            // Normal words: lowercase, no trailing punctuation (periods, question marks, exclamation marks)
+            bool found_punc = false;
+            for (int i = 0; i < engine.words.length; i++) {
+                string text = engine.words[i].text;
+                if (text.has_suffix (".") || text.has_suffix (",") || text.has_suffix ("?") || text.has_suffix ("!")) {
+                    found_punc = true;
+                    break;
+                }
+            }
+            assert (!found_punc);
+
+            // Enable punctuation
+            engine.set_punctuation (true);
+            assert (engine.punctuation_enabled);
+            assert (engine.words.length == 25);
+
+            // First word should be capitalized
+            string first_word = engine.words[0].text;
+            unichar c0 = first_word.get_char (0);
+            assert (c0.isupper ());
+
+            // Last word should end with period or closing quote
+            string last_word = engine.words[engine.words.length - 1].text;
+            assert (last_word.has_suffix (".") || last_word.has_suffix ("\"") || last_word.has_suffix ("!"));
+
+            // Should have punctuation in generated stream
+            bool has_punc = false;
+            for (int i = 0; i < engine.words.length; i++) {
+                string t = engine.words[i].text;
+                if (t.has_suffix (".") || t.has_suffix (",") || t.has_suffix ("?") || t.has_suffix ("!") || t.has_suffix (";") || t.has_prefix ("\"")) {
+                    has_punc = true;
+                    break;
+                }
+            }
+            assert (has_punc);
+        });
+
+        Test.add_func ("/engine/punctuation/keystroke_matching_with_punctuation", () => {
+            var engine = new Engine ();
+            engine.set_punctuation (true);
+            engine.reset (TestMode.WORDS, 10);
+
+            // Type each word perfectly, respecting punctuation and casing
+            for (int i = 0; i < 10; i++) {
+                string w = engine.words[i].text;
+                type_chars (engine, w);
+                if (i < 9) {
+                    engine.handle_key (' ');
+                }
+            }
+
+            assert (engine.state == EngineState.COMPLETED);
+            assert (engine.get_accuracy () == 100.0);
+            var breakdown = engine.get_character_breakdown ();
+            assert (breakdown.incorrect == 0);
+            assert (breakdown.missed == 0);
+            assert (breakdown.extra == 0);
+            assert (breakdown.correct > 0);
+        });
     }
 }
 

@@ -8,6 +8,7 @@ namespace Pace {
         public int word_limit { get; set; default = 25; }
         public int time_limit { get; set; default = 30; }
         public string language { get; set; default = "english_200"; }
+        public bool punctuation { get; set; default = false; }
         public bool smooth_caret { get; set; default = true; }
         public CaretStyle caret_style { get; set; default = CaretStyle.LINE; }
         public int font_size { get; set; default = 0; }
@@ -104,6 +105,14 @@ namespace Pace {
             }
 
             try {
+                if (kf.has_key ("Typing", "punctuation")) {
+                    punctuation = kf.get_boolean ("Typing", "punctuation");
+                }
+            } catch (GLib.Error e) {
+                debug ("Invalid Typing.punctuation in config: %s", e.message);
+            }
+
+            try {
                 if (kf.has_key ("Caret", "smooth")) {
                     smooth_caret = kf.get_boolean ("Caret", "smooth");
                 }
@@ -194,6 +203,7 @@ namespace Pace {
             kf.set_integer ("Mode", "word_limit", word_limit);
             kf.set_integer ("Mode", "time_limit", time_limit);
             kf.set_string ("Typing", "language", language);
+            kf.set_boolean ("Typing", "punctuation", punctuation);
             kf.set_boolean ("Caret", "smooth", smooth_caret);
 
             string style_str = "line";

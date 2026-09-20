@@ -6,9 +6,11 @@ namespace Pace {
         public TestMode current_mode { get; private set; default = TestMode.WORDS; }
         public int current_word_limit { get; private set; default = 25; }
         public int current_time_limit { get; private set; default = 30; }
+        public bool current_punctuation { get; private set; default = false; }
 
         private Gtk.Button btn_mode_words;
         private Gtk.Button btn_mode_time;
+        private Gtk.Button btn_modifier_punctuation;
         private Gtk.Stack limits_stack;
         private Gtk.Button[] word_buttons;
         private Gtk.Button[] time_buttons;
@@ -16,6 +18,7 @@ namespace Pace {
         public signal void mode_selected (TestMode mode);
         public signal void word_limit_selected (int limit);
         public signal void time_limit_selected (int limit);
+        public signal void punctuation_toggled (bool enabled);
 
         public ModeBar () {
             Object (
@@ -88,7 +91,23 @@ namespace Pace {
 
             append (limits_stack);
 
-            update_mode_ui (current_mode, current_word_limit, current_time_limit);
+            // Modifiers Separator divider
+            var mod_sep = new Gtk.Separator (Gtk.Orientation.VERTICAL);
+            mod_sep.add_css_class ("mode-separator");
+            mod_sep.valign = Gtk.Align.CENTER;
+            mod_sep.height_request = 14;
+            append (mod_sep);
+
+            // Modifiers box
+            var mod_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
+            btn_modifier_punctuation = create_mode_button ("punctuation", "Toggle Punctuation Mode", "pace-punctuation-symbolic");
+            btn_modifier_punctuation.clicked.connect (() => {
+                punctuation_toggled (!current_punctuation);
+            });
+            mod_box.append (btn_modifier_punctuation);
+            append (mod_box);
+
+            update_mode_ui (current_mode, current_word_limit, current_time_limit, current_punctuation);
         }
 
         private Gtk.Button create_mode_button (string label, string tooltip, string? icon_name = null) {
@@ -114,10 +133,11 @@ namespace Pace {
             return btn;
         }
 
-        public void update_mode_ui (TestMode mode, int word_limit, int time_limit) {
+        public void update_mode_ui (TestMode mode, int word_limit, int time_limit, bool punctuation = false) {
             current_mode = mode;
             current_word_limit = word_limit;
             current_time_limit = time_limit;
+            current_punctuation = punctuation;
 
             // Category Buttons Active State
             if (current_mode == TestMode.WORDS) {
@@ -148,6 +168,13 @@ namespace Pace {
                 } else {
                     time_buttons[i].remove_css_class ("active");
                 }
+            }
+
+            // Modifier Buttons Active State
+            if (current_punctuation) {
+                btn_modifier_punctuation.add_css_class ("active");
+            } else {
+                btn_modifier_punctuation.remove_css_class ("active");
             }
         }
 
