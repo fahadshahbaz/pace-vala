@@ -66,10 +66,7 @@ namespace Pace {
             // 1. Navigation Header
             var nav_bar = new Gtk.CenterBox ();
             nav_bar.add_css_class ("stats-nav-bar");
-            nav_bar.margin_top = 16;
-            nav_bar.margin_bottom = 8;
-            nav_bar.margin_start = 56;
-            nav_bar.margin_end = 56;
+            nav_bar.hexpand = true;
 
             var back_btn = new Gtk.Button.with_label ("← Back (esc)");
             back_btn.add_css_class ("flat");
@@ -101,7 +98,18 @@ namespace Pace {
             action_box.append (clear_btn);
 
             nav_bar.set_end_widget (action_box);
-            append (nav_bar);
+
+            var nav_clamp = new Adw.Clamp ();
+            nav_clamp.maximum_size = 1040;
+            nav_clamp.tightening_threshold = 840;
+            nav_clamp.halign = Gtk.Align.FILL;
+            nav_clamp.hexpand = true;
+            nav_clamp.margin_start = 32;
+            nav_clamp.margin_end = 32;
+            nav_clamp.margin_top = 16;
+            nav_clamp.margin_bottom = 8;
+            nav_clamp.set_child (nav_bar);
+            append (nav_clamp);
 
             // Toast banner (subtle status feedback)
             toast_label = new Gtk.Label ("");
@@ -120,10 +128,6 @@ namespace Pace {
             var body = new Gtk.Box (Gtk.Orientation.VERTICAL, 28);
             body.halign = Gtk.Align.FILL;
             body.hexpand = true;
-            body.margin_start = 56;
-            body.margin_end = 56;
-            body.margin_top = 12;
-            body.margin_bottom = 48;
 
             // SECTION 1: HERO VITALS (Flat, high-impact numbers)
             var vitals_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
@@ -203,7 +207,18 @@ namespace Pace {
 
             body.append (history_section);
 
-            scroll.set_child (body);
+            var body_clamp = new Adw.Clamp ();
+            body_clamp.maximum_size = 1040;
+            body_clamp.tightening_threshold = 840;
+            body_clamp.halign = Gtk.Align.FILL;
+            body_clamp.hexpand = true;
+            body_clamp.margin_start = 32;
+            body_clamp.margin_end = 32;
+            body_clamp.margin_top = 12;
+            body_clamp.margin_bottom = 48;
+            body_clamp.set_child (body);
+
+            scroll.set_child (body_clamp);
             append (scroll);
         }
 

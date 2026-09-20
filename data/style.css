@@ -116,7 +116,6 @@ window.pace-window,
 }
 
 .results-content {
-    min-width: 740px;
 }
 
 /* Category & Meta Information */
@@ -126,11 +125,10 @@ window.pace-window,
 
 .result-type {
     font-family: 'Adwaita Sans', sans-serif;
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 600;
     letter-spacing: 0.2px;
-    color: @theme_accent;
-    opacity: 0.85;
+    line-height: 1.25;
 }
 
 /* Personal Best Badge */

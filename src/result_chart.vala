@@ -27,31 +27,9 @@ namespace Pace {
             hexpand = true;
             vexpand = true;
 
-            // Header row with subtle title and legend
-            var header_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
-            header_row.valign = Gtk.Align.CENTER;
-
-            var title_lbl = new Gtk.Label ("Words per Minute");
-            title_lbl.add_css_class ("result-chart-title");
-            title_lbl.hexpand = true;
-            title_lbl.xalign = 0.0f;
-            header_row.append (title_lbl);
-
-            // Legend indicators
-            var legend_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 16);
-            legend_box.halign = Gtk.Align.END;
-            legend_box.add_css_class ("result-chart-legend");
-
-            legend_box.append (make_legend_item ("wpm", "legend-net"));
-            legend_box.append (make_legend_item ("raw", "legend-raw"));
-            legend_box.append (make_legend_item ("errors", "legend-err"));
-            header_row.append (legend_box);
-
-            append (header_row);
-
             // Chart DrawingArea
             chart_area = new Gtk.DrawingArea ();
-            chart_area.set_content_height (240);
+            chart_area.set_content_height (210);
             chart_area.hexpand = true;
             chart_area.vexpand = true;
             chart_area.set_draw_func (draw_chart);
@@ -77,49 +55,6 @@ namespace Pace {
             });
         }
 
-        private Gtk.Box make_legend_item (string label_text, string css_type) {
-            var item = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
-            item.valign = Gtk.Align.CENTER;
-
-            var dot = new Gtk.DrawingArea ();
-            dot.set_content_width (12);
-            dot.set_content_height (10);
-            dot.valign = Gtk.Align.CENTER;
-
-            dot.set_draw_func ((area, cr, w, h) => {
-                var theme = ThemeManager.get_default ().current_theme;
-                if (css_type == "legend-net") {
-                    var c = theme.color_caret;
-                    cr.set_source_rgba (c.red, c.green, c.blue, 1.0);
-                    cr.set_line_width (2.2);
-                    cr.set_line_cap (Cairo.LineCap.ROUND);
-                    cr.move_to (0, 5);
-                    cr.line_to (12, 5);
-                    cr.stroke ();
-                } else if (css_type == "legend-raw") {
-                    var c = theme.color_text_default;
-                    cr.set_source_rgba (c.red, c.green, c.blue, 0.45);
-                    cr.set_line_width (1.6);
-                    cr.set_line_cap (Cairo.LineCap.ROUND);
-                    cr.move_to (0, 5);
-                    cr.line_to (12, 5);
-                    cr.stroke ();
-                } else {
-                    var c = theme.color_text_error;
-                    cr.set_source_rgba (c.red, c.green, c.blue, 1.0);
-                    cr.arc (6, 5, 3.0, 0, 2 * Math.PI);
-                    cr.fill ();
-                }
-            });
-
-            var lbl = new Gtk.Label (label_text);
-            lbl.add_css_class ("result-chart-legend-lbl");
-
-            item.append (dot);
-            item.append (lbl);
-            return item;
-        }
-
         public void set_timeline (GenericArray<TimelineSample>? timeline, double pb_wpm = 0.0) {
             samples = timeline;
             personal_best_wpm = pb_wpm;
@@ -140,8 +75,8 @@ namespace Pace {
             }
 
             int w = chart_area.get_width ();
-            double left_m = 32.0;
-            double right_m = 32.0;
+            double left_m = 48.0;
+            double right_m = 44.0;
             double plot_w = w - left_m - right_m;
 
             if (x < left_m || x > left_m + plot_w || plot_w <= 10) {
@@ -231,10 +166,10 @@ namespace Pace {
             var muted = theme.color_text_default;
             var err_col = theme.color_text_error;
 
-            double left_m = 32.0;
-            double right_m = 28.0;
-            double top_m = 18.0;
-            double bottom_m = 26.0;
+            double left_m = 48.0;
+            double right_m = 44.0;
+            double top_m = 16.0;
+            double bottom_m = 24.0;
 
             double plot_w = width - left_m - right_m;
             double plot_h = height - top_m - bottom_m;
@@ -267,39 +202,90 @@ namespace Pace {
             max_wpm = Math.ceil (max_wpm / 20.0) * 20.0;
             if (max_wpm < 40.0) max_wpm = 40.0;
 
+            // Rotated left Y-axis title ("Words per Minute")
+            cr.save ();
+            cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.40);
+            cr.set_font_size (9.0);
+            string left_title = "Words per Minute";
+            Cairo.TextExtents lte;
+            cr.text_extents (left_title, out lte);
+            cr.translate (13.0, top_m + plot_h / 2.0);
+            cr.rotate (-Math.PI / 2.0);
+            cr.move_to (-lte.width / 2.0, lte.height / 2.0);
+            cr.show_text (left_title);
+            cr.restore ();
+
+            // Rotated right Y-axis title ("Errors")
+            cr.save ();
+            cr.set_source_rgba (err_col.red, err_col.green, err_col.blue, 0.40);
+            cr.set_font_size (9.0);
+            string right_title = "Errors";
+            Cairo.TextExtents rte;
+            cr.text_extents (right_title, out rte);
+            cr.translate (left_m + plot_w + 31.0, top_m + plot_h / 2.0);
+            cr.rotate (Math.PI / 2.0);
+            cr.move_to (-rte.width / 2.0, rte.height / 2.0);
+            cr.show_text (right_title);
+            cr.restore ();
+
+            // Clean outer boundary box for the chart
+            cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.12);
+            cr.set_line_width (1.0);
+            cr.rectangle (left_m, top_m, plot_w, plot_h);
+            cr.stroke ();
+
             // Y-axis gridlines & left labels (Words per Minute)
             int num_grid = 4;
             for (int g = 0; g <= num_grid; g++) {
                 double val = (max_wpm / num_grid) * g;
                 double y = top_m + plot_h - (val / max_wpm) * plot_h;
 
-                // Subtle grid line across chart
-                cr.set_source_rgba (muted.red, muted.green, muted.blue, (g == 0) ? 0.18 : 0.06);
-                cr.set_line_width (1.0);
-                cr.move_to (left_m, y);
-                cr.line_to (left_m + plot_w, y);
-                cr.stroke ();
+                // Subtle inner grid line across chart
+                if (g > 0 && g < num_grid) {
+                    cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.06);
+                    cr.set_line_width (1.0);
+                    cr.move_to (left_m, y);
+                    cr.line_to (left_m + plot_w, y);
+                    cr.stroke ();
+                }
 
                 // Left Y-axis numerical label (WPM)
                 cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.45);
-                cr.move_to (4.0, y + 3.5);
-                cr.show_text ("%d".printf ((int) val));
+                string num_str = "%d".printf ((int) val);
+                Cairo.TextExtents ne;
+                cr.text_extents (num_str, out ne);
+                cr.move_to (left_m - 6.0 - ne.width, y + ne.height / 2.0);
+                cr.show_text (num_str);
             }
 
             // Right Y-axis labels (Errors scale: 0 to max_errors)
             for (int e = 0; e <= max_errors; e += (max_errors > 6 ? 2 : 1)) {
                 double y = top_m + plot_h - ((double) e / (double) max_errors) * plot_h;
                 cr.set_source_rgba (err_col.red, err_col.green, err_col.blue, 0.40);
-                cr.move_to (left_m + plot_w + 8.0, y + 3.5);
-                cr.show_text ("%d".printf (e));
+                string err_str = "%d".printf (e);
+                Cairo.TextExtents ee;
+                cr.text_extents (err_str, out ee);
+                cr.move_to (left_m + plot_w + 7.0, y + ee.height / 2.0);
+                cr.show_text (err_str);
             }
 
-            // X-axis numerical second ticks
+            // X-axis numerical second ticks & vertical gridlines
             cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.45);
             int tick_step = (max_sec <= 12) ? 1 : ((max_sec <= 30) ? 2 : 5);
             for (int s = 1; s <= max_sec; s++) {
+                double x = left_m + ((double) s / (double) max_sec) * plot_w;
+
+                // Subtle vertical inner grid line
+                if (s < max_sec) {
+                    cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.04);
+                    cr.set_line_width (1.0);
+                    cr.move_to (x, top_m);
+                    cr.line_to (x, top_m + plot_h);
+                    cr.stroke ();
+                }
+
                 if (s % tick_step == 0 || s == 1 || s == max_sec) {
-                    double x = left_m + ((double) s / (double) max_sec) * plot_w;
+                    cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.45);
                     string sec_str = "%d".printf (s);
                     Cairo.TextExtents extents;
                     cr.text_extents (sec_str, out extents);
@@ -379,19 +365,7 @@ namespace Pace {
             }
             cr.restore ();
 
-            // 2. Draw Net WPM Gradient Area Fill
-            cr.save ();
-            var gradient = new Cairo.Pattern.linear (0, top_m, 0, top_m + plot_h);
-            gradient.add_color_stop_rgba (0.0, accent.red, accent.green, accent.blue, 0.18);
-            gradient.add_color_stop_rgba (0.8, accent.red, accent.green, accent.blue, 0.04);
-            gradient.add_color_stop_rgba (1.0, accent.red, accent.green, accent.blue, 0.0);
-
-            draw_spline (cr, net_pts, true, top_m + plot_h);
-            cr.set_source (gradient);
-            cr.fill ();
-            cr.restore ();
-
-            // 3. Draw Net WPM Spline (Accent hero curve)
+            // 2. Draw Net WPM Spline (Accent hero curve - pure line, no area fill)
             cr.save ();
             cr.set_source_rgba (accent.red, accent.green, accent.blue, 1.0);
             cr.set_line_width (2.4);

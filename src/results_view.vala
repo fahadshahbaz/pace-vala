@@ -36,29 +36,36 @@ namespace Pace {
             vexpand = true;
             hexpand = true;
 
-            // Main container utilizing the whole page with comfortable negative space
-            var center_container = new Gtk.Box (Gtk.Orientation.VERTICAL, 28);
+            // Clamp container to keep ~75% window width and generous negative space
+            var clamp = new Adw.Clamp ();
+            clamp.maximum_size = 1040;
+            clamp.tightening_threshold = 840;
+            clamp.valign = Gtk.Align.CENTER;
+            clamp.halign = Gtk.Align.FILL;
+            clamp.vexpand = true;
+            clamp.hexpand = true;
+            clamp.margin_start = 32;
+            clamp.margin_end = 32;
+
+            var center_container = new Gtk.Box (Gtk.Orientation.VERTICAL, 24);
             center_container.valign = Gtk.Align.CENTER;
             center_container.halign = Gtk.Align.FILL;
             center_container.hexpand = true;
-            center_container.vexpand = true;
-            center_container.margin_start = 64;
-            center_container.margin_end = 64;
             center_container.add_css_class ("results-content");
 
-            // 1. Two-Column Hero Row: Left Meta Column + Right Timeline Spline Graph
-            var hero_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 48);
-            hero_row.halign = Gtk.Align.FILL;
-            hero_row.valign = Gtk.Align.CENTER;
-            hero_row.hexpand = true;
-            hero_row.vexpand = true;
-            hero_row.add_css_class ("results-hero-row");
+            // 2-Column Grid matching Monkeytype
+            // Column 0: Left meta stats (wpm, acc, test type)
+            // Column 1: Spline chart and secondary stats (raw, characters, consistency, time)
+            var grid = new Gtk.Grid ();
+            grid.column_spacing = 32;
+            grid.row_spacing = 20;
+            grid.hexpand = true;
+            grid.halign = Gtk.Align.FILL;
 
-            // Left Meta Column
-            var meta_col = new Gtk.Box (Gtk.Orientation.VERTICAL, 16);
-            meta_col.valign = Gtk.Align.CENTER;
-            meta_col.halign = Gtk.Align.START;
-            meta_col.set_size_request (150, -1);
+            // --- Row 0, Col 0: Hero WPM & ACC ---
+            var meta_col = new Gtk.Box (Gtk.Orientation.VERTICAL, 12);
+            meta_col.valign = Gtk.Align.START;
+            meta_col.set_size_request (130, -1);
             meta_col.add_css_class ("results-meta-col");
 
             // Net WPM
@@ -91,14 +98,25 @@ namespace Pace {
             acc_box.append (result_acc_value);
             meta_col.append (acc_box);
 
-            // Test Type & PB Badge
+            grid.attach (meta_col, 0, 0, 1, 1);
+
+            // --- Row 0, Col 1: Right Spline Chart ---
+            result_chart = new ResultChart ();
+            result_chart.hexpand = true;
+            result_chart.valign = Gtk.Align.FILL;
+            grid.attach (result_chart, 1, 0, 1, 1);
+
+            // --- Row 1, Col 0: Test Type & PB Badge ---
             var type_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 3);
+            type_box.valign = Gtk.Align.START;
+            type_box.set_size_request (130, -1);
+
             var type_lbl = new Gtk.Label ("test type");
-            type_lbl.add_css_class ("hero-lbl");
+            type_lbl.add_css_class ("stat-lbl");
             type_lbl.xalign = 0.0f;
             type_box.append (type_lbl);
 
-            result_type_value = new Gtk.Label ("words 25 / english");
+            result_type_value = new Gtk.Label ("words 25\nenglish");
             result_type_value.add_css_class ("result-type");
             result_type_value.xalign = 0.0f;
             type_box.append (result_type_value);
@@ -109,19 +127,10 @@ namespace Pace {
             pb_badge.visible = false;
             type_box.append (pb_badge);
 
-            meta_col.append (type_box);
-            hero_row.append (meta_col);
+            grid.attach (type_box, 0, 1, 1, 1);
 
-            // Right Performance Graph (Cairo spline curve, borderless, seamless integration)
-            result_chart = new ResultChart ();
-            result_chart.hexpand = true;
-            result_chart.vexpand = true;
-            hero_row.append (result_chart);
-
-            center_container.append (hero_row);
-
-            // 2. Secondary Metrics (Pure Typographic Columns - Zero Cards)
-            var stats_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 32);
+            // --- Row 1, Col 1: Secondary Metrics Row (spanning directly under chart) ---
+            var stats_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 24);
             stats_row.halign = Gtk.Align.FILL;
             stats_row.hexpand = true;
             stats_row.homogeneous = true;
@@ -140,12 +149,14 @@ namespace Pace {
 
             result_chars_value.add_css_class ("result-characters");
 
-            center_container.append (stats_row);
+            grid.attach (stats_row, 1, 1, 1, 1);
+
+            center_container.append (grid);
 
             // 3. Clean Action Buttons Row (Monkeytype minimalist icon actions)
             var action_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
             action_box.halign = Gtk.Align.CENTER;
-            action_box.margin_top = 6;
+            action_box.margin_top = 8;
             action_box.add_css_class ("results-actions-row");
 
             restart_btn = create_action_button ("pace-arrow-right-symbolic", "Next Test (Esc / Space)");
@@ -174,7 +185,8 @@ namespace Pace {
             action_box.append (stats_btn);
             center_container.append (action_box);
 
-            append (center_container);
+            clamp.set_child (center_container);
+            append (clamp);
 
             // 4. Dedicated Window Footer for Keyboard Shortcuts
             var footer = build_footer_hints ();
@@ -188,6 +200,7 @@ namespace Pace {
             double elapsed = engine.get_elapsed_seconds ();
 
             var chars = engine.get_character_breakdown ();
+            var cur_theme = ThemeManager.get_default ().current_theme;
 
             result_wpm_value.set_text ("%d".printf (net_wpm));
             result_acc_value.set_text ("%d%%".printf (acc));
@@ -205,7 +218,6 @@ namespace Pace {
             result_consistency_value.set_text ("%.0f%%".printf (engine.get_consistency ()));
 
             // Color-coded character breakdown: cor / inc / ext / mis (themed)
-            var cur_theme = ThemeManager.get_default ().current_theme;
             result_chars_value.set_markup (
                 ("<span color=\"%s\">%d</span>" +
                  "<span color=\"%s\">/</span>" +
@@ -227,8 +239,8 @@ namespace Pace {
             result_time_value.set_text ("%.0fs".printf (elapsed));
 
             // Query PB for current mode & limit
-            string mode_str = (engine.mode == TestMode.WORDS) ? "words" : ((engine.mode == TestMode.TIME) ? "time" : "zen");
-            double pb_wpm = StatsStore.get_default ().get_best_wpm_for (mode_str, engine.mode_limit);
+            string query_mode = (engine.mode == TestMode.WORDS) ? "words" : ((engine.mode == TestMode.TIME) ? "time" : "zen");
+            double pb_wpm = StatsStore.get_default ().get_best_wpm_for (query_mode, engine.mode_limit);
 
             // Populate Cairo timeline curve with PB reference
             result_chart.set_timeline (engine.get_timeline (), pb_wpm);
@@ -249,6 +261,7 @@ namespace Pace {
             btn.focus_on_click = false;
             btn.set_cursor_from_name ("pointer");
             btn.add_css_class ("action-btn");
+            btn.add_css_class ("icon-action-btn");
             btn.tooltip_text = tooltip_label;
 
             var icon = new Gtk.Image.from_icon_name (icon_name);
