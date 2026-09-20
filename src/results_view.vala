@@ -37,87 +37,87 @@ namespace Pace {
             hexpand = true;
 
             // Main center container with ample negative space (open canvas layout)
-            var center_container = new Gtk.Box (Gtk.Orientation.VERTICAL, 24);
+            var center_container = new Gtk.Box (Gtk.Orientation.VERTICAL, 28);
             center_container.valign = Gtk.Align.CENTER;
             center_container.halign = Gtk.Align.CENTER;
             center_container.vexpand = true;
             center_container.add_css_class ("results-content");
 
-            // 1. Top Mode Meta Row (Subtle, clean, unboxed)
-            var meta_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
-            meta_row.halign = Gtk.Align.FILL;
-            meta_row.valign = Gtk.Align.CENTER;
-
-            var mode_icon = new Gtk.Image.from_icon_name ("pace-timer-symbolic");
-            mode_icon.pixel_size = 14;
-            mode_icon.add_css_class ("result-meta-icon");
-            meta_row.append (mode_icon);
-
-            result_type_value = new Gtk.Label ("words 25 / english");
-            result_type_value.add_css_class ("result-type");
-            result_type_value.xalign = 0.0f;
-            meta_row.append (result_type_value);
-
-            var meta_spacer = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0);
-            meta_spacer.hexpand = true;
-            meta_row.append (meta_spacer);
-
-            // Personal Best Badge (clean typographic pill, no neon glow)
-            pb_badge = new Gtk.Label ("★ personal best");
-            pb_badge.add_css_class ("pb-badge");
-            pb_badge.valign = Gtk.Align.CENTER;
-            pb_badge.visible = false;
-            meta_row.append (pb_badge);
-
-            center_container.append (meta_row);
-
-            // 2. Hero Metrics Row: WPM & Accuracy (Bold, unboxed typography, center aligned)
-            var hero_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 56);
-            hero_row.halign = Gtk.Align.CENTER;
+            // 1. Two-Column Hero Row: Left Meta Column + Right Timeline Spline Graph
+            var hero_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 36);
+            hero_row.halign = Gtk.Align.FILL;
             hero_row.valign = Gtk.Align.CENTER;
+            hero_row.hexpand = true;
+            hero_row.add_css_class ("results-hero-row");
+
+            // Left Meta Column
+            var meta_col = new Gtk.Box (Gtk.Orientation.VERTICAL, 12);
+            meta_col.valign = Gtk.Align.CENTER;
+            meta_col.halign = Gtk.Align.START;
+            meta_col.set_size_request (135, -1);
+            meta_col.add_css_class ("results-meta-col");
 
             // Net WPM
-            var wpm_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 2);
-            wpm_box.halign = Gtk.Align.CENTER;
+            var wpm_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
             var wpm_lbl = new Gtk.Label ("wpm");
             wpm_lbl.add_css_class ("hero-lbl");
             wpm_lbl.add_css_class ("wpm-hero-label");
-            wpm_lbl.xalign = 0.5f;
+            wpm_lbl.xalign = 0.0f;
             wpm_box.append (wpm_lbl);
 
             result_wpm_value = new Gtk.Label ("0");
             result_wpm_value.add_css_class ("wpm-hero");
             result_wpm_value.add_css_class ("wpm-hero-val");
-            result_wpm_value.xalign = 0.5f;
+            result_wpm_value.xalign = 0.0f;
             wpm_box.append (result_wpm_value);
-
-            hero_row.append (wpm_box);
+            meta_col.append (wpm_box);
 
             // Accuracy
-            var acc_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 2);
-            acc_box.halign = Gtk.Align.CENTER;
+            var acc_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
             var acc_lbl = new Gtk.Label ("acc");
             acc_lbl.add_css_class ("hero-lbl");
             acc_lbl.add_css_class ("wpm-hero-label");
-            acc_lbl.xalign = 0.5f;
+            acc_lbl.xalign = 0.0f;
             acc_box.append (acc_lbl);
 
             result_acc_value = new Gtk.Label ("100%");
             result_acc_value.add_css_class ("acc-hero-val");
             result_acc_value.add_css_class ("wpm-hero");
-            result_acc_value.xalign = 0.5f;
+            result_acc_value.xalign = 0.0f;
             acc_box.append (result_acc_value);
+            meta_col.append (acc_box);
 
-            hero_row.append (acc_box);
+            // Test Type & PB Badge
+            var type_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 3);
+            var type_lbl = new Gtk.Label ("test type");
+            type_lbl.add_css_class ("hero-lbl");
+            type_lbl.xalign = 0.0f;
+            type_box.append (type_lbl);
+
+            result_type_value = new Gtk.Label ("words 25 / english");
+            result_type_value.add_css_class ("result-type");
+            result_type_value.xalign = 0.0f;
+            type_box.append (result_type_value);
+
+            pb_badge = new Gtk.Label ("★ personal best");
+            pb_badge.add_css_class ("pb-badge");
+            pb_badge.halign = Gtk.Align.START;
+            pb_badge.visible = false;
+            type_box.append (pb_badge);
+
+            meta_col.append (type_box);
+            hero_row.append (meta_col);
+
+            // Right Performance Graph (Cairo spline curve, borderless, seamless integration)
+            result_chart = new ResultChart ();
+            result_chart.hexpand = true;
+            result_chart.vexpand = true;
+            hero_row.append (result_chart);
 
             center_container.append (hero_row);
 
-            // 3. Performance Graph (Cairo curve, borderless, seamless integration)
-            result_chart = new ResultChart ();
-            center_container.append (result_chart);
-
-            // 4. Secondary Metrics (Pure Typographic Columns - Zero Cards)
-            var stats_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 32);
+            // 2. Secondary Metrics (Pure Typographic Columns - Zero Cards)
+            var stats_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 44);
             stats_row.halign = Gtk.Align.FILL;
             stats_row.hexpand = true;
             stats_row.add_css_class ("results-stats-row");
@@ -137,32 +137,28 @@ namespace Pace {
 
             center_container.append (stats_row);
 
-            // 5. Clean Action Buttons Row (No glow, no dual keycap clutter)
+            // 3. Clean Action Buttons Row (Monkeytype minimalist icon actions)
             var action_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
             action_box.halign = Gtk.Align.CENTER;
-            action_box.margin_top = 8;
+            action_box.margin_top = 6;
             action_box.add_css_class ("results-actions-row");
 
-            restart_btn = create_action_button ("pace-arrow-right-symbolic", "Next Test");
-            restart_btn.tooltip_text = "Next Test (Esc / Space)";
+            restart_btn = create_action_button ("pace-arrow-right-symbolic", "Next Test (Esc / Space)");
             restart_btn.clicked.connect (() => {
                 restart_requested ();
             });
 
-            repeat_btn = create_action_button ("pace-rotate-cw-symbolic", "Repeat");
-            repeat_btn.tooltip_text = "Repeat Test (Enter)";
+            repeat_btn = create_action_button ("pace-rotate-cw-symbolic", "Repeat Test (Enter)");
             repeat_btn.clicked.connect (() => {
                 repeat_requested ();
             });
 
-            practice_btn = create_action_button ("pace-alert-circle-symbolic", "Practice");
-            practice_btn.tooltip_text = "Practice Missed Words (p)";
+            practice_btn = create_action_button ("pace-alert-circle-symbolic", "Practice Missed Words (p)");
             practice_btn.clicked.connect (() => {
                 practice_requested ();
             });
 
-            stats_btn = create_action_button ("pace-chart-symbolic", "Stats");
-            stats_btn.tooltip_text = "View Statistics & History (s)";
+            stats_btn = create_action_button ("pace-chart-symbolic", "View Statistics & History (s)");
             stats_btn.clicked.connect (() => {
                 stats_requested ();
             });
@@ -175,7 +171,7 @@ namespace Pace {
 
             append (center_container);
 
-            // 6. Dedicated Window Footer for Keyboard Shortcuts
+            // 4. Dedicated Window Footer for Keyboard Shortcuts
             var footer = build_footer_hints ();
             append (footer);
         }
@@ -225,8 +221,12 @@ namespace Pace {
 
             result_time_value.set_text ("%.0fs".printf (elapsed));
 
-            // Populate Cairo timeline curve
-            result_chart.set_timeline (engine.get_timeline ());
+            // Query PB for current mode & limit
+            string mode_str = (engine.mode == TestMode.WORDS) ? "words" : ((engine.mode == TestMode.TIME) ? "time" : "zen");
+            double pb_wpm = StatsStore.get_default ().get_best_wpm_for (mode_str, engine.mode_limit);
+
+            // Populate Cairo timeline curve with PB reference
+            result_chart.set_timeline (engine.get_timeline (), pb_wpm);
 
             // Practice Button Sensitivity
             var error_words = engine.get_error_words ();
@@ -238,24 +238,17 @@ namespace Pace {
             }
         }
 
-        private Gtk.Button create_action_button (string icon_name, string text) {
+        private Gtk.Button create_action_button (string icon_name, string tooltip_label) {
             var btn = new Gtk.Button ();
             btn.can_focus = false;
             btn.focus_on_click = false;
             btn.set_cursor_from_name ("pointer");
             btn.add_css_class ("action-btn");
-
-            var box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8);
-            box.valign = Gtk.Align.CENTER;
+            btn.tooltip_text = tooltip_label;
 
             var icon = new Gtk.Image.from_icon_name (icon_name);
-            icon.pixel_size = 15;
-            box.append (icon);
-
-            var lbl = new Gtk.Label (text);
-            box.append (lbl);
-
-            btn.set_child (box);
+            icon.pixel_size = 16;
+            btn.set_child (icon);
             return btn;
         }
 

@@ -116,7 +116,7 @@ window.pace-window,
 }
 
 .results-content {
-    min-width: 620px;
+    min-width: 740px;
 }
 
 /* Category & Meta Information */
@@ -126,24 +126,26 @@ window.pace-window,
 
 .result-type {
     font-family: 'Adwaita Sans', sans-serif;
-    font-size: 13px;
-    font-weight: 500;
-    letter-spacing: 0.3px;
-    opacity: 0.55;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    color: @theme_accent;
+    opacity: 0.85;
 }
 
 /* Personal Best Badge */
 .pb-badge {
     font-family: 'Adwaita Sans', sans-serif;
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 600;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.4px;
     text-transform: lowercase;
     border-radius: 9999px;
-    padding: 3px 10px;
+    padding: 2px 8px;
     background-color: alpha(@theme_accent, 0.12);
     color: @theme_accent;
     border: 1px solid alpha(@theme_accent, 0.25);
+    margin-top: 4px;
 }
 
 /* Hero Numbers: Clean, bold typography without boxes */
@@ -161,10 +163,12 @@ window.pace-window,
 .wpm-hero-val,
 .acc-hero-val {
     font-family: 'Adwaita Sans', sans-serif;
-    font-size: 64px;
+    font-size: 52px;
     font-weight: 800;
     font-variant-numeric: tabular-nums;
     letter-spacing: -1.5px;
+    color: @theme_accent;
+    line-height: 1.0;
     margin: 0;
     padding: 0;
 }
@@ -175,17 +179,14 @@ window.pace-window,
     border: none;
     box-shadow: none;
     padding: 0;
-    margin-top: 4px;
-    margin-bottom: 4px;
 }
 
 .result-chart-title {
     font-family: 'Adwaita Sans', sans-serif;
     font-size: 11px;
     font-weight: 500;
-    text-transform: lowercase;
     letter-spacing: 0.4px;
-    opacity: 0.45;
+    opacity: 0.40;
 }
 
 .result-chart-legend {
@@ -201,8 +202,8 @@ window.pace-window,
 
 /* Secondary Metrics: Typographic Columns */
 .results-stats-row {
-    margin-top: 6px;
-    margin-bottom: 6px;
+    margin-top: 4px;
+    margin-bottom: 4px;
 }
 
 .stat-block {
@@ -237,14 +238,16 @@ window.pace-window,
 
 /* Action Buttons: Minimalist & Tactile (No glow, no keycap crowding) */
 .results-actions-row {
-    margin-top: 8px;
+    margin-top: 6px;
 }
 
 .action-btn {
     background-color: alpha(currentColor, 0.04);
     border: 1px solid alpha(currentColor, 0.08);
     border-radius: 8px;
-    padding: 7px 16px;
+    min-width: 40px;
+    min-height: 38px;
+    padding: 6px 12px;
     font-family: 'Adwaita Sans', sans-serif;
     font-weight: 500;
     font-size: 13px;

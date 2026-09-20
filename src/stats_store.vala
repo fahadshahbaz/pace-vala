@@ -502,6 +502,20 @@ namespace Pace {
             return pbs;
         }
 
+        public double get_best_wpm_for (string mode, int mode_limit) {
+            if (db == null) return 0.0;
+            string sql = "SELECT MAX(wpm) FROM test_results WHERE mode = ? AND mode_limit = ?;";
+            Statement stmt;
+            if (db.prepare_v2 (sql, -1, out stmt) == Sqlite.OK) {
+                stmt.bind_text (1, mode);
+                stmt.bind_int (2, mode_limit);
+                if (stmt.step () == Sqlite.ROW) {
+                    return stmt.column_double (0);
+                }
+            }
+            return 0.0;
+        }
+
         public GenericArray<TestResultItem> get_recent_results (int limit = 50) {
             int total = 0;
             return get_filtered_results ("all", limit, 0, out total);
