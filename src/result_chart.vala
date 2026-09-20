@@ -29,7 +29,7 @@ namespace Pace {
 
             // Chart DrawingArea
             chart_area = new Gtk.DrawingArea ();
-            chart_area.set_content_height (210);
+            chart_area.set_content_height (280);
             chart_area.hexpand = true;
             chart_area.vexpand = true;
             chart_area.set_draw_func (draw_chart);
@@ -79,7 +79,7 @@ namespace Pace {
             double right_m = 44.0;
             double plot_w = w - left_m - right_m;
 
-            if (x < left_m || x > left_m + plot_w || plot_w <= 10) {
+            if (x < left_m - 8.0 || x > left_m + plot_w + 8.0 || plot_w <= 10) {
                 if (hovered_index != -1) {
                     hovered_index = -1;
                     chart_area.queue_draw ();
@@ -87,16 +87,22 @@ namespace Pace {
                 return;
             }
 
-            int max_sec = 1;
-            for (int i = 0; i < (int) samples.length; i++) {
+            int n = (int) samples.length;
+            int min_sec = samples[0].second;
+            int max_sec = samples[n - 1].second;
+            for (int i = 0; i < n; i++) {
+                if (samples[i].second < min_sec) min_sec = samples[i].second;
                 if (samples[i].second > max_sec) max_sec = samples[i].second;
             }
 
             // Find closest sample
             int closest = 0;
             double min_dist = 99999.0;
-            for (int i = 0; i < (int) samples.length; i++) {
-                double sx = left_m + ((double) samples[i].second / (double) max_sec) * plot_w;
+            for (int i = 0; i < n; i++) {
+                double progress = (max_sec > min_sec)
+                    ? ((double) (samples[i].second - min_sec) / (double) (max_sec - min_sec))
+                    : 0.5;
+                double sx = left_m + progress * plot_w;
                 double d = Math.fabs (x - sx);
                 if (d < min_dist) {
                     min_dist = d;
@@ -181,12 +187,16 @@ namespace Pace {
 
             // Compute data ranges
             double max_wpm = 40.0;
+            int min_sec = 1;
             int max_sec = 1;
             int max_errors = 4;
 
             if (samples != null && samples.length > 0) {
+                min_sec = samples[0].second;
+                max_sec = samples[0].second;
                 for (int i = 0; i < (int) samples.length; i++) {
                     var s = samples[i];
+                    if (s.second < min_sec) min_sec = s.second;
                     if (s.second > max_sec) max_sec = s.second;
                     if (s.raw_wpm > max_wpm) max_wpm = s.raw_wpm;
                     if (s.wpm > max_wpm) max_wpm = s.wpm;
@@ -271,12 +281,18 @@ namespace Pace {
 
             // X-axis numerical second ticks & vertical gridlines
             cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.45);
-            int tick_step = (max_sec <= 12) ? 1 : ((max_sec <= 30) ? 2 : 5);
-            for (int s = 1; s <= max_sec; s++) {
-                double x = left_m + ((double) s / (double) max_sec) * plot_w;
+            int total_secs = max_sec - min_sec;
+            int tick_step = (total_secs <= 12) ? 1 : ((total_secs <= 30) ? 2 : 5);
+            if (tick_step < 1) tick_step = 1;
+
+            for (int s = min_sec; s <= max_sec; s++) {
+                double progress = (max_sec > min_sec)
+                    ? ((double) (s - min_sec) / (double) (max_sec - min_sec))
+                    : 0.5;
+                double x = left_m + progress * plot_w;
 
                 // Subtle vertical inner grid line
-                if (s < max_sec) {
+                if (s > min_sec && s < max_sec) {
                     cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.04);
                     cr.set_line_width (1.0);
                     cr.move_to (x, top_m);
@@ -284,7 +300,7 @@ namespace Pace {
                     cr.stroke ();
                 }
 
-                if (s % tick_step == 0 || s == 1 || s == max_sec) {
+                if ((s - min_sec) % tick_step == 0 || s == min_sec || s == max_sec) {
                     cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.45);
                     string sec_str = "%d".printf (s);
                     Cairo.TextExtents extents;
@@ -342,7 +358,10 @@ namespace Pace {
 
             for (int i = 0; i < n; i++) {
                 var s = samples[i];
-                double x = left_m + ((double) s.second / (double) max_sec) * plot_w;
+                double progress = (max_sec > min_sec)
+                    ? ((double) (s.second - min_sec) / (double) (max_sec - min_sec))
+                    : 0.5;
+                double x = left_m + progress * plot_w;
                 double y_raw = top_m + plot_h - (s.raw_wpm / max_wpm) * plot_h;
                 double y_net = top_m + plot_h - (s.wpm / max_wpm) * plot_h;
                 raw_pts[i] = ChartPoint () { x = x, y = y_raw };
@@ -351,8 +370,8 @@ namespace Pace {
 
             // 1. Draw Raw WPM Spline (Muted secondary curve)
             cr.save ();
-            cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.45);
-            cr.set_line_width (1.5);
+            cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.65);
+            cr.set_line_width (1.8);
             cr.set_line_cap (Cairo.LineCap.ROUND);
             cr.set_line_join (Cairo.LineJoin.ROUND);
             draw_spline (cr, raw_pts, false, top_m + plot_h);
@@ -360,7 +379,7 @@ namespace Pace {
 
             // Small circular dots on raw curve
             for (int i = 0; i < n; i++) {
-                cr.arc (raw_pts[i].x, raw_pts[i].y, 1.8, 0, 2 * Math.PI);
+                cr.arc (raw_pts[i].x, raw_pts[i].y, 2.0, 0, 2 * Math.PI);
                 cr.fill ();
             }
             cr.restore ();
@@ -368,7 +387,7 @@ namespace Pace {
             // 2. Draw Net WPM Spline (Accent hero curve - pure line, no area fill)
             cr.save ();
             cr.set_source_rgba (accent.red, accent.green, accent.blue, 1.0);
-            cr.set_line_width (2.4);
+            cr.set_line_width (2.6);
             cr.set_line_cap (Cairo.LineCap.ROUND);
             cr.set_line_join (Cairo.LineJoin.ROUND);
             draw_spline (cr, net_pts, false, top_m + plot_h);
@@ -376,7 +395,7 @@ namespace Pace {
 
             // Small circular dots on net WPM curve
             for (int i = 0; i < n; i++) {
-                cr.arc (net_pts[i].x, net_pts[i].y, 2.2, 0, 2 * Math.PI);
+                cr.arc (net_pts[i].x, net_pts[i].y, 2.5, 0, 2 * Math.PI);
                 cr.fill ();
             }
             cr.restore ();
@@ -385,7 +404,10 @@ namespace Pace {
             for (int i = 0; i < n; i++) {
                 var s = samples[i];
                 if (s.errors > 0) {
-                    double x = left_m + ((double) s.second / (double) max_sec) * plot_w;
+                    double progress = (max_sec > min_sec)
+                        ? ((double) (s.second - min_sec) / (double) (max_sec - min_sec))
+                        : 0.5;
+                    double x = left_m + progress * plot_w;
                     double err_y = top_m + plot_h - ((double) s.errors / (double) max_errors) * plot_h;
 
                     // Subtle outer glow halo
