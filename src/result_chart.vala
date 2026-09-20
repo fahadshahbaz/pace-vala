@@ -55,6 +55,14 @@ namespace Pace {
             });
         }
 
+        public override void dispose () {
+            if (theme_signal_id != 0) {
+                ThemeManager.get_default ().disconnect (theme_signal_id);
+                theme_signal_id = 0;
+            }
+            base.dispose ();
+        }
+
         public void set_timeline (GenericArray<TimelineSample>? timeline, double pb_wpm = 0.0) {
             samples = timeline;
             personal_best_wpm = pb_wpm;

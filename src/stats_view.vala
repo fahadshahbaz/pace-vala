@@ -15,18 +15,24 @@ namespace Pace {
         private Gtk.Label lbl_mom_wpm_best;
         private Gtk.Label lbl_mom_wpm_avg;
         private Gtk.Label lbl_mom_wpm_rec;
+        private Gtk.Label lbl_mom_wpm_trend;
 
         private Gtk.Label lbl_mom_raw_best;
         private Gtk.Label lbl_mom_raw_avg;
         private Gtk.Label lbl_mom_raw_rec;
+        private Gtk.Label lbl_mom_raw_trend;
 
         private Gtk.Label lbl_mom_acc_best;
         private Gtk.Label lbl_mom_acc_avg;
         private Gtk.Label lbl_mom_acc_rec;
+        private Gtk.Label lbl_mom_acc_trend;
 
         private Gtk.Label lbl_mom_con_best;
         private Gtk.Label lbl_mom_con_avg;
         private Gtk.Label lbl_mom_con_rec;
+        private Gtk.Label lbl_mom_con_trend;
+
+        private MomentumTrendChart momentum_trend_chart;
 
         // Personal Bests Grid
         private Gtk.Grid pb_grid;
@@ -281,72 +287,117 @@ namespace Pace {
             title_box.append (hint);
             box.append (title_box);
 
+            var split_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 24);
+            split_row.hexpand = true;
+
+            // Left Column: Comparison Matrix Table
+            var table_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+            table_box.width_request = 440;
+
             // Table Header
-            var header = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 16);
+            var header = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
             header.add_css_class ("momentum-header");
 
             var c_metric = new Gtk.Label ("metric");
-            c_metric.width_request = 180;
+            c_metric.width_request = 115;
             c_metric.xalign = 0;
 
-            var c_best = new Gtk.Label ("all-time peak");
-            c_best.width_request = 160;
+            var c_best = new Gtk.Label ("peak");
+            c_best.width_request = 75;
             c_best.xalign = 0;
 
-            var c_avg = new Gtk.Label ("lifetime avg");
-            c_avg.width_request = 160;
+            var c_avg = new Gtk.Label ("avg");
+            c_avg.width_request = 75;
             c_avg.xalign = 0;
 
-            var c_rec = new Gtk.Label ("recent form (last 10)");
-            c_rec.hexpand = true;
+            var c_rec = new Gtk.Label ("recent");
+            c_rec.width_request = 75;
             c_rec.xalign = 0;
+
+            var c_trend = new Gtk.Label ("trend");
+            c_trend.hexpand = true;
+            c_trend.xalign = 0;
 
             header.append (c_metric);
             header.append (c_best);
             header.append (c_avg);
             header.append (c_rec);
-            box.append (header);
+            header.append (c_trend);
+            table_box.append (header);
 
             // Row 1: Net Speed (WPM)
-            box.append (make_momentum_row ("speed (wpm)", out lbl_mom_wpm_best, out lbl_mom_wpm_avg, out lbl_mom_wpm_rec));
+            table_box.append (make_momentum_row ("speed (wpm)", out lbl_mom_wpm_best, out lbl_mom_wpm_avg, out lbl_mom_wpm_rec, out lbl_mom_wpm_trend));
             // Row 2: Raw Speed
-            box.append (make_momentum_row ("raw speed", out lbl_mom_raw_best, out lbl_mom_raw_avg, out lbl_mom_raw_rec));
+            table_box.append (make_momentum_row ("raw speed", out lbl_mom_raw_best, out lbl_mom_raw_avg, out lbl_mom_raw_rec, out lbl_mom_raw_trend));
             // Row 3: Accuracy
-            box.append (make_momentum_row ("accuracy", out lbl_mom_acc_best, out lbl_mom_acc_avg, out lbl_mom_acc_rec));
+            table_box.append (make_momentum_row ("accuracy", out lbl_mom_acc_best, out lbl_mom_acc_avg, out lbl_mom_acc_rec, out lbl_mom_acc_trend));
             // Row 4: Consistency
-            box.append (make_momentum_row ("consistency", out lbl_mom_con_best, out lbl_mom_con_avg, out lbl_mom_con_rec));
+            table_box.append (make_momentum_row ("consistency", out lbl_mom_con_best, out lbl_mom_con_avg, out lbl_mom_con_rec, out lbl_mom_con_trend));
+
+            split_row.append (table_box);
+
+            // Right Column: Recent Form Trend Chart
+            var chart_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 6);
+            chart_box.hexpand = true;
+
+            var chart_title_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8);
+            var chart_title = new Gtk.Label ("recent form trend");
+            chart_title.add_css_class ("momentum-chart-title");
+            chart_title.xalign = 0;
+            chart_title.hexpand = true;
+
+            var chart_sub = new Gtk.Label ("last 15 tests vs lifetime avg");
+            chart_sub.add_css_class ("momentum-chart-sub");
+            chart_sub.xalign = 1.0f;
+
+            chart_title_row.append (chart_title);
+            chart_title_row.append (chart_sub);
+            chart_box.append (chart_title_row);
+
+            momentum_trend_chart = new MomentumTrendChart ();
+            momentum_trend_chart.hexpand = true;
+            chart_box.append (momentum_trend_chart);
+
+            split_row.append (chart_box);
+            box.append (split_row);
 
             return box;
         }
 
-        private Gtk.Widget make_momentum_row (string metric_name, out Gtk.Label best_lbl, out Gtk.Label avg_lbl, out Gtk.Label rec_lbl) {
-            var row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 16);
+        private Gtk.Widget make_momentum_row (string metric_name, out Gtk.Label best_lbl, out Gtk.Label avg_lbl, out Gtk.Label rec_lbl, out Gtk.Label trend_lbl) {
+            var row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
             row.add_css_class ("momentum-row");
 
             var lbl_name = new Gtk.Label (metric_name);
             lbl_name.add_css_class ("momentum-lbl");
-            lbl_name.width_request = 180;
+            lbl_name.width_request = 115;
             lbl_name.xalign = 0;
 
             best_lbl = new Gtk.Label ("--");
             best_lbl.add_css_class ("momentum-best");
-            best_lbl.width_request = 160;
+            best_lbl.width_request = 75;
             best_lbl.xalign = 0;
 
             avg_lbl = new Gtk.Label ("--");
             avg_lbl.add_css_class ("momentum-avg");
-            avg_lbl.width_request = 160;
+            avg_lbl.width_request = 75;
             avg_lbl.xalign = 0;
 
             rec_lbl = new Gtk.Label ("--");
             rec_lbl.add_css_class ("momentum-recent");
-            rec_lbl.hexpand = true;
+            rec_lbl.width_request = 75;
             rec_lbl.xalign = 0;
+
+            trend_lbl = new Gtk.Label ("--");
+            trend_lbl.add_css_class ("momentum-trend");
+            trend_lbl.hexpand = true;
+            trend_lbl.xalign = 0;
 
             row.append (lbl_name);
             row.append (best_lbl);
             row.append (avg_lbl);
             row.append (rec_lbl);
+            row.append (trend_lbl);
             return row;
         }
 
@@ -530,44 +581,80 @@ namespace Pace {
 
             // 2. Activity Heatmap
             int period_tests = 0;
-            var heatmap_items = store.get_daily_activity (20, out period_tests);
+            var heatmap_items = store.get_daily_activity (52, out period_tests);
             heatmap_widget.set_items (heatmap_items, period_tests);
 
             // 3. Momentum Comparison Matrix
+            var theme = ThemeManager.get_default ().current_theme;
+            var accent_hex = theme.accent_color;
+            var muted_hex = theme.text_muted_color;
+
             var mom = store.get_momentum_stats ();
             if (mom.total_completed > 0) {
                 lbl_mom_wpm_best.set_text ("%d".printf ((int) Math.round (mom.best_wpm)));
                 lbl_mom_wpm_avg.set_text ("%.1f".printf (mom.avg_wpm));
-                lbl_mom_wpm_rec.set_text ("%.1f %s".printf (mom.recent_wpm, mom.recent_wpm >= mom.avg_wpm ? "↑" : "↓"));
+                lbl_mom_wpm_rec.set_text ("%.1f".printf (mom.recent_wpm));
+
+                double delta_wpm = mom.recent_wpm - mom.avg_wpm;
+                string sign_wpm = (delta_wpm > 0.0) ? "+" : "";
+                string col_wpm = (delta_wpm >= 0.0) ? accent_hex : muted_hex;
+                lbl_mom_wpm_trend.set_markup ("<span color='%s'>%s%.1f</span>".printf (col_wpm, sign_wpm, delta_wpm));
 
                 lbl_mom_raw_best.set_text ("%d".printf ((int) Math.round (mom.best_raw)));
                 lbl_mom_raw_avg.set_text ("%.1f".printf (mom.avg_raw));
                 lbl_mom_raw_rec.set_text ("%.1f".printf (mom.recent_raw));
 
+                double delta_raw = mom.recent_raw - mom.avg_raw;
+                string sign_raw = (delta_raw > 0.0) ? "+" : "";
+                string col_raw = (delta_raw >= 0.0) ? accent_hex : muted_hex;
+                lbl_mom_raw_trend.set_markup ("<span color='%s'>%s%.1f</span>".printf (col_raw, sign_raw, delta_raw));
+
                 lbl_mom_acc_best.set_text ("%.1f%%".printf (mom.best_acc));
                 lbl_mom_acc_avg.set_text ("%.1f%%".printf (mom.avg_acc));
                 lbl_mom_acc_rec.set_text ("%.1f%%".printf (mom.recent_acc));
 
+                double delta_acc = mom.recent_acc - mom.avg_acc;
+                string sign_acc = (delta_acc > 0.0) ? "+" : "";
+                string col_acc = (delta_acc >= 0.0) ? accent_hex : muted_hex;
+                lbl_mom_acc_trend.set_markup ("<span color='%s'>%s%.1f%%</span>".printf (col_acc, sign_acc, delta_acc));
+
                 lbl_mom_con_best.set_text ("%.0f%%".printf (mom.best_con));
                 lbl_mom_con_avg.set_text ("%.0f%%".printf (mom.avg_con));
                 lbl_mom_con_rec.set_text ("%.0f%%".printf (mom.recent_con));
+
+                double delta_con = mom.recent_con - mom.avg_con;
+                string sign_con = (delta_con > 0.0) ? "+" : "";
+                string col_con = (delta_con >= 0.0) ? accent_hex : muted_hex;
+                lbl_mom_con_trend.set_markup ("<span color='%s'>%s%.0f%%</span>".printf (col_con, sign_con, delta_con));
             } else {
                 lbl_mom_wpm_best.set_text ("--");
                 lbl_mom_wpm_avg.set_text ("--");
                 lbl_mom_wpm_rec.set_text ("--");
+                lbl_mom_wpm_trend.set_text ("--");
 
                 lbl_mom_raw_best.set_text ("--");
                 lbl_mom_raw_avg.set_text ("--");
                 lbl_mom_raw_rec.set_text ("--");
+                lbl_mom_raw_trend.set_text ("--");
 
                 lbl_mom_acc_best.set_text ("--");
                 lbl_mom_acc_avg.set_text ("--");
                 lbl_mom_acc_rec.set_text ("--");
+                lbl_mom_acc_trend.set_text ("--");
 
                 lbl_mom_con_best.set_text ("--");
                 lbl_mom_con_avg.set_text ("--");
                 lbl_mom_con_rec.set_text ("--");
+                lbl_mom_con_trend.set_text ("--");
             }
+
+            // Populate recent tests into MomentumTrendChart in chronological order
+            var recent_tests_desc = store.get_recent_results (15);
+            var chronological_tests = new GenericArray<TestResultItem> ();
+            for (int i = (int) recent_tests_desc.length - 1; i >= 0; i--) {
+                chronological_tests.add (recent_tests_desc[i]);
+            }
+            momentum_trend_chart.set_trend_data (chronological_tests, mom.avg_wpm);
 
             // 4. Personal Bests Grid
             var child = pb_grid.get_first_child ();

@@ -1511,6 +1511,29 @@ namespace Pace.WindowTests {
             widget.dispose ();
         });
 
+        Test.add_func ("/window/stats/momentum_trend_chart_component", () => {
+            var chart = new MomentumTrendChart ();
+            assert (chart != null);
+
+            // Empty state
+            chart.set_trend_data (null, 0.0);
+
+            // Data state
+            var items = new GenericArray<TestResultItem> ();
+            for (int i = 0; i < 5; i++) {
+                items.add (new TestResultItem (
+                    i + 1, 1726000000 + i * 100, "words", 50, "english",
+                    60.0 + i * 2.5, 65.0, 98.0, 85.0, 30.0
+                ));
+            }
+            chart.set_trend_data (items, 64.0);
+
+            ThemeManager.get_default ().set_theme_by_id ("catppuccin-mocha");
+
+            chart.unrealize ();
+            chart.dispose ();
+        });
+
         Test.add_func ("/window/stats/personal_bests_and_streaks_optimization", () => {
             string test_db = "/tmp/test_pace_store_opt_%ld.db".printf ((long) GLib.get_real_time ());
             var store = new StatsStore (test_db);

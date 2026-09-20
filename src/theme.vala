@@ -209,6 +209,8 @@ namespace Pace {
                 .stats-heatmap-legend,
                 .momentum-header,
                 .momentum-avg,
+                .momentum-chart-title,
+                .momentum-chart-sub,
                 .stats-card-title {
                     color: %s;
                 }

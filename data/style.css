@@ -484,6 +484,23 @@ window.pace-window,
     font-variant-numeric: tabular-nums;
 }
 
+.momentum-trend {
+    font-size: 15px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.momentum-chart-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: lowercase;
+}
+
+.momentum-chart-sub {
+    font-size: 11px;
+    opacity: 0.6;
+}
+
 /* Personal Bests Grid */
 .stats-pb-grid {
     border-radius: 10px;
