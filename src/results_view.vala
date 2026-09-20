@@ -130,10 +130,12 @@ namespace Pace {
             grid.attach (type_box, 0, 1, 1, 1);
 
             // --- Row 1, Col 1: Secondary Metrics Row (spanning directly under chart) ---
-            var stats_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 24);
+            var stats_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 16);
             stats_row.halign = Gtk.Align.FILL;
             stats_row.hexpand = true;
             stats_row.homogeneous = true;
+            stats_row.margin_start = 48;
+            stats_row.margin_end = 44;
             stats_row.add_css_class ("results-stats-row");
 
             Gtk.Label raw_lbl, chars_lbl, con_lbl, time_lbl;
@@ -303,17 +305,17 @@ namespace Pace {
 
         private Gtk.Box make_stat_column (string label_text, out Gtk.Label value_label) {
             var box = new Gtk.Box (Gtk.Orientation.VERTICAL, 2);
-            box.halign = Gtk.Align.START;
+            box.halign = Gtk.Align.CENTER;
             box.hexpand = true;
             box.add_css_class ("stat-block");
 
             var lbl = new Gtk.Label (label_text);
             lbl.add_css_class ("stat-lbl");
-            lbl.xalign = 0.0f;
+            lbl.xalign = 0.5f;
 
             var val = new Gtk.Label ("-");
             val.add_css_class ("stat-val");
-            val.xalign = 0.0f;
+            val.xalign = 0.5f;
 
             value_label = val;
 
