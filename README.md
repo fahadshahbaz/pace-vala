@@ -5,9 +5,44 @@
 
   **A minimalistic, keyboard-centric typing experience**
 
-  Native GTK4 and Libadwaita typing app written in Vala, inspired by [Monkeytype](https://monkeytype.com).
+  Native GTK4 and Libadwaita desktop app written in Vala, inspired by [Monkeytype](https://monkeytype.com).
 </div>
 
+## Features
+
+- **Keyboard-Centric Interface**: Full control via floating Command Palette (`Tab` or `Ctrl+K`) without taking your hands off the keyboard.
+- **Fluid Typing Canvas**: 3-line rolling paragraph layout with subpixel glyph metrics and GPU-interpolated smooth caret glide.
+- **Modes and Modifiers**:
+  - Word limits: 10, 25, 50, 100 words.
+  - Timed limits: 15, 30, 60, 120 seconds.
+  - Punctuation modifier: Capitalization, periods, commas, quotes, and semicolons.
+  - Numbers modifier: Real-world numerical tokens (currencies, percentages, thousands, and dates) interspersed naturally.
+  - Dictionaries: Embedded English 200 and English 1k wordlists.
+- **Mechanical Audio Feedback**: Authentic NovelKeys Cream switch acoustics driven by an asynchronous PulseAudio C backend.
+- **Local Stats and Analytics**:
+  - Detailed results: Net WPM, Raw WPM, Accuracy, Consistency, and exact character breakdown.
+  - Stats view: Personal best tracking, test history, and visual error heatmaps stored locally in SQLite (`~/.local/share/pace/`).
+  - Targeted practice: Press `p` on the results view to immediately practice your missed words.
+- **Appearance and Themes**:
+  - Caret styles: Line, Block, Underline, with toggleable smooth motion.
+  - Font scaling: 26px to 36px monospace typography.
+  - Preset themes: Serika Dark, Carbon, Nord, Dracula, Gruvbox, Moonlight, and more.
+
+## Keybindings
+
+### While Typing
+
+- `Tab` or `Ctrl+K`: Toggle Command Palette
+- `Escape` or `Shift+Tab`: Restart test with new words
+- `Ctrl+Backspace`: Delete entire word
+- `Backspace`: Delete character
+
+### On Results Screen
+
+- `Enter`: Repeat same words
+- `Space` or `Escape`: Start new test
+- `p`: Practice missed error words
+- `s`: Open stats dashboard
 
 ## Building from Source
 
@@ -50,33 +85,12 @@ meson setup build --prefix=/usr
 sudo meson install -C build
 ```
 
-
-## Command line
-
-- **Tab** or **Ctrl+K**: toggle the floating command bar.
-- Type to search; an empty query keeps the bar compact.
-- **Up/Down**: navigate results (wraps at either end).
-- **Enter** or click a result: run the command.
-- **Escape** or click outside: close without restarting the test.
-- Outside the bar, **Escape** or **Shift+Tab** starts a new test.
-- On the results page, **Enter** repeats the same words and **Space** starts a
-  new test.
-
-Search themes, languages (english 1k / english 200), word/time modes, smooth caret on/off,
-caret shapes, font sizes, next test, or repeat test. Active settings have a check mark. Repeat preserves
-words and clears typing/statistics; next test shuffles a new word list.
-Settings are session-only. Opening the bar does not pause a running timed test.
-The original smooth caret, rolling scroll, block shape, and font size remain the defaults.
-
-## Tests
+## Running Tests
 
 ```sh
 meson test -C build --print-errorlogs
 ```
 
-Widget tests require a working graphical display.
-
 ## Acknowledgements
 
 Heavily inspired by [Monkeytype](https://monkeytype.com) and its community.
-
