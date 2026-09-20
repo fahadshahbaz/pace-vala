@@ -9,6 +9,8 @@ namespace Pace {
         public string surface_color { get; construct set; }
         public string sub_surface_color { get; construct set; }
         public string border_color { get; construct set; }
+        public string card_bg_color { get; private set; }
+        public string card_hover_bg_color { get; private set; }
         public string text_color { get; construct set; }
         public string text_muted_color { get; construct set; }
         public string text_subtle_color { get; construct set; }
@@ -46,6 +48,19 @@ namespace Pace {
             );
 
             color_bg = parse_color (bg_color);
+            var surf = parse_color (surface_color);
+
+            // Compute dark, non-washed-out card backgrounds across all themes
+            int cr = (int) Math.round ((color_bg.red * 0.72f + surf.red * 0.28f) * 255.0);
+            int cg = (int) Math.round ((color_bg.green * 0.72f + surf.green * 0.28f) * 255.0);
+            int cb = (int) Math.round ((color_bg.blue * 0.72f + surf.blue * 0.28f) * 255.0);
+            card_bg_color = "rgb(%d, %d, %d)".printf (cr, cg, cb);
+
+            int hr = (int) Math.round ((color_bg.red * 0.45f + surf.red * 0.55f) * 255.0);
+            int hg = (int) Math.round ((color_bg.green * 0.45f + surf.green * 0.55f) * 255.0);
+            int hb = (int) Math.round ((color_bg.blue * 0.45f + surf.blue * 0.55f) * 255.0);
+            card_hover_bg_color = "rgb(%d, %d, %d)".printf (hr, hg, hb);
+
             color_text_default = parse_color (text_muted_color);
             color_text_correct = parse_color (text_color);
             color_text_error = parse_color (error_color);
@@ -195,11 +210,12 @@ namespace Pace {
                     outline-color: %s;
                 }
 
+                .stats-vital-card,
                 .stats-heatmap-box,
                 .stats-momentum-box,
                 .stats-card {
                     background-color: %s;
-                    outline-color: %s;
+                    border-color: %s;
                 }
 
                 .stats-vital-lbl,
@@ -209,8 +225,6 @@ namespace Pace {
                 .stats-heatmap-legend,
                 .momentum-header,
                 .momentum-avg,
-                .momentum-chart-title,
-                .momentum-chart-sub,
                 .stats-card-title {
                     color: %s;
                 }
@@ -225,7 +239,7 @@ namespace Pace {
 
                 .stats-pb-grid {
                     background-color: %s;
-                    outline-color: %s;
+                    border-color: %s;
                 }
 
                 .pb-cell-title {
@@ -243,7 +257,7 @@ namespace Pace {
 
                 .stats-history-row {
                     background-color: %s;
-                    outline-color: %s;
+                    border-color: %s;
                 }
 
                 .stats-history-row:hover {
@@ -387,16 +401,16 @@ namespace Pace {
                 accent_color, surface_color,
                 error_color, surface_color, border_color,
                 text_color, error_color, error_color,
-                surface_color, border_color,
+                card_bg_color, border_color,
                 text_subtle_color,
                 accent_color,
                 text_color,
-                surface_color, border_color,
+                card_bg_color, border_color,
                 text_muted_color,
                 text_color,
                 text_muted_color, border_color,
-                surface_color, border_color,
-                sub_surface_color,
+                card_bg_color, border_color,
+                card_hover_bg_color,
                 text_subtle_color,
                 text_color,
                 accent_color,
