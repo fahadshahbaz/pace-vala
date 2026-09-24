@@ -229,32 +229,12 @@ namespace Pace {
 
         public void get_overview_stats (out int total_tests, out double total_time_secs,
                                         out double best_wpm, out double avg_wpm, out double avg_acc) {
-            total_tests = 0;
-            total_time_secs = 0.0;
-            best_wpm = 0.0;
-            avg_wpm = 0.0;
-            avg_acc = 0.0;
-
-            if (db == null) return;
-
-            Statement stmt;
-            string sql = "SELECT COUNT(*), SUM(elapsed_seconds), MAX(wpm), AVG(wpm), AVG(accuracy) FROM test_results;";
-            int rc = db.prepare_v2 (sql, -1, out stmt);
-            if (rc == Sqlite.OK && stmt.step () == Sqlite.ROW) {
-                total_tests = stmt.column_int (0);
-                if (stmt.column_type (1) != Sqlite.NULL) {
-                    total_time_secs = stmt.column_double (1);
-                }
-                if (stmt.column_type (2) != Sqlite.NULL) {
-                    best_wpm = stmt.column_double (2);
-                }
-                if (stmt.column_type (3) != Sqlite.NULL) {
-                    avg_wpm = stmt.column_double (3);
-                }
-                if (stmt.column_type (4) != Sqlite.NULL) {
-                    avg_acc = stmt.column_double (4);
-                }
-            }
+            var o = get_detailed_overview ();
+            total_tests = o.total_tests;
+            total_time_secs = o.total_time_secs;
+            best_wpm = o.best_wpm;
+            avg_wpm = o.avg_wpm;
+            avg_acc = o.avg_acc;
         }
 
         public DetailedOverview get_detailed_overview () {
@@ -447,11 +427,9 @@ namespace Pace {
         }
 
         public static GLib.DateTime? parse_iso_date (string date_str) {
-            if (date_str.length != 10) return null;
-            int y = int.parse (date_str.substring (0, 4));
-            int m = int.parse (date_str.substring (5, 2));
-            int d = int.parse (date_str.substring (8, 2));
-            return new GLib.DateTime.local (y, m, d, 0, 0, 0);
+            return (date_str.length == 10)
+                ? new GLib.DateTime.local (int.parse (date_str[0:4]), int.parse (date_str[5:7]), int.parse (date_str[8:10]), 0, 0, 0)
+                : null;
         }
 
         public GenericArray<PersonalBestItem> get_personal_bests () {

@@ -63,12 +63,6 @@ namespace Pace {
                 legend_area.queue_draw ();
             });
 
-            unrealize.connect (() => {
-                if (theme_signal_id != 0) {
-                    ThemeManager.get_default ().disconnect (theme_signal_id);
-                    theme_signal_id = 0;
-                }
-            });
         }
 
         public override void dispose () {
@@ -77,13 +71,6 @@ namespace Pace {
                 theme_signal_id = 0;
             }
             base.dispose ();
-        }
-
-        ~HeatmapWidget () {
-            if (theme_signal_id != 0) {
-                ThemeManager.get_default ().disconnect (theme_signal_id);
-                theme_signal_id = 0;
-            }
         }
 
         public void set_items (GenericArray<DayActivityItem>? items, int period_count) {
