@@ -1,6 +1,3 @@
-[CCode (cname = "g_strndup", cheader_filename = "glib.h")]
-extern string g_strndup (void* str, size_t n);
-
 namespace Pace {
     public enum TestMode {
         WORDS,
@@ -103,7 +100,6 @@ namespace Pace {
         public signal void state_changed (EngineState new_state);
         public signal void word_advanced (int old_index, int new_index);
         public signal void text_changed ();
-        public signal void text_updated ();
         public signal void completed ();
 
         public string language { get; private set; default = "english_1k"; }
@@ -161,7 +157,7 @@ namespace Pace {
                 var bytes = resources_lookup_data (res_path, ResourceLookupFlags.NONE);
                 size_t size = bytes.get_size ();
                 unowned uint8[] data = bytes.get_data ();
-                string text = g_strndup ((string) data, size);
+                string text = ((string) data)[0:(long) size];
                 string[] lines = text.split ("\n");
                 GenericArray<string> clean = new GenericArray<string> ();
                 foreach (var w in lines) {
@@ -338,7 +334,6 @@ namespace Pace {
                 words.add (new WordItem (""));
                 state_changed (state);
                 text_changed ();
-                text_updated ();
                 return;
             }
 
@@ -373,7 +368,6 @@ namespace Pace {
 
             state_changed (state);
             text_changed ();
-            text_updated ();
         }
 
         public void repeat () {
@@ -401,7 +395,6 @@ namespace Pace {
             errors_in_current_second = 0;
             state_changed (state);
             text_changed ();
-            text_updated ();
         }
 
         public void change_mode (TestMode mode, int limit) {
@@ -445,7 +438,6 @@ namespace Pace {
                         words.add (new WordItem (""));
                         word_advanced (old_index, current_word_index);
                         text_changed ();
-                        text_updated ();
                     }
                     return;
                 }
@@ -470,7 +462,6 @@ namespace Pace {
                 }
                 last_keystroke_us = now;
                 text_changed ();
-                text_updated ();
                 return;
             }
 
@@ -516,7 +507,6 @@ namespace Pace {
             }
             last_keystroke_us = now;
             text_changed ();
-            text_updated ();
 
             if (mode == TestMode.WORDS && current_word_index == mode_limit - 1) {
                 if (current.typed == current.text) {
@@ -538,7 +528,6 @@ namespace Pace {
                 words.add (new WordItem (""));
                 word_advanced (old_index, current_word_index);
                 text_changed ();
-                text_updated ();
             }
         }
 
@@ -585,7 +574,6 @@ namespace Pace {
                         cur.text = cur.typed;
                     }
                     text_changed ();
-                    text_updated ();
                 } else if (current_word_index > 0) {
                     int old_index = current_word_index;
                     current_word_index--;
@@ -602,7 +590,6 @@ namespace Pace {
                     }
                     word_advanced (old_index, current_word_index);
                     text_changed ();
-                    text_updated ();
                 }
                 return;
             }
@@ -629,7 +616,6 @@ namespace Pace {
                     current.backspace ();
                 }
                 text_changed ();
-                text_updated ();
             } else if (current_word_index > 0) {
                 var prev = words[current_word_index - 1];
                 if (!prev.is_perfect ()) {
@@ -644,7 +630,6 @@ namespace Pace {
 
                     word_advanced (old_index, current_word_index);
                     text_changed ();
-                    text_updated ();
                 }
             }
         }
@@ -666,7 +651,6 @@ namespace Pace {
             }
 
             text_changed ();
-            text_updated ();
         }
 
         private void extend_words (int additional) {
@@ -894,7 +878,6 @@ namespace Pace {
 
             state_changed (state);
             text_changed ();
-            text_updated ();
         }
     }
 }

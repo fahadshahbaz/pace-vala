@@ -68,7 +68,7 @@ namespace Pace {
             setup_input ();
 
             engine.state_changed.connect (on_engine_state_changed);
-            engine.text_updated.connect (update_hud);
+            engine.text_changed.connect (update_hud);
 
             // Start in configured mode & limit
             int start_limit = (current_mode == TestMode.WORDS) ? current_word_limit : current_time_limit;
