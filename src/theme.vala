@@ -94,11 +94,16 @@ namespace Pace {
                 @define-color text_muted %s;
                 @define-color text_subtle %s;
                 @define-color theme_accent %s;
+                @define-color theme_surface %s;
+                @define-color theme_sub_surface %s;
+                @define-color theme_border %s;
+                @define-color card_bg %s;
+                @define-color card_hover_bg %s;
 
                 window.pace-window,
                 .pace-window {
-                    background-color: %s;
-                    color: %s;
+                    background-color: @canvas_bg;
+                    color: @text_correct;
                 }
 
                 .pace-window headerbar {
@@ -108,114 +113,121 @@ namespace Pace {
                 .mode-btn,
                 .mode-btn image,
                 .mode-pill {
-                    color: %s;
+                    color: @text_muted;
                 }
 
                 .mode-btn:hover,
                 .mode-btn:hover image,
                 .mode-pill:hover {
-                    color: %s;
+                    color: @text_correct;
                 }
 
                 .mode-btn.active,
                 .mode-btn.active image,
                 .mode-pill.active {
-                    color: %s;
+                    color: @theme_accent;
                 }
 
                 .live-hud,
                 .hud-accent,
                 .ghost-hud {
-                    color: %s;
+                    color: @theme_accent;
                 }
 
-                .language-badge {
-                    color: %s;
+                .language-badge,
+                .language-badge image {
+                    color: @text_muted;
                 }
 
-                .language-badge:hover {
-                    color: %s;
+                .language-badge:hover,
+                .language-badge:hover image {
+                    color: @text_correct;
                 }
 
                 .keycap {
-                    color: %s;
-                    background-color: %s;
-                    border: 1px solid %s;
+                    color: @text_subtle;
+                    background-color: @theme_surface;
+                    border: 1px solid @theme_border;
                 }
 
                 .hint-text {
-                    color: %s;
+                    color: @text_muted;
                 }
 
                 .hero-lbl,
                 .wpm-hero-label,
                 .stat-lbl,
                 .stat-sublbl {
-                    color: %s;
+                    color: @text_muted;
                 }
 
                 .wpm-hero,
                 .wpm-hero-val,
                 .acc-hero-val,
-                .stat-val {
-                    color: %s;
+                .stat-val,
+                .stats-card-val,
+                .stats-vital-val,
+                .momentum-best,
+                .stats-filter-pill.active,
+                .hist-col-wpm {
+                    color: @theme_accent;
                 }
 
                 .pb-badge {
-                    color: %s;
-                    background-color: %s;
-                    border: 1px solid %s;
+                    color: @theme_accent;
+                    background-color: alpha(@theme_accent, 0.12);
+                    border: 1px solid alpha(@theme_accent, 0.35);
                 }
 
                 .icon-action-btn,
                 .icon-action-btn image {
-                    color: %s;
+                    color: @text_muted;
                 }
 
                 .icon-action-btn:hover,
                 .icon-action-btn:hover image {
-                    color: %s;
+                    color: @text_correct;
                 }
 
                 .icon-action-btn:active,
                 .icon-action-btn:active image {
-                    color: %s;
+                    color: @theme_accent;
                 }
 
                 /* Stats Page Theming */
                 .stats-title {
-                    color: %s;
+                    color: @text_correct;
                 }
 
                 .stats-back-btn {
-                    color: %s;
+                    color: @text_subtle;
                 }
 
                 .stats-back-btn:hover {
-                    color: %s;
-                    background-color: %s;
+                    color: @theme_accent;
+                    background-color: @theme_surface;
                 }
 
                 .stats-action-btn,
                 .stats-clear-btn {
-                    color: %s;
-                    background-color: %s;
-                    outline-color: %s;
+                    color: @theme_error;
+                    background-color: @theme_surface;
+                    outline-color: @theme_border;
                 }
 
                 .stats-action-btn:hover,
                 .stats-clear-btn:hover {
-                    color: %s;
-                    background-color: %s;
-                    outline-color: %s;
+                    color: @text_correct;
+                    background-color: @theme_error;
+                    outline-color: @theme_error;
                 }
 
                 .stats-vital-card,
                 .stats-heatmap-box,
                 .stats-momentum-box,
                 .stats-card {
-                    background-color: %s;
-                    border-color: %s;
+                    background-color: @card_bg;
+                    border-color: @theme_border;
                 }
 
                 .stats-vital-lbl,
@@ -226,66 +238,58 @@ namespace Pace {
                 .momentum-header,
                 .momentum-avg,
                 .stats-card-title {
-                    color: %s;
-                }
-
-                .stats-card-val {
-                    color: %s;
+                    color: @text_subtle;
                 }
 
                 .stats-section-title {
-                    color: %s;
+                    color: @text_correct;
                 }
 
                 .stats-pb-grid {
-                    background-color: %s;
-                    border-color: %s;
+                    background-color: @card_bg;
+                    border-color: @theme_border;
                 }
 
                 .pb-cell-title {
-                    color: %s;
+                    color: @text_muted;
                 }
 
                 .pb-cell-val {
-                    color: %s;
+                    color: @text_correct;
                 }
 
                 .stats-history-header {
-                    color: %s;
-                    border-bottom: 1px solid %s;
+                    color: @text_muted;
+                    border-bottom: 1px solid @theme_border;
                 }
 
                 .stats-history-row {
-                    background-color: %s;
-                    border-color: %s;
+                    background-color: @card_bg;
+                    border-color: @theme_border;
                 }
 
                 .stats-history-row:hover {
-                    background-color: %s;
+                    background-color: @card_hover_bg;
                 }
 
                 .hist-col-date {
-                    color: %s;
+                    color: @text_subtle;
                 }
 
                 .hist-col-mode {
-                    color: %s;
-                }
-
-                .hist-col-wpm {
-                    color: %s;
+                    color: @text_correct;
                 }
 
                 .hist-col-raw {
-                    color: %s;
+                    color: @text_muted;
                 }
 
                 .hist-col-acc {
-                    color: %s;
+                    color: @text_correct;
                 }
 
                 .stats-empty-label {
-                    color: %s;
+                    color: @text_muted;
                 }
 
                 /* Command Palette Styles */
@@ -294,20 +298,20 @@ namespace Pace {
                 }
 
                 .command-palette-card {
-                    background-color: %s;
-                    border: 0 solid %s;
+                    background-color: @theme_surface;
+                    border: 0 solid @theme_border;
                     border-radius: 10px;
                     box-shadow: 0 20px 45px rgba(0, 0, 0, 0.55);
                 }
 
                 .command-palette-search-box {
-                    border-bottom: 0 solid %s;
+                    border-bottom: 0 solid @theme_border;
                     min-height: 46px;
                     padding: 0 16px;
                 }
 
                 .command-palette-prompt {
-                    color: %s;
+                    color: @theme_accent;
                     font-family: 'Adwaita Sans', sans-serif;
                     font-size: 16px;
                     font-weight: 400;
@@ -315,7 +319,8 @@ namespace Pace {
                 }
 
                 .command-palette-entry {
-                    color: %s;
+                    color: @text_correct;
+                    caret-color: @theme_accent;
                     font-family: 'Adwaita Sans', sans-serif;
                     font-size: 15px;
                     background: transparent;
@@ -333,6 +338,7 @@ namespace Pace {
 
                 .command-palette-list {
                     background-color: transparent;
+                    padding-bottom: 6px;
                 }
 
                 .command-palette-row {
@@ -344,95 +350,35 @@ namespace Pace {
                 }
 
                 .command-palette-row:hover {
-                    background-color: %s;
+                    background-color: @theme_sub_surface;
+                }
+
+                .command-palette-row:selected {
+                    background-color: @text_correct;
+                }
+
+                .command-palette-row:selected .command-row-title {
+                    color: @theme_surface;
                 }
 
                 .command-row-title {
                     font-family: 'Adwaita Sans', sans-serif;
                     font-size: 14px;
                     font-weight: 500;
-                    color: %s;
+                    color: @text_correct;
                 }
 
-                .command-palette-row:selected .command-row-title {
-                    color: %s;
+                .command-palette-empty {
+                    padding: 12px 18px;
+                    color: @text_muted;
                 }
             """,
-                bg_color, accent_color, accent_color, text_color, error_color, overflow_color, text_muted_color, text_subtle_color, accent_color,
-                bg_color, text_color,
-                text_muted_color,
-                text_color,
-                accent_color,
-                accent_color,
-                text_muted_color,
-                text_color,
-                text_subtle_color, surface_color, border_color,
-                text_muted_color,
-                text_muted_color,
-                accent_color,
-                accent_color, surface_color, border_color,
-                text_muted_color,
-                text_color,
-                accent_color,
-                text_color,
-                text_subtle_color,
-                accent_color, surface_color,
-                error_color, surface_color, border_color,
-                text_color, error_color, error_color,
-                card_bg_color, border_color,
-                text_subtle_color,
-                accent_color,
-                text_color,
-                card_bg_color, border_color,
-                text_muted_color,
-                text_color,
-                text_muted_color, border_color,
-                card_bg_color, border_color,
-                card_hover_bg_color,
-                text_subtle_color,
-                text_color,
-                accent_color,
-                text_muted_color,
-                text_color,
-                text_muted_color,
-                surface_color, border_color,
-                border_color,
-                accent_color,
-                text_color,
-                sub_surface_color,
-                text_color,
-                accent_color
+                bg_color, accent_color, accent_color, text_color, error_color, overflow_color,
+                text_muted_color, text_subtle_color, accent_color,
+                surface_color, sub_surface_color, border_color,
+                card_bg_color, card_hover_bg_color
             );
 
-            int r = (int) Math.round (color_caret.red * 255.0);
-            int g = (int) Math.round (color_caret.green * 255.0);
-            int b = (int) Math.round (color_caret.blue * 255.0);
-
-            sb.append_printf ("""
-                .command-palette-list { padding-bottom: 6px; }
-                .command-palette-row:selected { background-color: %s; }
-                .command-palette-row:selected .command-row-title { color: %s; }
-                .command-palette-entry { caret-color: %s; }
-                .command-palette-empty { padding: 12px 18px; color: %s; }
-                .language-badge, .language-badge image { color: %s; }
-                .language-badge:hover, .language-badge:hover image { color: %s; }
-                .pb-badge {
-                    color: %s;
-                    background-color: rgba(%d, %d, %d, 0.12);
-                    border: 1px solid rgba(%d, %d, %d, 0.35);
-                }
-                .wpm-hero-val,
-                .acc-hero-val,
-                .stat-val,
-                .stats-card-val,
-                .stats-vital-val,
-                .momentum-best,
-                .stats-filter-pill.active,
-                .hist-col-wpm {
-                    color: %s;
-                }
-            """, text_color, surface_color, accent_color, text_muted_color, text_muted_color, text_color,
-                 accent_color, r, g, b, r, g, b, accent_color);
             return sb.str;
         }
     }
