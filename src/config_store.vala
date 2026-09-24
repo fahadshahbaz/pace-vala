@@ -54,160 +54,64 @@ namespace Pace {
                 return;
             }
 
-            try {
-                if (kf.has_key ("Theme", "id")) {
-                    string tid = kf.get_string ("Theme", "id");
-                    if (tid != null && tid.length > 0) theme_id = tid;
-                }
-            } catch (GLib.Error e) {
-                debug ("Invalid Theme.id in config: %s", e.message);
-            }
+            string tid = get_string_val (kf, "Theme", "id", theme_id);
+            if (tid.length > 0) theme_id = tid;
 
-            try {
-                if (kf.has_key ("Mode", "type")) {
-                    string m = kf.get_string ("Mode", "type");
-                    if (m == "time") {
-                        mode = TestMode.TIME;
-                    } else if (m == "zen") {
-                        mode = TestMode.ZEN;
-                    } else {
-                        mode = TestMode.WORDS;
-                    }
-                }
-            } catch (GLib.Error e) {
-                debug ("Invalid Mode.type in config: %s", e.message);
-            }
+            string m = get_string_val (kf, "Mode", "type", "words");
+            mode = (m == "time") ? TestMode.TIME : ((m == "zen") ? TestMode.ZEN : TestMode.WORDS);
 
-            try {
-                if (kf.has_key ("Mode", "word_limit")) {
-                    int wl = kf.get_integer ("Mode", "word_limit");
-                    if (wl == 10 || wl == 25 || wl == 50 || wl == 100) {
-                        word_limit = wl;
-                    }
-                }
-            } catch (GLib.Error e) {
-                debug ("Invalid Mode.word_limit in config: %s", e.message);
-            }
+            int wl = get_int_val (kf, "Mode", "word_limit", word_limit);
+            if (wl == 10 || wl == 25 || wl == 50 || wl == 100) word_limit = wl;
 
-            try {
-                if (kf.has_key ("Mode", "time_limit")) {
-                    int tl = kf.get_integer ("Mode", "time_limit");
-                    if (tl == 15 || tl == 30 || tl == 60 || tl == 120) {
-                        time_limit = tl;
-                    }
-                }
-            } catch (GLib.Error e) {
-                debug ("Invalid Mode.time_limit in config: %s", e.message);
-            }
+            int tl = get_int_val (kf, "Mode", "time_limit", time_limit);
+            if (tl == 15 || tl == 30 || tl == 60 || tl == 120) time_limit = tl;
 
-            try {
-                if (kf.has_key ("Typing", "language")) {
-                    string lang = kf.get_string ("Typing", "language");
-                    if (lang == "english_1k" || lang == "english_200") {
-                        language = lang;
-                    }
-                }
-            } catch (GLib.Error e) {
-                debug ("Invalid Typing.language in config: %s", e.message);
-            }
+            string lang = get_string_val (kf, "Typing", "language", language);
+            if (lang == "english_1k" || lang == "english_200") language = lang;
 
-            try {
-                if (kf.has_key ("Typing", "punctuation")) {
-                    punctuation = kf.get_boolean ("Typing", "punctuation");
-                }
-            } catch (GLib.Error e) {
-                debug ("Invalid Typing.punctuation in config: %s", e.message);
-            }
+            punctuation = get_bool_val (kf, "Typing", "punctuation", punctuation);
+            numbers = get_bool_val (kf, "Typing", "numbers", numbers);
+            smooth_caret = get_bool_val (kf, "Caret", "smooth", smooth_caret);
 
-            try {
-                if (kf.has_key ("Typing", "numbers")) {
-                    numbers = kf.get_boolean ("Typing", "numbers");
-                }
-            } catch (GLib.Error e) {
-                debug ("Invalid Typing.numbers in config: %s", e.message);
-            }
+            string s = get_string_val (kf, "Caret", "style", "line");
+            caret_style = (s == "block") ? CaretStyle.BLOCK : ((s == "underline") ? CaretStyle.UNDERLINE : CaretStyle.LINE);
 
-            try {
-                if (kf.has_key ("Caret", "smooth")) {
-                    smooth_caret = kf.get_boolean ("Caret", "smooth");
-                }
-            } catch (GLib.Error e) {
-                debug ("Invalid Caret.smooth in config: %s", e.message);
-            }
+            int fs = get_int_val (kf, "Appearance", "font_size", font_size);
+            if (fs >= 0 && fs <= 72) font_size = fs;
 
-            try {
-                if (kf.has_key ("Caret", "style")) {
-                    string s = kf.get_string ("Caret", "style");
-                    if (s == "block") caret_style = CaretStyle.BLOCK;
-                    else if (s == "underline") caret_style = CaretStyle.UNDERLINE;
-                    else caret_style = CaretStyle.LINE;
-                }
-            } catch (GLib.Error e) {
-                debug ("Invalid Caret.style in config: %s", e.message);
-            }
+            int w = get_int_val (kf, "Window", "width", window_width);
+            if (w >= 400 && w <= 7680) window_width = w;
 
-            try {
-                if (kf.has_key ("Appearance", "font_size")) {
-                    int fs = kf.get_integer ("Appearance", "font_size");
-                    if (fs >= 0 && fs <= 72) {
-                        font_size = fs;
-                    }
-                }
-            } catch (GLib.Error e) {
-                debug ("Invalid Appearance.font_size in config: %s", e.message);
-            }
+            int h = get_int_val (kf, "Window", "height", window_height);
+            if (h >= 300 && h <= 4320) window_height = h;
 
-            try {
-                if (kf.has_key ("Window", "width")) {
-                    int w = kf.get_integer ("Window", "width");
-                    if (w >= 400 && w <= 7680) {
-                        window_width = w;
-                    }
-                }
-            } catch (GLib.Error e) {
-                debug ("Invalid Window.width in config: %s", e.message);
-            }
+            window_maximized = get_bool_val (kf, "Window", "maximized", window_maximized);
 
-            try {
-                if (kf.has_key ("Window", "height")) {
-                    int h = kf.get_integer ("Window", "height");
-                    if (h >= 300 && h <= 4320) {
-                        window_height = h;
-                    }
-                }
-            } catch (GLib.Error e) {
-                debug ("Invalid Window.height in config: %s", e.message);
-            }
+            string sc = get_string_val (kf, "Sound", "click", sound_click);
+            if (sc == "off" || sc == "nk_creams") sound_click = sc;
 
-            try {
-                if (kf.has_key ("Window", "maximized")) {
-                    window_maximized = kf.get_boolean ("Window", "maximized");
-                }
-            } catch (GLib.Error e) {
-                debug ("Invalid Window.maximized in config: %s", e.message);
-            }
+            double v = get_double_val (kf, "Sound", "volume", sound_volume);
+            if (v >= 0.0 && v <= 1.0) sound_volume = v;
+        }
 
-            try {
-                if (kf.has_key ("Sound", "click")) {
-                    string sc = kf.get_string ("Sound", "click");
-                    if (sc == "off" || sc == "nk_creams") {
-                        sound_click = sc;
-                    }
-                }
-            } catch (GLib.Error e) {
-                debug ("Invalid Sound.click in config: %s", e.message);
-            }
+        private string get_string_val (GLib.KeyFile kf, string group, string key, string def) {
+            try { return kf.has_key (group, key) ? kf.get_string (group, key) : def; }
+            catch (GLib.Error e) { return def; }
+        }
 
-            try {
-                if (kf.has_key ("Sound", "volume")) {
-                    double v = kf.get_double ("Sound", "volume");
-                    if (v >= 0.0 && v <= 1.0) {
-                        sound_volume = v;
-                    }
-                }
-            } catch (GLib.Error e) {
-                debug ("Invalid Sound.volume in config: %s", e.message);
-            }
+        private int get_int_val (GLib.KeyFile kf, string group, string key, int def) {
+            try { return kf.has_key (group, key) ? kf.get_integer (group, key) : def; }
+            catch (GLib.Error e) { return def; }
+        }
+
+        private bool get_bool_val (GLib.KeyFile kf, string group, string key, bool def) {
+            try { return kf.has_key (group, key) ? kf.get_boolean (group, key) : def; }
+            catch (GLib.Error e) { return def; }
+        }
+
+        private double get_double_val (GLib.KeyFile kf, string group, string key, double def) {
+            try { return kf.has_key (group, key) ? kf.get_double (group, key) : def; }
+            catch (GLib.Error e) { return def; }
         }
 
         public void save () {
