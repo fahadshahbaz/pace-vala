@@ -357,28 +357,6 @@ namespace Pace {
                 .command-palette-row:selected .command-row-title {
                     color: %s;
                 }
-
-                .command-row-desc {
-                    font-family: 'Adwaita Sans', sans-serif;
-                    font-size: 12px;
-                    color: %s;
-                }
-
-                .command-badge {
-                    font-family: 'Adwaita Sans', sans-serif;
-                    font-size: 11px;
-                    font-weight: 600;
-                    color: %s;
-                    background-color: %s;
-                    border: 1px solid %s;
-                    border-radius: 4px;
-                    padding: 2px 6px;
-                }
-
-                .command-palette-footer {
-                    border-top: 1px solid %s;
-                    padding: 8px 16px;
-                }
             """,
                 bg_color, accent_color, accent_color, text_color, error_color, overflow_color, text_muted_color, text_subtle_color, accent_color,
                 bg_color, text_color,
@@ -423,10 +401,7 @@ namespace Pace {
                 text_color,
                 sub_surface_color,
                 text_color,
-                accent_color,
-                text_muted_color,
-                text_subtle_color, bg_color, border_color,
-                border_color
+                accent_color
             );
 
             int r = (int) Math.round (color_caret.red * 255.0);

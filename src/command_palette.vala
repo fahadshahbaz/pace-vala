@@ -7,19 +7,17 @@ namespace Pace {
         public string title;
         public string subtitle;
         public string category;
-        public string badge;
         public string? swatch;
         public CommandCallback? action;
         public CommandActive? active;
 
-        public CommandItem (string id, string title, string subtitle, string category, string badge,
+        public CommandItem (string id, string title, string subtitle, string category, string badge = "",
                             owned CommandCallback? action = null, owned CommandActive? active = null,
                             string? swatch = null) {
             this.id = id;
             this.title = title;
             this.subtitle = subtitle;
             this.category = category;
-            this.badge = badge;
             this.action = (owned) action;
             this.active = (owned) active;
             this.swatch = swatch;
