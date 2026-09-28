@@ -274,6 +274,10 @@ namespace Pace {
             cfg.save ();
         }
 
+        public void next_theme () {
+            ThemeManager.get_default ().next_theme ();
+        }
+
         private void setup_ui () {
             var root = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
 
@@ -804,6 +808,15 @@ namespace Pace {
                 return false;
             }
 
+            // Shift+Tab switches to next theme
+            if (keyval == Gdk.Key.ISO_Left_Tab ||
+                (keyval == Gdk.Key.Tab && (state & Gdk.ModifierType.SHIFT_MASK) != 0)) {
+                if (!command_palette.is_open) {
+                    next_theme ();
+                    return true;
+                }
+            }
+
             // Tab opens the command line; retain Ctrl+K as an alias.
             if ((keyval == Gdk.Key.Tab && (state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK)) == 0) ||
                 ((state & Gdk.ModifierType.CONTROL_MASK) != 0 && (keyval == Gdk.Key.k || keyval == Gdk.Key.K))) {
@@ -852,7 +865,7 @@ namespace Pace {
 
             // On stats page: Escape returns to typing
             if (stack.visible_child_name == "stats") {
-                if (keyval == Gdk.Key.Escape || keyval == Gdk.Key.ISO_Left_Tab) {
+                if (keyval == Gdk.Key.Escape) {
                     switch_to_typing ();
                     return true;
                 }
@@ -886,16 +899,15 @@ namespace Pace {
                     repeat_test ();
                     return true;
                 }
-                if (keyval == Gdk.Key.space || keyval == Gdk.Key.Escape || keyval == Gdk.Key.ISO_Left_Tab) {
+                if (keyval == Gdk.Key.space || keyval == Gdk.Key.Escape) {
                     restart_test ();
                     return true;
                 }
                 return true;
             }
 
-            // Escape restarts; Shift+Tab remains a quick-restart alias.
-            if (keyval == Gdk.Key.ISO_Left_Tab || keyval == Gdk.Key.Escape ||
-                (keyval == Gdk.Key.Tab && (state & Gdk.ModifierType.SHIFT_MASK) != 0)) {
+            // Escape restarts test
+            if (keyval == Gdk.Key.Escape) {
                 restart_test ();
                 return true;
             }

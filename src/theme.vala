@@ -545,5 +545,20 @@ namespace Pace {
             cfg.save ();
             theme_changed (current_theme);
         }
+
+        public void next_theme () {
+            if (themes.length == 0) {
+                return;
+            }
+            int cur_idx = -1;
+            for (int i = 0; i < (int) themes.length; i++) {
+                if (themes[i].id == current_theme.id) {
+                    cur_idx = i;
+                    break;
+                }
+            }
+            int next_idx = (cur_idx + 1) % (int) themes.length;
+            set_theme (themes[next_idx]);
+        }
     }
 }

@@ -33,7 +33,8 @@
 ### While Typing
 
 - `Tab` or `Ctrl+K`: Toggle Command Palette
-- `Escape` or `Shift+Tab`: Restart test with new words
+- `Escape`: Restart test with new words
+- `Shift+Tab`: Switch to next theme
 - `Ctrl+Backspace`: Delete entire word
 - `Backspace`: Delete character
 

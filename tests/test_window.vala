@@ -495,15 +495,36 @@ namespace Pace.WindowTests {
             assert (f.engine.state == EngineState.COMPLETED);
         });
 
-        Test.add_func ("/window/shortcuts/shift_tab_restart", () => {
+        Test.add_func ("/window/shortcuts/escape_restart", () => {
             var f = new TestFixture ();
             f.type_char ('c');
             assert (f.engine.state == EngineState.RUNNING);
 
-            bool handled = f.send_key (Gdk.Key.ISO_Left_Tab, Gdk.ModifierType.SHIFT_MASK);
+            bool handled = f.send_key (Gdk.Key.Escape, 0);
             assert (handled);
             assert (f.engine.state == EngineState.IDLE);
             assert (f.stack.visible_child_name == "typing");
+        });
+
+        Test.add_func ("/window/shortcuts/shift_tab_switch_theme", () => {
+            var f = new TestFixture ();
+            var tm = ThemeManager.get_default ();
+            string initial_theme_id = tm.current_theme.id;
+
+            bool handled = f.send_key (Gdk.Key.ISO_Left_Tab, Gdk.ModifierType.SHIFT_MASK);
+            assert (handled);
+            assert (tm.current_theme.id != initial_theme_id);
+
+            // Also test Tab with SHIFT_MASK
+            string second_theme_id = tm.current_theme.id;
+            handled = f.send_key (Gdk.Key.Tab, Gdk.ModifierType.SHIFT_MASK);
+            assert (handled);
+            assert (tm.current_theme.id != second_theme_id);
+            assert (tm.current_theme.id != initial_theme_id);
+
+            // Verify config store persistence of theme
+            var cfg = ConfigStore.get_default ();
+            assert (cfg.theme_id == tm.current_theme.id);
         });
 
         Test.add_func ("/window/results/dribbble_bento_and_chart_display", () => {
@@ -1162,11 +1183,7 @@ namespace Pace.WindowTests {
             for (int cycle = 0; cycle < 100; cycle++) {
                 f.type_char ('x');
                 assert (f.engine.state == EngineState.RUNNING);
-                if (cycle % 2 == 0) {
-                    f.send_key (Gdk.Key.Escape, 0);
-                } else {
-                    f.send_key (Gdk.Key.ISO_Left_Tab, Gdk.ModifierType.SHIFT_MASK);
-                }
+                f.send_key (Gdk.Key.Escape, 0);
                 assert (f.engine.state == EngineState.IDLE);
                 assert (f.engine.total_keystrokes == 0);
                 assert (f.stack.visible_child_name == "typing");
