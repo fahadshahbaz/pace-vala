@@ -125,9 +125,10 @@ namespace Pace {
 
         private static string[]? cached_words_200 = null;
         private static string[]? cached_words_1k = null;
+        private static string[]? cached_words_5k = null;
 
         public Engine (string initial_language = "english_1k") {
-            if (initial_language == "english_200" || initial_language == "english_1k") {
+            if (initial_language == "english_200" || initial_language == "english_1k" || initial_language == "english_5k") {
                 language = initial_language;
             }
             words = new GenericArray<WordItem> ();
@@ -148,7 +149,7 @@ namespace Pace {
         }
 
         public void change_language (string lang, bool should_reset = true) {
-            if (lang != "english_200" && lang != "english_1k") return;
+            if (lang != "english_200" && lang != "english_1k" && lang != "english_5k") return;
             if (language == lang && dictionary != null && dictionary.length > 0) return;
             language = lang;
             load_dictionary ();
@@ -168,11 +169,18 @@ namespace Pace {
                 dictionary = cached_words_1k;
                 return;
             }
+            if (language == "english_5k" && cached_words_5k != null) {
+                dictionary = cached_words_5k;
+                return;
+            }
 
             try {
-                string res_path = (language == "english_200")
-                    ? "/com/github/fahadshahbaz/pace/words/english_200.txt"
-                    : "/com/github/fahadshahbaz/pace/words/english_1k.txt";
+                string res_path = "/com/github/fahadshahbaz/pace/words/english_1k.txt";
+                if (language == "english_200") {
+                    res_path = "/com/github/fahadshahbaz/pace/words/english_200.txt";
+                } else if (language == "english_5k") {
+                    res_path = "/com/github/fahadshahbaz/pace/words/english_5k.txt";
+                }
                 var bytes = resources_lookup_data (res_path, ResourceLookupFlags.NONE);
                 size_t size = bytes.get_size ();
                 unowned uint8[] data = bytes.get_data ();
@@ -192,6 +200,9 @@ namespace Pace {
                 if (language == "english_200") {
                     cached_words_200 = (owned) loaded;
                     dictionary = cached_words_200;
+                } else if (language == "english_5k") {
+                    cached_words_5k = (owned) loaded;
+                    dictionary = cached_words_5k;
                 } else {
                     cached_words_1k = (owned) loaded;
                     dictionary = cached_words_1k;
@@ -384,11 +395,14 @@ namespace Pace {
                     do {
                         int idx = Random.int_range (0, dictionary.length);
                         pick = dictionary[idx];
+                        if (!punctuation_enabled && pick == "I") {
+                            continue;
+                        }
                     } while (pick == last_word && dictionary.length > 1);
                 }
 
                 last_word = pick;
-                string final_text = punctuation_enabled ? format_word_punctuated (pick, i == count - 1) : pick;
+                string final_text = punctuation_enabled ? format_word_punctuated (pick, i == count - 1) : pick.down ();
                 words.add (new WordItem (final_text));
             }
 
@@ -713,11 +727,14 @@ namespace Pace {
                     do {
                         int idx = Random.int_range (0, dictionary.length);
                         pick = dictionary[idx];
+                        if (!punctuation_enabled && pick == "I") {
+                            continue;
+                        }
                     } while (pick == last_word && dictionary.length > 1);
                 }
 
                 last_word = pick;
-                string final_text = punctuation_enabled ? format_word_punctuated (pick, false) : pick;
+                string final_text = punctuation_enabled ? format_word_punctuated (pick, false) : pick.down ();
                 words.add (new WordItem (final_text));
             }
         }

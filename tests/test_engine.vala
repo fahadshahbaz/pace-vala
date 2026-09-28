@@ -56,10 +56,17 @@ namespace Pace.Tests {
             var engine = new Engine ();
             engine.change_language ("english_200");
             assert (engine.language == "english_200");
-            assert (engine.get_dictionary_size () == 246);
+            assert (engine.get_dictionary_size () == 200);
             engine.change_language ("english_1k");
             assert (engine.language == "english_1k");
             assert (engine.get_dictionary_size () == 1000);
+        });
+
+        Test.add_func ("/tier1/dictionary/switch_to_english_5k", () => {
+            var engine = new Engine ();
+            engine.change_language ("english_5k");
+            assert (engine.language == "english_5k");
+            assert (engine.get_dictionary_size () == 5000);
         });
 
         // --- 1. Keystroke Matching ---
@@ -1505,6 +1512,20 @@ namespace Pace.Tests {
                 }
             }
             assert (has_punc);
+        });
+
+        Test.add_func ("/engine/punctuation/english_5k_lowercase_when_punctuation_disabled", () => {
+            var engine = new Engine ();
+            engine.change_language ("english_5k");
+            engine.set_punctuation (false);
+            engine.reset (TestMode.WORDS, 100);
+            for (int i = 0; i < engine.words.length; i++) {
+                string word = engine.words[i].text;
+                for (int c = 0; c < word.char_count (); c++) {
+                    unichar ch = word.get_char (word.index_of_nth_char (c));
+                    assert (!ch.isupper ());
+                }
+            }
         });
 
         Test.add_func ("/engine/punctuation/keystroke_matching_with_punctuation", () => {

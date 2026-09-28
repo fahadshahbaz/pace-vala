@@ -549,9 +549,13 @@ namespace Pace.WindowTests {
             assert (f.stack.visible_child_name == "typing");
             assert (f.engine.state == EngineState.IDLE);
 
-            // Space key on results
+            // Space key on results does not restart test
             f.complete_session ();
             handled = f.send_key (Gdk.Key.space, 0);
+            assert (f.stack.visible_child_name == "results");
+
+            // Escape key on results goes to next test
+            handled = f.send_key (Gdk.Key.Escape, 0);
             assert (handled);
             assert (f.stack.visible_child_name == "typing");
             assert (f.engine.state == EngineState.IDLE);
@@ -1438,9 +1442,11 @@ namespace Pace.WindowTests {
             assert (f.engine.current_word_index == 0);
             assert (f.engine.total_keystrokes == 0);
 
-            // Space from results starts a fresh shuffled test.
+            // Space from results does not restart test; Escape does.
             f.complete_session ();
-            assert (f.send_key (Gdk.Key.space));
+            f.send_key (Gdk.Key.space);
+            assert (f.stack.visible_child_name == "results");
+            assert (f.send_key (Gdk.Key.Escape));
             assert (f.stack.visible_child_name == "typing");
             assert (f.engine.state == EngineState.IDLE);
 
@@ -1764,6 +1770,40 @@ namespace Pace.WindowTests {
 
             f.window.destroy ();
             FileUtils.unlink (test_conf);
+        });
+
+        Test.add_func ("/window/language/switch_and_command_palette", () => {
+            var f = new TestFixture ();
+            var palette = f.window.get_command_palette ();
+            var items = palette.get_all_commands ();
+            bool found_200 = false;
+            bool found_1k = false;
+            bool found_5k = false;
+
+            foreach (var item in items) {
+                if (item.id == "lang-english-200") {
+                    found_200 = true;
+                    item.action ();
+                    assert (f.engine.language == "english_200");
+                    assert (f.engine.get_dictionary_size () == 200);
+                } else if (item.id == "lang-english-5k") {
+                    found_5k = true;
+                    item.action ();
+                    assert (f.engine.language == "english_5k");
+                    assert (f.engine.get_dictionary_size () == 5000);
+                } else if (item.id == "lang-english-1k") {
+                    found_1k = true;
+                    item.action ();
+                    assert (f.engine.language == "english_1k");
+                    assert (f.engine.get_dictionary_size () == 1000);
+                }
+            }
+
+            assert (found_200);
+            assert (found_1k);
+            assert (found_5k);
+
+            f.window.destroy ();
         });
 
         Test.add_func ("/window/persistence/config_store_corrupted_fallback", () => {

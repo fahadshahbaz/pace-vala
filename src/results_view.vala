@@ -161,7 +161,7 @@ namespace Pace {
             action_box.margin_top = 8;
             action_box.add_css_class ("results-actions-row");
 
-            restart_btn = create_action_button ("pace-arrow-right-symbolic", "Next Test (Esc / Space)");
+            restart_btn = create_action_button ("pace-arrow-right-symbolic", "Next Test (Esc)");
             restart_btn.clicked.connect (() => {
                 restart_requested ();
             });

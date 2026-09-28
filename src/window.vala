@@ -207,7 +207,10 @@ namespace Pace {
             cfg.language = lang;
             cfg.save ();
             if (language_badge_label != null) {
-                language_badge_label.set_text (lang == "english_1k" ? "english 1k" : "english 200");
+                string display_lang = "english 200";
+                if (lang == "english_1k") display_lang = "english 1k";
+                else if (lang == "english_5k") display_lang = "english 5k";
+                language_badge_label.set_text (display_lang);
             }
             restart_test ();
         }
@@ -276,12 +279,22 @@ namespace Pace {
             var globe = new Gtk.Image.from_icon_name ("pace-globe-symbolic");
             globe.pixel_size = 16;
             language_badge.append (globe);
-            language_badge_label = new Gtk.Label (engine.language == "english_1k" ? "english 1k" : "english 200");
+            string initial_lang_text = "english 200";
+            if (engine.language == "english_1k") initial_lang_text = "english 1k";
+            else if (engine.language == "english_5k") initial_lang_text = "english 5k";
+            language_badge_label = new Gtk.Label (initial_lang_text);
             language_badge.append (language_badge_label);
 
             var badge_click = new Gtk.GestureClick ();
             badge_click.released.connect (() => {
-                string next_lang = (engine.language == "english_1k") ? "english_200" : "english_1k";
+                string next_lang = "english_200";
+                if (engine.language == "english_200") {
+                    next_lang = "english_1k";
+                } else if (engine.language == "english_1k") {
+                    next_lang = "english_5k";
+                } else {
+                    next_lang = "english_200";
+                }
                 set_language (next_lang);
             });
             language_badge.add_controller (badge_click);
@@ -431,6 +444,18 @@ namespace Pace {
 
             // 4. Languages
             command_palette.add_command (new CommandItem (
+                "lang-english-200",
+                "Language > english 200",
+                "200 common English words (Monkeytype)",
+                "Language",
+                "200",
+                () => {
+                    set_language ("english_200");
+                },
+                () => engine.language == "english_200"
+            ));
+
+            command_palette.add_command (new CommandItem (
                 "lang-english-1k",
                 "Language > english 1k",
                 "1000 common English words (Monkeytype)",
@@ -443,15 +468,15 @@ namespace Pace {
             ));
 
             command_palette.add_command (new CommandItem (
-                "lang-english-200",
-                "Language > english 200",
-                "200 common English words (simple)",
+                "lang-english-5k",
+                "Language > english 5k",
+                "5000 common English words (Monkeytype)",
                 "Language",
-                "200",
+                "5k",
                 () => {
-                    set_language ("english_200");
+                    set_language ("english_5k");
                 },
-                () => engine.language == "english_200"
+                () => engine.language == "english_5k"
             ));
 
             // Modifiers
@@ -696,7 +721,7 @@ namespace Pace {
                     repeat_test ();
                     return true;
                 }
-                if (keyval == Gdk.Key.space || keyval == Gdk.Key.Escape || keyval == Gdk.Key.ISO_Left_Tab) {
+                if (keyval == Gdk.Key.Escape || keyval == Gdk.Key.ISO_Left_Tab) {
                     restart_test ();
                     return true;
                 }

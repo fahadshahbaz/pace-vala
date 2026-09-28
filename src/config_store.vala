@@ -68,7 +68,7 @@ namespace Pace {
             if (tl == 15 || tl == 30 || tl == 60 || tl == 120) time_limit = tl;
 
             string lang = get_string_val (kf, "Typing", "language", language);
-            if (lang == "english_1k" || lang == "english_200") language = lang;
+            if (lang == "english_1k" || lang == "english_200" || lang == "english_5k") language = lang;
 
             punctuation = get_bool_val (kf, "Typing", "punctuation", punctuation);
             numbers = get_bool_val (kf, "Typing", "numbers", numbers);
