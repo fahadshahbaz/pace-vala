@@ -1,5 +1,6 @@
 namespace Pace {
     public enum CaretStyle { BLOCK, LINE, UNDERLINE }
+    public enum TextAlign { LEFT, CENTER, RIGHT, JUSTIFY }
     public class CanvasLine : Object {
         public int line_index;
         public int start_word_index;
@@ -71,11 +72,13 @@ namespace Pace {
         private double target_caret_y = 0.0;
         public bool smooth_caret { get; private set; default = true; }
         public CaretStyle caret_style { get; private set; default = CaretStyle.BLOCK; }
+        public TextAlign text_align { get; private set; default = TextAlign.LEFT; }
         public int font_size { get; private set; default = 0; }
         public const int[] PRESET_FONT_SIZES = { 26, 30, 36, 42 };
         public const int DEFAULT_FONT_SIZE = 30;
         public const int MIN_FONT_SIZE = 26;
         public const int MAX_FONT_SIZE = 42;
+        private double max_line_w = 0.0;
 
         public int get_effective_font_size () {
             return font_size > 0 ? font_size : DEFAULT_FONT_SIZE;
@@ -152,6 +155,33 @@ namespace Pace {
         public void change_caret_style (CaretStyle style) {
             caret_style = style;
             queue_draw ();
+        }
+
+        public void change_text_align (TextAlign align) {
+            if (text_align == align) return;
+            text_align = align;
+            invalidate_layout_cache ();
+            update_caret_target ();
+            if (!smooth_caret || engine.state == EngineState.IDLE) {
+                current_caret_x = target_caret_x;
+                current_caret_y = target_caret_y;
+            }
+            queue_draw ();
+        }
+
+        public double get_line_x (CanvasLine line) {
+            switch (text_align) {
+                case TextAlign.CENTER:
+                    double diff = max_line_w - line.width;
+                    return diff > 0.0 ? Math.floor (effective_margin_x + diff / 2.0) : effective_margin_x;
+                case TextAlign.RIGHT:
+                    double diff = max_line_w - line.width;
+                    return diff > 0.0 ? Math.floor (effective_margin_x + diff) : effective_margin_x;
+                case TextAlign.JUSTIFY:
+                case TextAlign.LEFT:
+                default:
+                    return effective_margin_x;
+            }
         }
 
         public void change_font_size (int pixels) {
@@ -340,6 +370,8 @@ namespace Pace {
             CanvasLine line = lines[k];
             target_caret_y = (double) k * line_pitch;
 
+            double line_x = get_line_x (line);
+
             int cur_idx = engine.current_word_index;
             int char_offset = 0;
 
@@ -355,7 +387,18 @@ namespace Pace {
                 char_offset += typed_len;
             }
 
-            target_caret_x = effective_margin_x + ((double) char_offset * char_width);
+            double extra_caret_x = 0.0;
+            if (text_align == TextAlign.JUSTIFY && line.line_index < (int) lines.length - 1) {
+                int num_spaces = line.end_word_index - line.start_word_index;
+                double extra_space = max_line_w - line.width;
+                if (num_spaces > 0 && extra_space > 0.0) {
+                    double space_add = extra_space / (double) num_spaces;
+                    int spaces_before = int.max (0, int.min (cur_idx, line.end_word_index) - line.start_word_index);
+                    extra_caret_x = spaces_before * space_add;
+                }
+            }
+
+            target_caret_x = line_x + ((double) char_offset * char_width) + extra_caret_x;
 
             if (!smooth_caret || Math.fabs (target_caret_y - current_caret_y) > 1.0 || engine.state == EngineState.IDLE) {
                 current_caret_x = target_caret_x;
@@ -491,9 +534,8 @@ namespace Pace {
             }
 
             // Optically center the text block within the canvas while strictly preserving safety buffer headroom:
-            double max_line_w = 0.0;
-            int check_count = int.min ((int) lines.length, 3);
-            for (int k = 0; k < check_count; k++) {
+            max_line_w = 0.0;
+            for (int k = 0; k < (int) lines.length; k++) {
                 if (lines[k].width > max_line_w) {
                     max_line_w = lines[k].width;
                 }
@@ -548,7 +590,7 @@ namespace Pace {
             int last_visible = int.min ((int) lines.length - 1, first_visible + 4);
 
             for (int l = first_visible; l <= last_visible; l++) {
-                render_line (snapshot, lines[l], effective_margin_x, l * line_pitch, (l == k));
+                render_line (snapshot, lines[l], get_line_x (lines[l]), l * line_pitch, (l == k));
             }
 
             // 4. Pop translation matrix and hardware clip
@@ -569,6 +611,11 @@ namespace Pace {
             int caret_byte_in_line = -1;
             int active_char_byte_start = -1;
             int active_char_byte_end = -1;
+
+            int num_spaces = line.end_word_index - line.start_word_index;
+            double extra_space = max_line_w - line.width;
+            double space_add = (num_spaces > 0 && extra_space > 0.0) ? (extra_space / (double) num_spaces) : 0.0;
+            bool justify_line = text_align == TextAlign.JUSTIFY && line.line_index < (int) lines.length - 1 && space_add > 0.0;
 
             for (int i = line.start_word_index; i <= line.end_word_index; i++) {
                 var w = engine.words[i];
@@ -608,7 +655,15 @@ namespace Pace {
                     }
 
                     if (i < line.end_word_index && !w.has_newline) {
+                        int sp_start = (int) text_builder.len;
                         text_builder.append (" ");
+                        int sp_end = (int) text_builder.len;
+                        if (justify_line) {
+                            var sp_attr = Pango.attr_letter_spacing_new ((int)(space_add * Pango.SCALE));
+                            sp_attr.start_index = (uint) sp_start;
+                            sp_attr.end_index = (uint) sp_end;
+                            attr_list.insert ((owned) sp_attr);
+                        }
                     }
                 } else if (i == engine.current_word_index) {
                     // Active word currently being typed
@@ -652,10 +707,17 @@ namespace Pace {
                     if (i < line.end_word_index) {
                         int sp_start = (int) text_builder.len;
                         text_builder.append (" ");
+                        int sp_end = (int) text_builder.len;
+                        if (justify_line) {
+                            var sp_attr = Pango.attr_letter_spacing_new ((int)(space_add * Pango.SCALE));
+                            sp_attr.start_index = (uint) sp_start;
+                            sp_attr.end_index = (uint) sp_end;
+                            attr_list.insert ((owned) sp_attr);
+                        }
                         if (typed_len == text_len) {
                             caret_byte_in_line = sp_start; // Caret sits over trailing space
                             active_char_byte_start = sp_start;
-                            active_char_byte_end = (int) text_builder.len;
+                            active_char_byte_end = sp_end;
                         }
                     } else {
                         if (typed_len == text_len) {
@@ -674,7 +736,15 @@ namespace Pace {
                     add_color_attr (attr_list, color_text_default, f_start, f_end);
 
                     if (i < line.end_word_index) {
+                        int sp_start = (int) text_builder.len;
                         text_builder.append (" ");
+                        int sp_end = (int) text_builder.len;
+                        if (justify_line) {
+                            var sp_attr = Pango.attr_letter_spacing_new ((int)(space_add * Pango.SCALE));
+                            sp_attr.start_index = (uint) sp_start;
+                            sp_attr.end_index = (uint) sp_end;
+                            attr_list.insert ((owned) sp_attr);
+                        }
                     }
                 }
             }
@@ -733,6 +803,9 @@ namespace Pace {
                 if (caret_visible && engine.state != EngineState.COMPLETED && engine.state != EngineState.FAILED) {
                     double cw = line.caret_char_width;
                     double cw_draw = (cw > 0) ? cw : char_width;
+                    if (caret_style == CaretStyle.BLOCK && cw_draw > char_width) {
+                        cw_draw = char_width;
+                    }
 
                     float caret_top = (float) current_caret_y + 2.0f;
                     float caret_width = (float) cw_draw;

@@ -929,6 +929,65 @@ namespace Pace.CanvasTests {
             canvas.snapshot (snapshot);
             assert (canvas.get_target_caret_x () == computed_x);
         });
+
+        Test.add_func ("/canvas/alignment/left_center_right_justify", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 25);
+            var canvas = new Canvas (engine);
+            var win = new Gtk.Window ();
+            win.set_child (canvas);
+            canvas.realize ();
+            canvas.allocate (800, 500, -1, null);
+
+            var snapshot = new Gtk.Snapshot ();
+            canvas.snapshot (snapshot);
+
+            unowned GenericArray<CanvasLine> lines = canvas.get_lines ();
+            assert (lines.length > 1);
+            CanvasLine l0 = lines[0];
+
+            // Default is LEFT
+            assert (canvas.text_align == TextAlign.LEFT);
+            double left_x = canvas.get_line_x (l0);
+            assert (left_x == canvas.get_margin_x ());
+            double caret_left = canvas.get_target_caret_x ();
+            assert (Math.fabs (caret_left - left_x) < 0.05);
+
+            // Change to CENTER
+            canvas.change_text_align (TextAlign.CENTER);
+            assert (canvas.text_align == TextAlign.CENTER);
+            canvas.snapshot (snapshot);
+            double center_x = canvas.get_line_x (l0);
+            assert (center_x >= left_x);
+            double caret_center = canvas.get_target_caret_x ();
+            assert (Math.fabs (caret_center - center_x) < 0.05);
+
+            // Change to RIGHT
+            canvas.change_text_align (TextAlign.RIGHT);
+            assert (canvas.text_align == TextAlign.RIGHT);
+            canvas.snapshot (snapshot);
+            double right_x = canvas.get_line_x (l0);
+            assert (right_x >= center_x);
+            double caret_right = canvas.get_target_caret_x ();
+            assert (Math.fabs (caret_right - right_x) < 0.05);
+
+            // Change to JUSTIFY
+            canvas.change_text_align (TextAlign.JUSTIFY);
+            assert (canvas.text_align == TextAlign.JUSTIFY);
+            canvas.snapshot (snapshot);
+            double justify_x = canvas.get_line_x (l0);
+            assert (justify_x == left_x);
+
+            // Type through word 0 and space
+            var w0 = engine.get_current_word ();
+            type_word_and_space (engine, w0.text);
+            canvas.snapshot (snapshot);
+            assert (canvas.get_target_caret_x () > justify_x);
+
+            // Restore LEFT
+            canvas.change_text_align (TextAlign.LEFT);
+            assert (canvas.text_align == TextAlign.LEFT);
+        });
     }
 
     public static int main (string[] args) {

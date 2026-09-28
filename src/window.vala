@@ -66,6 +66,7 @@ namespace Pace {
                 fs = 0;
             }
             canvas.change_font_size (fs);
+            canvas.change_text_align (config.text_align);
             canvas.margin_changed.connect (on_canvas_margin_changed);
 
             if (!icons_registered) {
@@ -256,6 +257,13 @@ namespace Pace {
 
         public void reset_font_size () {
             set_font_size (0);
+        }
+
+        public void set_text_align (TextAlign align) {
+            canvas.change_text_align (align);
+            var cfg = ConfigStore.get_default ();
+            cfg.text_align = align;
+            cfg.save ();
         }
 
         private void setup_ui () {
@@ -616,6 +624,43 @@ namespace Pace {
                     "",
                     () => set_font_size (option),
                     () => (option == Canvas.DEFAULT_FONT_SIZE && canvas.font_size == 0) || canvas.font_size == option
+                ));
+            }
+
+            // Text Alignment Settings
+            TextAlign[] align_options = {
+                TextAlign.LEFT,
+                TextAlign.CENTER,
+                TextAlign.RIGHT,
+                TextAlign.JUSTIFY
+            };
+            string[] align_ids = { "left", "center", "right", "justify" };
+            string[] align_titles = {
+                "Text align > Left (default)",
+                "Text align > Center",
+                "Text align > Right",
+                "Text align > Justify"
+            };
+            string[] align_descs = {
+                "Align typing test text to the left",
+                "Center typing test text horizontally",
+                "Align typing test text to the right",
+                "Justify typing test text evenly across lines"
+            };
+
+            for (int i = 0; i < align_options.length; i++) {
+                TextAlign opt = align_options[i];
+                string aid = align_ids[i];
+                string title = align_titles[i];
+                string desc = align_descs[i];
+                command_palette.add_command (new CommandItem (
+                    "text-align-" + aid,
+                    title,
+                    desc,
+                    "Appearance",
+                    "",
+                    () => set_text_align (opt),
+                    () => canvas.text_align == opt
                 ));
             }
 

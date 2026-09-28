@@ -2146,6 +2146,79 @@ namespace Pace.WindowTests {
             FileUtils.unlink (test_conf);
         });
 
+        Test.add_func ("/window/appearance/text_align_options_and_palette", () => {
+            string test_conf = "/tmp/pace_align_test_%ld.ini".printf ((long) GLib.get_real_time ());
+            FileUtils.unlink (test_conf);
+            var cfg = new ConfigStore (test_conf);
+            assert (cfg.text_align == TextAlign.LEFT);
+
+            var f = new TestFixture (cfg);
+            assert (f.canvas.text_align == TextAlign.LEFT);
+
+            var palette = f.window.get_command_palette ();
+            var card = palette.get_first_child ();
+            var entry = card.get_first_child ().get_first_child ().get_next_sibling () as Gtk.Entry;
+            assert (entry != null);
+
+            // Change to center via palette
+            palette.open ();
+            entry.text = "align center";
+            palette.activate_selected ();
+            assert (f.canvas.text_align == TextAlign.CENTER);
+            assert (cfg.text_align == TextAlign.CENTER);
+
+            // Change to right via palette
+            palette.open ();
+            entry.text = "align right";
+            palette.activate_selected ();
+            assert (f.canvas.text_align == TextAlign.RIGHT);
+            assert (cfg.text_align == TextAlign.RIGHT);
+
+            // Change to justify via palette
+            palette.open ();
+            entry.text = "align justify";
+            palette.activate_selected ();
+            assert (f.canvas.text_align == TextAlign.JUSTIFY);
+            assert (cfg.text_align == TextAlign.JUSTIFY);
+
+            // Change to left via palette
+            palette.open ();
+            entry.text = "align left";
+            palette.activate_selected ();
+            assert (f.canvas.text_align == TextAlign.LEFT);
+            assert (cfg.text_align == TextAlign.LEFT);
+
+            f.window.destroy ();
+            FileUtils.unlink (test_conf);
+        });
+
+        Test.add_func ("/window/persistence/text_align_config_persistence", () => {
+            string test_conf = "/tmp/pace_align_persist_%ld.ini".printf ((long) GLib.get_real_time ());
+            FileUtils.unlink (test_conf);
+
+            // Save center
+            var cfg = new ConfigStore (test_conf);
+            cfg.text_align = TextAlign.CENTER;
+            cfg.save ();
+
+            // Reload and verify
+            var cfg2 = new ConfigStore (test_conf);
+            assert (cfg2.text_align == TextAlign.CENTER);
+
+            var f = new TestFixture (cfg2);
+            assert (f.canvas.text_align == TextAlign.CENTER);
+
+            // Save justify
+            f.window.set_text_align (TextAlign.JUSTIFY);
+            assert (f.canvas.text_align == TextAlign.JUSTIFY);
+
+            var cfg3 = new ConfigStore (test_conf);
+            assert (cfg3.text_align == TextAlign.JUSTIFY);
+
+            f.window.destroy ();
+            FileUtils.unlink (test_conf);
+        });
+
         Test.add_func ("/window/modifiers/punctuation_toggle_and_config", () => {
             string test_conf = "/tmp/pace_punctuation_test_%ld.ini".printf ((long) GLib.get_real_time ());
             FileUtils.unlink (test_conf);

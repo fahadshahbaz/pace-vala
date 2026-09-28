@@ -14,6 +14,7 @@ namespace Pace {
         public bool smooth_caret { get; set; default = true; }
         public CaretStyle caret_style { get; set; default = CaretStyle.LINE; }
         public int font_size { get; set; default = 0; }
+        public TextAlign text_align { get; set; default = TextAlign.LEFT; }
         public int window_width { get; set; default = 1000; }
         public int window_height { get; set; default = 600; }
         public bool window_maximized { get; set; default = false; }
@@ -82,6 +83,12 @@ namespace Pace {
             int fs = get_int_val (kf, "Appearance", "font_size", font_size);
             if (fs >= 0 && fs <= 72) font_size = fs;
 
+            string ta = get_string_val (kf, "Appearance", "text_align", "left");
+            if (ta == "center") text_align = TextAlign.CENTER;
+            else if (ta == "right") text_align = TextAlign.RIGHT;
+            else if (ta == "justify") text_align = TextAlign.JUSTIFY;
+            else text_align = TextAlign.LEFT;
+
             int w = get_int_val (kf, "Window", "width", window_width);
             if (w >= 400 && w <= 7680) window_width = w;
 
@@ -137,6 +144,11 @@ namespace Pace {
             kf.set_string ("Caret", "style", style_str);
 
             kf.set_integer ("Appearance", "font_size", font_size);
+            string ta_str = "left";
+            if (text_align == TextAlign.CENTER) ta_str = "center";
+            else if (text_align == TextAlign.RIGHT) ta_str = "right";
+            else if (text_align == TextAlign.JUSTIFY) ta_str = "justify";
+            kf.set_string ("Appearance", "text_align", ta_str);
             kf.set_integer ("Window", "width", window_width);
             kf.set_integer ("Window", "height", window_height);
             kf.set_boolean ("Window", "maximized", window_maximized);
