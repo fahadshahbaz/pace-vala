@@ -11,7 +11,6 @@ namespace Pace {
 
         private Gtk.Button btn_mode_words;
         private Gtk.Button btn_mode_time;
-        private Gtk.Button btn_mode_zen;
         private Gtk.Button btn_modifier_punctuation;
         private Gtk.Button btn_modifier_numbers;
         private Gtk.Separator sep;
@@ -49,14 +48,8 @@ namespace Pace {
                 mode_selected (TestMode.TIME);
             });
 
-            btn_mode_zen = create_mode_button ("zen", "Zen Freeform Mode", "pace-zen-symbolic");
-            btn_mode_zen.clicked.connect (() => {
-                mode_selected (TestMode.ZEN);
-            });
-
             cat_box.append (btn_mode_words);
             cat_box.append (btn_mode_time);
-            cat_box.append (btn_mode_zen);
             append (cat_box);
 
             // Separator divider
@@ -160,22 +153,17 @@ namespace Pace {
             // Category Buttons Active State
             btn_mode_words.remove_css_class ("active");
             btn_mode_time.remove_css_class ("active");
-            btn_mode_zen.remove_css_class ("active");
 
             if (current_mode == TestMode.WORDS) {
                 btn_mode_words.add_css_class ("active");
                 limits_stack.visible = true;
                 sep.visible = true;
                 limits_stack.visible_child_name = "words";
-            } else if (current_mode == TestMode.TIME) {
+            } else {
                 btn_mode_time.add_css_class ("active");
                 limits_stack.visible = true;
                 sep.visible = true;
                 limits_stack.visible_child_name = "time";
-            } else {
-                btn_mode_zen.add_css_class ("active");
-                limits_stack.visible = false;
-                sep.visible = false;
             }
 
             // Word Limit Buttons Active State

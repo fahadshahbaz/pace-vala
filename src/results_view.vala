@@ -213,9 +213,7 @@ namespace Pace {
                 ? "practice / english"
                 : ((engine.mode == TestMode.WORDS)
                     ? "words %d / english".printf (engine.mode_limit)
-                    : ((engine.mode == TestMode.TIME)
-                        ? "time %ds / english".printf (engine.mode_limit)
-                        : "zen / english"));
+                    : "time %ds / english".printf (engine.mode_limit));
             result_type_value.set_text (type_str);
 
             result_raw_value.set_text ("%d".printf (raw_wpm));
@@ -243,7 +241,7 @@ namespace Pace {
             result_time_value.set_text ("%.0fs".printf (elapsed));
 
             // Query PB for current mode & limit
-            string query_mode = (engine.mode == TestMode.WORDS) ? "words" : ((engine.mode == TestMode.TIME) ? "time" : "zen");
+            string query_mode = (engine.mode == TestMode.WORDS) ? "words" : "time";
             double pb_wpm = StatsStore.get_default ().get_best_wpm_for (query_mode, engine.mode_limit);
 
             // Populate Cairo timeline curve with PB reference

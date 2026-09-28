@@ -60,7 +60,7 @@ namespace Pace {
             if (tid.length > 0) theme_id = tid;
 
             string m = get_string_val (kf, "Mode", "type", "words");
-            mode = (m == "time") ? TestMode.TIME : ((m == "zen") ? TestMode.ZEN : TestMode.WORDS);
+            mode = (m == "time") ? TestMode.TIME : TestMode.WORDS;
 
             int wl = get_int_val (kf, "Mode", "word_limit", word_limit);
             if (wl == 10 || wl == 25 || wl == 50 || wl == 100) word_limit = wl;
@@ -128,7 +128,7 @@ namespace Pace {
             var kf = new GLib.KeyFile ();
 
             kf.set_string ("Theme", "id", theme_id);
-            string mode_str = (mode == TestMode.TIME) ? "time" : ((mode == TestMode.ZEN) ? "zen" : "words");
+            string mode_str = (mode == TestMode.TIME) ? "time" : "words";
             kf.set_string ("Mode", "type", mode_str);
             kf.set_integer ("Mode", "word_limit", word_limit);
             kf.set_integer ("Mode", "time_limit", time_limit);

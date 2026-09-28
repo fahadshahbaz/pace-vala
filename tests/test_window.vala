@@ -18,7 +18,6 @@ namespace Pace.WindowTests {
 
         public Gtk.Button btn_words;
         public Gtk.Button btn_time;
-        public Gtk.Button btn_zen;
         public Gtk.Stack limits_stack;
         public Gtk.Button[] word_buttons;
         public Gtk.Button[] time_buttons;
@@ -94,9 +93,6 @@ namespace Pace.WindowTests {
 
             btn_time = btn_words.get_next_sibling () as Gtk.Button;
             assert (btn_time != null);
-
-            btn_zen = btn_time.get_next_sibling () as Gtk.Button;
-            assert (btn_zen != null);
 
             var sep = cat_box.get_next_sibling () as Gtk.Separator;
             assert (sep != null);
@@ -2337,78 +2333,6 @@ namespace Pace.WindowTests {
                     item.action ();
                     assert (!f.engine.numbers_enabled);
                     assert (!item.active ());
-                    break;
-                }
-            }
-            assert (found);
-
-            f.window.destroy ();
-        });
-
-        Test.add_func ("/window/zen/mode_bar_switch_and_visibility", () => {
-            var f = new TestFixture ();
-
-            // Switch to Zen mode via ModeBar button
-            f.btn_zen.clicked ();
-
-            assert (f.engine.mode == TestMode.ZEN);
-            assert (f.btn_zen.has_css_class ("active"));
-            assert (!f.btn_words.has_css_class ("active"));
-            assert (!f.btn_time.has_css_class ("active"));
-            assert (!f.limits_stack.visible);
-
-            // Verify config store persistence
-            assert (ConfigStore.get_default ().mode == TestMode.ZEN);
-
-            f.window.destroy ();
-        });
-
-        Test.add_func ("/window/zen/typing_and_shift_enter_completion", () => {
-            var f = new TestFixture ();
-
-            f.btn_zen.clicked ();
-            assert (f.engine.mode == TestMode.ZEN);
-            assert (f.engine.state == EngineState.IDLE);
-
-            // Type letters
-            f.send_key (Gdk.Key.f, 0);
-            f.send_key (Gdk.Key.r, 0);
-            f.send_key (Gdk.Key.e, 0);
-            f.send_key (Gdk.Key.e, 0);
-            assert (f.engine.state == EngineState.RUNNING);
-
-            // Space advances word
-            f.send_key (Gdk.Key.space, 0);
-            assert (f.engine.current_word_index == 1);
-
-            // Return creates multiline
-            f.send_key (Gdk.Key.Return, 0);
-            assert (f.engine.current_word_index == 2);
-            assert (f.engine.words[1].has_newline);
-
-            // Shift+Enter completes test
-            f.send_key (Gdk.Key.Return, Gdk.ModifierType.SHIFT_MASK);
-            assert (f.engine.state == EngineState.COMPLETED);
-            assert (f.stack.visible_child_name == "results");
-            assert (f.result_type.label.contains ("zen"));
-
-            f.window.destroy ();
-        });
-
-        Test.add_func ("/window/zen/command_palette_activation", () => {
-            var f = new TestFixture ();
-
-            var palette = f.window.get_command_palette ();
-            var items = palette.get_all_commands ();
-
-            bool found = false;
-            foreach (var item in items) {
-                if (item.id == "mode-zen") {
-                    found = true;
-                    assert (!item.active ());
-                    item.action ();
-                    assert (f.engine.mode == TestMode.ZEN);
-                    assert (item.active ());
                     break;
                 }
             }

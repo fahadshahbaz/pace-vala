@@ -15,7 +15,6 @@
 - **Modes and Modifiers**:
   - Word limits: 10, 25, 50, 100 words.
   - Timed limits: 15, 30, 60, 120 seconds.
-  - Zen mode: Infinite freeform typing without pre-generated target words or error penalties. Supports multiline typing with `Enter` and completion with `Shift+Enter`.
   - Punctuation modifier: Capitalization, periods, commas, quotes, and semicolons.
   - Numbers modifier: Real-world numerical tokens (currencies, percentages, thousands, and dates) interspersed naturally.
   - Dictionaries: Embedded English 200, English 1k, and English 5k wordlists.
@@ -37,8 +36,6 @@
 - `Escape` or `Shift+Tab`: Restart test with new words
 - `Ctrl+Backspace`: Delete entire word
 - `Backspace`: Delete character
-- `Enter`: New line (Zen mode)
-- `Shift+Enter`: Complete test (Zen mode)
 
 ### On Results Screen
 
