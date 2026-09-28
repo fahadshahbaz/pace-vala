@@ -18,8 +18,8 @@
   - Zen mode: Infinite freeform typing without pre-generated target words or error penalties. Supports multiline typing with `Enter` and completion with `Shift+Enter`.
   - Punctuation modifier: Capitalization, periods, commas, quotes, and semicolons.
   - Numbers modifier: Real-world numerical tokens (currencies, percentages, thousands, and dates) interspersed naturally.
-  - Dictionaries: Embedded English 200 and English 1k wordlists.
-- **Mechanical Audio Feedback**: Authentic NovelKeys Cream switch acoustics driven by an asynchronous PulseAudio C backend.
+  - Dictionaries: Embedded English 200, English 1k, and English 5k wordlists.
+- **Mechanical Audio Feedback**: Authentic NovelKeys Cream and Akko Lavender switch acoustics driven by an asynchronous PulseAudio C backend.
 - **Local Stats and Analytics**:
   - Detailed results: Net WPM, Raw WPM, Accuracy, Consistency, and exact character breakdown.
   - Stats view: Personal best tracking, test history, and visual error heatmaps stored locally in SQLite (`~/.local/share/pace/`).
@@ -43,7 +43,7 @@
 ### On Results Screen
 
 - `Enter`: Repeat same words
-- `Space` or `Escape`: Start new test
+- `Escape` or `Shift+Tab`: Start new test
 - `p`: Practice missed error words
 - `s`: Open stats dashboard
 
