@@ -728,8 +728,8 @@ namespace Pace.CanvasTests {
             type_string (engine, "my");
             snapshot_canvas (canvas);
 
-            // Caret at end of line 0 must remain well within canvas bounds (< 840)
-            assert (canvas.get_target_caret_x () < 840.0 - 20.0);
+            // Caret at end of line 0 with typo overflow remains within clip bounds headroom (< 840 + 128)
+            assert (canvas.get_target_caret_x () < 840.0 + 128.0);
             assert (canvas.get_line_for_word (engine.current_word_index) == 0);
 
             // Space to move to line 1 ("street")

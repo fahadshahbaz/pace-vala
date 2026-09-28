@@ -533,7 +533,7 @@ namespace Pace {
                 lines.add (new CanvasLine (line_idx, line_start, total_words - 1, cur_w, cur_c));
             }
 
-            // Optically center the text block within the canvas while strictly preserving safety buffer headroom:
+            // Optically center the text block within the canvas:
             max_line_w = 0.0;
             for (int k = 0; k < (int) lines.length; k++) {
                 if (lines[k].width > max_line_w) {
@@ -542,11 +542,10 @@ namespace Pace {
             }
             int canvas_w = get_width ();
             double total_w = (canvas_w > 0) ? (double) canvas_w : (available_width + (2.0 * margin_x));
-            double buffer = (char_width > 0.0) ? (char_width * 2.5) : 60.0;
-            double headroom = total_w - max_line_w - buffer;
+            double remaining_space = total_w - max_line_w;
             double old_effective_margin_x = effective_margin_x;
-            if (headroom > 0.0 && max_line_w > 0.0) {
-                effective_margin_x = double.max (margin_x, Math.floor (headroom / 2.0));
+            if (remaining_space > 0.0 && max_line_w > 0.0) {
+                effective_margin_x = double.max (margin_x, Math.floor (remaining_space / 2.0));
             } else {
                 effective_margin_x = margin_x;
             }
