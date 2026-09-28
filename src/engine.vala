@@ -86,6 +86,7 @@ namespace Pace {
         public int mode_limit { get; set; default = 25; }
         public int min_accuracy { get; set; default = 0; }
         public EngineState state { get; private set; default = EngineState.IDLE; }
+        public bool is_practice { get; private set; default = false; }
 
         public GenericArray<WordItem> words { get; private set; }
         public int current_word_index { get; private set; default = 0; }
@@ -347,6 +348,7 @@ namespace Pace {
         public void reset (TestMode mode = TestMode.WORDS, int limit = 25) {
             this.mode = mode;
             this.mode_limit = limit;
+            this.is_practice = false;
             state = EngineState.IDLE;
             current_word_index = 0;
             start_time_us = 0;
@@ -924,6 +926,7 @@ namespace Pace {
             if (practice_words.length == 0) return;
             this.mode = TestMode.WORDS;
             this.mode_limit = (int) practice_words.length;
+            this.is_practice = true;
             state = EngineState.IDLE;
             current_word_index = 0;
             start_time_us = 0;

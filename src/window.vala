@@ -910,7 +910,9 @@ namespace Pace {
         private void show_results () {
             mode_bar.visible = true;
             bool is_pb = false;
-            StatsStore.get_default ().record_result (engine, out is_pb);
+            if (!engine.is_practice) {
+                StatsStore.get_default ().record_result (engine, out is_pb);
+            }
             results_view.show_results (engine, is_pb);
             stack.visible_child_name = "results";
         }
@@ -955,7 +957,9 @@ namespace Pace {
         private void restart_test () {
             stop_failed_restart_timer ();
             stop_timer_tick ();
-            engine.reset (engine.mode, engine.mode_limit);
+            int limit = (current_mode == TestMode.WORDS) ? current_word_limit : current_time_limit;
+            engine.reset (current_mode, limit);
+            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled, engine.numbers_enabled);
             switch_to_typing ();
             update_hud ();
             this.set_focus (null);

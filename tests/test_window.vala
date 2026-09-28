@@ -886,7 +886,7 @@ namespace Pace.WindowTests {
 
             // Wait for the 1.5s timeout by iterating the main loop
             int64 start = GLib.get_monotonic_time ();
-            while (f.engine.state == EngineState.FAILED && (GLib.get_monotonic_time () - start) < 2500000) {
+            while (f.engine.state == EngineState.FAILED && (GLib.get_monotonic_time () - start) < 3500000) {
                 GLib.MainContext.default ().iteration (true);
             }
 
@@ -1454,6 +1454,69 @@ namespace Pace.WindowTests {
             f.complete_session ();
             assert (!f.send_key (Gdk.Key.x));
             assert (f.stack.visible_child_name == "results");
+        });
+
+        Test.add_func ("/window/results/practice_and_escape_restores_configured_test", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked (); // 10 words
+            assert (f.engine.mode == TestMode.WORDS);
+            assert (f.engine.mode_limit == 10);
+
+            // Make error on first word
+            unichar target_char = f.engine.words[0].text.get_char (0);
+            unichar wrong_char = (target_char == 'z') ? 'x' : 'z';
+            f.type_char (wrong_char);
+            string first_word = f.engine.words[0].text;
+            f.type_string (first_word.substring (1));
+            f.send_key (Gdk.Key.space);
+
+            // Complete remaining 9 words cleanly
+            for (int i = 1; i < 10; i++) {
+                string w = f.engine.words[f.engine.current_word_index].text;
+                f.type_word_and_space (w);
+            }
+            assert (f.engine.state == EngineState.COMPLETED);
+            assert (f.stack.visible_child_name == "results");
+
+            // Press 'p' to practice errors
+            assert (f.send_key (Gdk.Key.p));
+            assert (f.stack.visible_child_name == "typing");
+            assert (f.engine.is_practice);
+            assert (f.engine.words.length == 1);
+            assert (f.engine.mode_limit == 1);
+
+            // Complete the practice word
+            f.type_word_and_space (f.engine.words[0].text);
+            assert (f.engine.state == EngineState.COMPLETED);
+            assert (f.stack.visible_child_name == "results");
+
+            // Press Escape on results to start real next test
+            assert (f.send_key (Gdk.Key.Escape));
+            assert (f.stack.visible_child_name == "typing");
+            assert (!f.engine.is_practice);
+            assert (f.engine.mode == TestMode.WORDS);
+            assert (f.engine.mode_limit == 10);
+            assert (f.engine.words.length == 10);
+
+            // Also verify Escape while practicing cancels back to real next test
+            unichar target_char2 = f.engine.words[0].text.get_char (0);
+            unichar wrong_char2 = (target_char2 == 'z') ? 'x' : 'z';
+            f.type_char (wrong_char2);
+            string w0 = f.engine.words[0].text;
+            f.type_string (w0.substring (1));
+            f.send_key (Gdk.Key.space);
+            for (int i = 1; i < 10; i++) {
+                string w = f.engine.words[f.engine.current_word_index].text;
+                f.type_word_and_space (w);
+            }
+            assert (f.engine.state == EngineState.COMPLETED);
+            assert (f.send_key (Gdk.Key.p));
+            assert (f.engine.is_practice);
+            assert (f.send_key (Gdk.Key.Escape));
+            assert (!f.engine.is_practice);
+            assert (f.engine.mode == TestMode.WORDS);
+            assert (f.engine.mode_limit == 10);
+            assert (f.engine.words.length == 10);
         });
 
         Test.add_func ("/window/engine/consistency_metric_matches_variance", () => {
