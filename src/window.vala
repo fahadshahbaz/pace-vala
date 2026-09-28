@@ -223,6 +223,29 @@ namespace Pace {
             restart_test ();
         }
 
+        public void set_font_size (int size) {
+            canvas.change_font_size (size);
+            var cfg = ConfigStore.get_default ();
+            cfg.font_size = size;
+            cfg.save ();
+        }
+
+        public void increase_font_size () {
+            int current = canvas.get_effective_font_size ();
+            int next_size = int.min (current + Canvas.FONT_SIZE_STEP, Canvas.MAX_FONT_SIZE);
+            set_font_size (next_size);
+        }
+
+        public void decrease_font_size () {
+            int current = canvas.get_effective_font_size ();
+            int next_size = int.max (current - Canvas.FONT_SIZE_STEP, Canvas.MIN_FONT_SIZE);
+            set_font_size (next_size);
+        }
+
+        public void reset_font_size () {
+            set_font_size (0);
+        }
+
         private void setup_ui () {
             var root = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
 
@@ -552,19 +575,54 @@ namespace Pace {
                     },
                     () => canvas.caret_style == option));
             }
-            foreach (int size in new int[] { 0, 26, 28, 30, 32, 36 }) {
+            // Font Size Settings
+            command_palette.add_command (new CommandItem (
+                "font-increase",
+                "Font size > Increase text size (+2px)",
+                "Make typing text bigger / larger (Ctrl++)",
+                "Appearance",
+                "",
+                () => increase_font_size ()
+            ));
+
+            command_palette.add_command (new CommandItem (
+                "font-decrease",
+                "Font size > Decrease text size (-2px)",
+                "Make typing text smaller (Ctrl+-)",
+                "Appearance",
+                "",
+                () => decrease_font_size ()
+            ));
+
+            command_palette.add_command (new CommandItem (
+                "font-reset",
+                "Font size > Reset text size (default 30px)",
+                "Reset typing text size to default 30px (Ctrl+0)",
+                "Appearance",
+                "",
+                () => reset_font_size (),
+                () => canvas.font_size == 0 || canvas.font_size == Canvas.DEFAULT_FONT_SIZE
+            ));
+
+            foreach (int size in new int[] { 0, 20, 24, 26, 28, 30, 32, 36, 40, 44, 48 }) {
                 int option = size;
+                string title;
+                if (option == 0) {
+                    title = "Font size > original (default)";
+                } else if (option == Canvas.DEFAULT_FONT_SIZE) {
+                    title = "Font size > %dpx (default)".printf (option);
+                } else {
+                    title = "Font size > %dpx".printf (option);
+                }
                 command_palette.add_command (new CommandItem (
                     "font-%d".printf (option),
-                    option == 0 ? "Font size > original (default)" : "Font size > %dpx".printf (option),
-                    "Typing text size", "Appearance", "",
-                    () => {
-                        canvas.change_font_size (option);
-                        var cfg = ConfigStore.get_default ();
-                        cfg.font_size = option;
-                        cfg.save ();
-                    },
-                    () => canvas.font_size == option));
+                    title,
+                    "Set typing text size to %dpx".printf (option == 0 ? Canvas.DEFAULT_FONT_SIZE : option),
+                    "Appearance",
+                    "",
+                    () => set_font_size (option),
+                    () => (option == 0 && canvas.font_size == 0) || canvas.font_size == option
+                ));
             }
 
             // Sound Settings
@@ -704,6 +762,22 @@ namespace Pace {
                 }
                 if (keyval == Gdk.Key.ISO_Left_Tab || keyval == Gdk.Key.Tab) return true;
                 return false;
+            }
+
+            // Global Font Size Shortcuts: Ctrl+= / Ctrl++ (increase), Ctrl+- (decrease), Ctrl+0 (reset)
+            if ((state & Gdk.ModifierType.CONTROL_MASK) != 0) {
+                if (keyval == Gdk.Key.plus || keyval == Gdk.Key.equal || keyval == Gdk.Key.KP_Add) {
+                    increase_font_size ();
+                    return true;
+                }
+                if (keyval == Gdk.Key.minus || keyval == Gdk.Key.underscore || keyval == Gdk.Key.KP_Subtract) {
+                    decrease_font_size ();
+                    return true;
+                }
+                if (keyval == Gdk.Key.@0 || keyval == Gdk.Key.KP_0) {
+                    reset_font_size ();
+                    return true;
+                }
             }
 
             // On stats page: Escape returns to typing

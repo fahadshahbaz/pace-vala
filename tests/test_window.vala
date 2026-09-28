@@ -2061,6 +2061,71 @@ namespace Pace.WindowTests {
             f.window.destroy ();
         });
 
+        Test.add_func ("/window/appearance/font_size_options_and_shortcuts", () => {
+            string test_conf = "/tmp/pace_font_test_%ld.ini".printf ((long) GLib.get_real_time ());
+            FileUtils.unlink (test_conf);
+            var cfg = new ConfigStore (test_conf);
+            var f = new TestFixture (cfg);
+
+            // Default font size starts at 0 (effective 30px)
+            assert (f.canvas.font_size == 0);
+            assert (f.canvas.get_effective_font_size () == 30);
+
+            // Increase via keyboard shortcut Ctrl+=
+            assert (f.send_key (Gdk.Key.equal, Gdk.ModifierType.CONTROL_MASK));
+            assert (f.canvas.font_size == 32);
+            assert (cfg.font_size == 32);
+
+            // Increase via keyboard shortcut Ctrl++
+            assert (f.send_key (Gdk.Key.plus, Gdk.ModifierType.CONTROL_MASK));
+            assert (f.canvas.font_size == 34);
+            assert (cfg.font_size == 34);
+
+            // Decrease via keyboard shortcut Ctrl+-
+            assert (f.send_key (Gdk.Key.minus, Gdk.ModifierType.CONTROL_MASK));
+            assert (f.canvas.font_size == 32);
+            assert (cfg.font_size == 32);
+
+            // Reset via keyboard shortcut Ctrl+0
+            assert (f.send_key (Gdk.Key.@0, Gdk.ModifierType.CONTROL_MASK));
+            assert (f.canvas.font_size == 0);
+            assert (f.canvas.get_effective_font_size () == 30);
+            assert (cfg.font_size == 0);
+
+            // Test palette commands
+            var palette = f.window.get_command_palette ();
+            var card = palette.get_first_child ();
+            var entry = card.get_first_child ().get_first_child ().get_next_sibling () as Gtk.Entry;
+            assert (entry != null);
+
+            // Increase via palette
+            palette.open ();
+            entry.text = "increase text size";
+            palette.activate_selected ();
+            assert (f.canvas.font_size == 32);
+
+            // Decrease via palette
+            palette.open ();
+            entry.text = "decrease text size";
+            palette.activate_selected ();
+            assert (f.canvas.font_size == 30);
+
+            // Set specific preset size
+            palette.open ();
+            entry.text = "font 40px";
+            palette.activate_selected ();
+            assert (f.canvas.font_size == 40);
+
+            // Reset via palette
+            palette.open ();
+            entry.text = "reset text size";
+            palette.activate_selected ();
+            assert (f.canvas.font_size == 0);
+
+            f.window.destroy ();
+            FileUtils.unlink (test_conf);
+        });
+
         Test.add_func ("/window/modifiers/punctuation_toggle_and_config", () => {
             string test_conf = "/tmp/pace_punctuation_test_%ld.ini".printf ((long) GLib.get_real_time ());
             FileUtils.unlink (test_conf);

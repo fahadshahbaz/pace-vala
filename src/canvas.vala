@@ -72,6 +72,14 @@ namespace Pace {
         public bool smooth_caret { get; private set; default = true; }
         public CaretStyle caret_style { get; private set; default = CaretStyle.BLOCK; }
         public int font_size { get; private set; default = 0; }
+        public const int DEFAULT_FONT_SIZE = 30;
+        public const int MIN_FONT_SIZE = 16;
+        public const int MAX_FONT_SIZE = 54;
+        public const int FONT_SIZE_STEP = 2;
+
+        public int get_effective_font_size () {
+            return font_size > 0 ? font_size : DEFAULT_FONT_SIZE;
+        }
         public signal void margin_changed (double margin_x);
         private bool caret_visible = true;
         private uint blink_timer_id = 0;
@@ -147,7 +155,7 @@ namespace Pace {
         }
 
         public void change_font_size (int pixels) {
-            if (pixels != 0 && pixels != 26 && pixels != 28 && pixels != 30 && pixels != 32 && pixels != 36) return;
+            if (pixels != 0 && (pixels < MIN_FONT_SIZE || pixels > MAX_FONT_SIZE)) return;
             font_size = pixels;
             font_desc = Pango.FontDescription.from_string ("JetBrainsMono Nerd Font, JetBrains Mono, monospace 30");
             if (pixels > 0) font_desc.set_absolute_size (pixels * Pango.SCALE);
