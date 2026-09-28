@@ -475,6 +475,46 @@ namespace Pace {
                 "#e0def4", "#6e6a86", "#908caa",
                 "#ebbcba", "#eb6f92", "#b4637a"
             ));
+
+            // 9. GitHub Dark
+            themes.add (new Theme (
+                "github", "GitHub Dark", "GitHub's classic dark theme with vibrant emerald green",
+                "#212830", "#2d333b", "#373e47", "rgba(65, 206, 92, 0.18)",
+                "#ccdae6", "#788386", "#8b949e",
+                "#41ce5c", "#c23e3a", "#c23e3a"
+            ));
+
+            // 10. Iceberg Dark
+            themes.add (new Theme (
+                "iceberg-dark", "Iceberg Dark", "Crisp cold slate with frosty icy blue accent",
+                "#161821", "#1e2132", "#272c42", "rgba(132, 160, 198, 0.18)",
+                "#c6c8d1", "#595e76", "#6b7089",
+                "#84a0c6", "#e27878", "#e2a478"
+            ));
+
+            // 11. Lime
+            themes.add (new Theme (
+                "lime", "Lime", "Punchy fresh lime green on sleek industrial slate",
+                "#7c878e", "#6c767c", "#5d666c", "rgba(147, 194, 71, 0.22)",
+                "#bfcfdc", "#4b5257", "#3b4247",
+                "#93c247", "#ea4221", "#7e2a33"
+            ));
+
+            // 12. Superuser
+            themes.add (new Theme (
+                "superuser", "Superuser", "Cyberpunk hacker dark with glowing neon mint accent",
+                "#262a33", "#1f232c", "#2d323d", "rgba(67, 255, 175, 0.18)",
+                "#e5f7ef", "#526777", "#6b8296",
+                "#43ffaf", "#ff5f5f", "#d22a2a"
+            ));
+
+            // 13. Terminal
+            themes.add (new Theme (
+                "terminal", "Terminal", "Vintage UNIX console with classic phosphor green",
+                "#191a1b", "#222425", "#2c2e30", "rgba(121, 166, 23, 0.18)",
+                "#e7eae0", "#48494b", "#66686b",
+                "#79a617", "#a61717", "#731010"
+            ));
         }
 
         public Theme? get_theme_by_id (string id) {

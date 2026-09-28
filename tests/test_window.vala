@@ -1262,7 +1262,7 @@ namespace Pace.WindowTests {
         Test.add_func ("/window/theme/registry_and_switching", () => {
             var f = new TestFixture ();
             var tm = ThemeManager.get_default ();
-            assert (tm.themes.length == 8);
+            assert (tm.themes.length == 13);
 
             assert (tm.get_theme_by_id ("tokyo-night") != null);
             assert (tm.get_theme_by_id ("catppuccin-mocha") != null);
@@ -1272,6 +1272,11 @@ namespace Pace.WindowTests {
             assert (tm.get_theme_by_id ("gruvbox-dark") != null);
             assert (tm.get_theme_by_id ("rose-pine") != null);
             assert (tm.get_theme_by_id ("serika-dark") != null);
+            assert (tm.get_theme_by_id ("github") != null);
+            assert (tm.get_theme_by_id ("iceberg-dark") != null);
+            assert (tm.get_theme_by_id ("lime") != null);
+            assert (tm.get_theme_by_id ("superuser") != null);
+            assert (tm.get_theme_by_id ("terminal") != null);
 
             // Switch to Tokyo Night
             bool ok = tm.set_theme_by_id ("tokyo-night");
@@ -1281,6 +1286,31 @@ namespace Pace.WindowTests {
             // Verify canvas caret color is updated to tokyo cyan/blue #7aa2f7
             var caret_col = f.canvas.get_caret_color ();
             assert (Math.fabs (caret_col.red - 0.478f) < 0.05f);
+
+            // Switch to GitHub Dark
+            ok = tm.set_theme_by_id ("github");
+            assert (ok);
+            assert (tm.current_theme.id == "github");
+
+            // Switch to Superuser
+            ok = tm.set_theme_by_id ("superuser");
+            assert (ok);
+            assert (tm.current_theme.id == "superuser");
+
+            // Switch to Terminal
+            ok = tm.set_theme_by_id ("terminal");
+            assert (ok);
+            assert (tm.current_theme.id == "terminal");
+
+            // Switch to Lime
+            ok = tm.set_theme_by_id ("lime");
+            assert (ok);
+            assert (tm.current_theme.id == "lime");
+
+            // Switch to Iceberg Dark
+            ok = tm.set_theme_by_id ("iceberg-dark");
+            assert (ok);
+            assert (tm.current_theme.id == "iceberg-dark");
 
             // Switch to Catppuccin Mocha
             ok = tm.set_theme_by_id ("catppuccin-mocha");
