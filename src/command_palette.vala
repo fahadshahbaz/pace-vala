@@ -23,15 +23,37 @@ namespace Pace {
             this.swatch = swatch;
         }
 
+        private static bool is_word_char (char c) {
+            return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.';
+        }
+
+        private static bool contains_word (string text, string token) {
+            int start = 0;
+            int tlen = token.length;
+            while (true) {
+                int idx = text.index_of (token, start);
+                if (idx < 0) return false;
+                bool before_ok = (idx == 0) || !is_word_char (text[idx - 1]);
+                int after_idx = idx + tlen;
+                bool after_ok = (after_idx >= text.length) || !is_word_char (text[after_idx]);
+                if (before_ok && after_ok) return true;
+                start = idx + 1;
+            }
+        }
+
         public int score (string query) {
             string q = query.strip ().down ();
             if (q == "") return -1;
+            string t = title.down ();
             string key = (title + " " + subtitle + " " + category + " " + id).down ();
             int result = key.has_prefix (q) ? 100 : (key.contains (q) ? 50 : 0);
             foreach (string token in q.split_set (" \t\r\n")) {
                 if (token == "") continue;
                 if (!key.contains (token)) return -1;
                 result += 20;
+                if (t.contains (token)) result += 10;
+                if (contains_word (t, token)) result += 25;
+                else if (contains_word (key, token)) result += 15;
             }
             return result;
         }

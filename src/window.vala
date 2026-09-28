@@ -61,7 +61,11 @@ namespace Pace {
             canvas = new Canvas (engine);
             canvas.change_smooth_caret (config.smooth_caret);
             canvas.change_caret_style (config.caret_style);
-            canvas.change_font_size (config.font_size);
+            int fs = config.font_size;
+            if (fs != 0 && (fs < Canvas.MIN_FONT_SIZE || fs > Canvas.MAX_FONT_SIZE)) {
+                fs = 0;
+            }
+            canvas.change_font_size (fs);
             canvas.margin_changed.connect (on_canvas_margin_changed);
 
             if (!icons_registered) {
@@ -232,14 +236,22 @@ namespace Pace {
 
         public void increase_font_size () {
             int current = canvas.get_effective_font_size ();
-            int next_size = int.min (current + Canvas.FONT_SIZE_STEP, Canvas.MAX_FONT_SIZE);
-            set_font_size (next_size);
+            for (int i = 0; i < Canvas.PRESET_FONT_SIZES.length; i++) {
+                if (Canvas.PRESET_FONT_SIZES[i] > current) {
+                    set_font_size (Canvas.PRESET_FONT_SIZES[i]);
+                    return;
+                }
+            }
         }
 
         public void decrease_font_size () {
             int current = canvas.get_effective_font_size ();
-            int next_size = int.max (current - Canvas.FONT_SIZE_STEP, Canvas.MIN_FONT_SIZE);
-            set_font_size (next_size);
+            for (int i = Canvas.PRESET_FONT_SIZES.length - 1; i >= 0; i--) {
+                if (Canvas.PRESET_FONT_SIZES[i] < current) {
+                    set_font_size (Canvas.PRESET_FONT_SIZES[i]);
+                    return;
+                }
+            }
         }
 
         public void reset_font_size () {
@@ -575,53 +587,35 @@ namespace Pace {
                     },
                     () => canvas.caret_style == option));
             }
-            // Font Size Settings
-            command_palette.add_command (new CommandItem (
-                "font-increase",
-                "Font size > Increase text size (+2px)",
-                "Make typing text bigger / larger (Ctrl++)",
-                "Appearance",
-                "",
-                () => increase_font_size ()
-            ));
+            // Font Size Settings (Monkeytype scale: 1, 1.25, 1.5, 2)
+            string[] font_scales = { "1", "1.25", "1.5", "2" };
+            int[] font_pixels = { 26, 30, 36, 42 };
+            string[] font_titles = {
+                "Font size > 1 (26px)",
+                "Font size > 1.25 (30px - default)",
+                "Font size > 1.5 (36px)",
+                "Font size > 2 (42px)"
+            };
+            string[] font_descs = {
+                "Compact typing text size",
+                "Default typing text size",
+                "Large typing text size",
+                "Extra large typing text size"
+            };
 
-            command_palette.add_command (new CommandItem (
-                "font-decrease",
-                "Font size > Decrease text size (-2px)",
-                "Make typing text smaller (Ctrl+-)",
-                "Appearance",
-                "",
-                () => decrease_font_size ()
-            ));
-
-            command_palette.add_command (new CommandItem (
-                "font-reset",
-                "Font size > Reset text size (default 30px)",
-                "Reset typing text size to default 30px (Ctrl+0)",
-                "Appearance",
-                "",
-                () => reset_font_size (),
-                () => canvas.font_size == 0 || canvas.font_size == Canvas.DEFAULT_FONT_SIZE
-            ));
-
-            foreach (int size in new int[] { 0, 20, 24, 26, 28, 30, 32, 36, 40, 44, 48 }) {
-                int option = size;
-                string title;
-                if (option == 0) {
-                    title = "Font size > original (default)";
-                } else if (option == Canvas.DEFAULT_FONT_SIZE) {
-                    title = "Font size > %dpx (default)".printf (option);
-                } else {
-                    title = "Font size > %dpx".printf (option);
-                }
+            for (int i = 0; i < font_scales.length; i++) {
+                int option = font_pixels[i];
+                string scale_str = font_scales[i];
+                string title = font_titles[i];
+                string desc = font_descs[i];
                 command_palette.add_command (new CommandItem (
-                    "font-%d".printf (option),
+                    "font-" + scale_str,
                     title,
-                    "Set typing text size to %dpx".printf (option == 0 ? Canvas.DEFAULT_FONT_SIZE : option),
+                    desc,
                     "Appearance",
                     "",
                     () => set_font_size (option),
-                    () => (option == 0 && canvas.font_size == 0) || canvas.font_size == option
+                    () => (option == Canvas.DEFAULT_FONT_SIZE && canvas.font_size == 0) || canvas.font_size == option
                 ));
             }
 

@@ -1384,9 +1384,9 @@ namespace Pace.WindowTests {
             palette.activate_selected ();
             assert (f.canvas.caret_style == CaretStyle.UNDERLINE);
             palette.open ();
-            entry.text = "font 32px";
+            entry.text = "font 36px";
             palette.activate_selected ();
-            assert (f.canvas.font_size == 32);
+            assert (f.canvas.font_size == 36);
             palette.open ();
             entry.text = "mode 60 seconds";
             palette.activate_selected ();
@@ -2071,20 +2071,35 @@ namespace Pace.WindowTests {
             assert (f.canvas.font_size == 0);
             assert (f.canvas.get_effective_font_size () == 30);
 
-            // Increase via keyboard shortcut Ctrl+=
+            // Increase via keyboard shortcut Ctrl+= (30 -> 36)
             assert (f.send_key (Gdk.Key.equal, Gdk.ModifierType.CONTROL_MASK));
-            assert (f.canvas.font_size == 32);
-            assert (cfg.font_size == 32);
+            assert (f.canvas.font_size == 36);
+            assert (cfg.font_size == 36);
 
-            // Increase via keyboard shortcut Ctrl++
+            // Increase via keyboard shortcut Ctrl++ (36 -> 42)
             assert (f.send_key (Gdk.Key.plus, Gdk.ModifierType.CONTROL_MASK));
-            assert (f.canvas.font_size == 34);
-            assert (cfg.font_size == 34);
+            assert (f.canvas.font_size == 42);
+            assert (cfg.font_size == 42);
 
-            // Decrease via keyboard shortcut Ctrl+-
+            // Clamped at max (42)
+            assert (f.send_key (Gdk.Key.plus, Gdk.ModifierType.CONTROL_MASK));
+            assert (f.canvas.font_size == 42);
+
+            // Decrease via keyboard shortcut Ctrl+- (42 -> 36 -> 30 -> 26)
             assert (f.send_key (Gdk.Key.minus, Gdk.ModifierType.CONTROL_MASK));
-            assert (f.canvas.font_size == 32);
-            assert (cfg.font_size == 32);
+            assert (f.canvas.font_size == 36);
+            assert (cfg.font_size == 36);
+
+            assert (f.send_key (Gdk.Key.minus, Gdk.ModifierType.CONTROL_MASK));
+            assert (f.canvas.font_size == 30);
+
+            assert (f.send_key (Gdk.Key.minus, Gdk.ModifierType.CONTROL_MASK));
+            assert (f.canvas.font_size == 26);
+            assert (cfg.font_size == 26);
+
+            // Clamped at min (26)
+            assert (f.send_key (Gdk.Key.minus, Gdk.ModifierType.CONTROL_MASK));
+            assert (f.canvas.font_size == 26);
 
             // Reset via keyboard shortcut Ctrl+0
             assert (f.send_key (Gdk.Key.@0, Gdk.ModifierType.CONTROL_MASK));
@@ -2098,29 +2113,34 @@ namespace Pace.WindowTests {
             var entry = card.get_first_child ().get_first_child ().get_next_sibling () as Gtk.Entry;
             assert (entry != null);
 
-            // Increase via palette
+            // Ensure +2 and -2 are NOT in the palette
             palette.open ();
             entry.text = "increase text size";
-            palette.activate_selected ();
-            assert (f.canvas.font_size == 32);
+            var scroll = card.get_first_child ().get_next_sibling () as Gtk.ScrolledWindow;
+            var list = scroll.get_child () as Gtk.Viewport;
+            var rows = list.get_child () as Gtk.ListBox;
+            assert (rows.get_row_at_index (0) == null);
 
-            // Decrease via palette
+            // Set preset sizes via palette
             palette.open ();
-            entry.text = "decrease text size";
+            entry.text = "font 1.5";
+            palette.activate_selected ();
+            assert (f.canvas.font_size == 36);
+
+            palette.open ();
+            entry.text = "font 1";
+            palette.activate_selected ();
+            assert (f.canvas.font_size == 26);
+
+            palette.open ();
+            entry.text = "font 2";
+            palette.activate_selected ();
+            assert (f.canvas.font_size == 42);
+
+            palette.open ();
+            entry.text = "font 1.25";
             palette.activate_selected ();
             assert (f.canvas.font_size == 30);
-
-            // Set specific preset size
-            palette.open ();
-            entry.text = "font 40px";
-            palette.activate_selected ();
-            assert (f.canvas.font_size == 40);
-
-            // Reset via palette
-            palette.open ();
-            entry.text = "reset text size";
-            palette.activate_selected ();
-            assert (f.canvas.font_size == 0);
 
             f.window.destroy ();
             FileUtils.unlink (test_conf);

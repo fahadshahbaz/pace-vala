@@ -72,10 +72,10 @@ namespace Pace {
         public bool smooth_caret { get; private set; default = true; }
         public CaretStyle caret_style { get; private set; default = CaretStyle.BLOCK; }
         public int font_size { get; private set; default = 0; }
+        public const int[] PRESET_FONT_SIZES = { 26, 30, 36, 42 };
         public const int DEFAULT_FONT_SIZE = 30;
-        public const int MIN_FONT_SIZE = 16;
-        public const int MAX_FONT_SIZE = 54;
-        public const int FONT_SIZE_STEP = 2;
+        public const int MIN_FONT_SIZE = 26;
+        public const int MAX_FONT_SIZE = 42;
 
         public int get_effective_font_size () {
             return font_size > 0 ? font_size : DEFAULT_FONT_SIZE;
