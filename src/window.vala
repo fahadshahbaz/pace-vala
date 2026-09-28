@@ -595,20 +595,22 @@ namespace Pace {
                     },
                     () => canvas.caret_style == option));
             }
-            // Font Size Settings (Monkeytype scale: 1, 1.25, 1.5, 2)
-            string[] font_scales = { "1", "1.25", "1.5", "2" };
-            int[] font_pixels = { 26, 30, 36, 42 };
+            // Font Size Settings (Monkeytype scale: 1, 1.25, 1.5, 2, 2.5)
+            string[] font_scales = { "1", "1.25", "1.5", "2", "2.5" };
+            int[] font_pixels = { 26, 30, 36, 42, 52 };
             string[] font_titles = {
                 "Font size > 1 (26px)",
                 "Font size > 1.25 (30px - default)",
                 "Font size > 1.5 (36px)",
-                "Font size > 2 (42px)"
+                "Font size > 2 (42px)",
+                "Font size > 2.5 (52px)"
             };
             string[] font_descs = {
                 "Compact typing text size",
                 "Default typing text size",
                 "Large typing text size",
-                "Extra large typing text size"
+                "Extra large typing text size",
+                "Huge typing text size"
             };
 
             for (int i = 0; i < font_scales.length; i++) {

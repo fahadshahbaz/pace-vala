@@ -2076,16 +2076,24 @@ namespace Pace.WindowTests {
             assert (f.canvas.font_size == 36);
             assert (cfg.font_size == 36);
 
-            // Increase via keyboard shortcut Ctrl++ (36 -> 42)
+            // Increase via keyboard shortcut Ctrl++ (36 -> 42 -> 52)
             assert (f.send_key (Gdk.Key.plus, Gdk.ModifierType.CONTROL_MASK));
             assert (f.canvas.font_size == 42);
             assert (cfg.font_size == 42);
 
-            // Clamped at max (42)
             assert (f.send_key (Gdk.Key.plus, Gdk.ModifierType.CONTROL_MASK));
-            assert (f.canvas.font_size == 42);
+            assert (f.canvas.font_size == 52);
+            assert (cfg.font_size == 52);
 
-            // Decrease via keyboard shortcut Ctrl+- (42 -> 36 -> 30 -> 26)
+            // Clamped at max (52)
+            assert (f.send_key (Gdk.Key.plus, Gdk.ModifierType.CONTROL_MASK));
+            assert (f.canvas.font_size == 52);
+
+            // Decrease via keyboard shortcut Ctrl+- (52 -> 42 -> 36 -> 30 -> 26)
+            assert (f.send_key (Gdk.Key.minus, Gdk.ModifierType.CONTROL_MASK));
+            assert (f.canvas.font_size == 42);
+            assert (cfg.font_size == 42);
+
             assert (f.send_key (Gdk.Key.minus, Gdk.ModifierType.CONTROL_MASK));
             assert (f.canvas.font_size == 36);
             assert (cfg.font_size == 36);
@@ -2131,6 +2139,11 @@ namespace Pace.WindowTests {
             entry.text = "font 1";
             palette.activate_selected ();
             assert (f.canvas.font_size == 26);
+
+            palette.open ();
+            entry.text = "font 2.5";
+            palette.activate_selected ();
+            assert (f.canvas.font_size == 52);
 
             palette.open ();
             entry.text = "font 2";
