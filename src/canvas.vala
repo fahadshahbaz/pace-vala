@@ -72,6 +72,7 @@ namespace Pace {
         public bool smooth_caret { get; private set; default = true; }
         public CaretStyle caret_style { get; private set; default = CaretStyle.BLOCK; }
         public int font_size { get; private set; default = 0; }
+        public signal void margin_changed (double margin_x);
         private bool caret_visible = true;
         private uint blink_timer_id = 0;
         private uint tick_id = 0;
@@ -90,6 +91,15 @@ namespace Pace {
                 hexpand: true,
                 vexpand: false
             );
+        }
+
+        public override void dispose () {
+            stop_blinking ();
+            if (tick_id != 0) {
+                remove_tick_callback (tick_id);
+                tick_id = 0;
+            }
+            base.dispose ();
         }
 
         construct {
@@ -283,7 +293,7 @@ namespace Pace {
             } else if (state == EngineState.RUNNING) {
                 stop_blinking ();
                 caret_visible = true;
-            } else if (state == EngineState.COMPLETED) {
+            } else if (state == EngineState.COMPLETED || state == EngineState.FAILED) {
                 stop_blinking ();
                 caret_visible = false;
             }
@@ -417,7 +427,10 @@ namespace Pace {
             if (total_words == 0 || available_width <= char_width * 4) {
                 lines = new GenericArray<CanvasLine> ();
                 word_to_line = null;
-                effective_margin_x = margin_x;
+                if (effective_margin_x != margin_x) {
+                    effective_margin_x = margin_x;
+                    margin_changed (effective_margin_x);
+                }
                 return;
             }
 
@@ -481,10 +494,15 @@ namespace Pace {
             double total_w = (canvas_w > 0) ? (double) canvas_w : (available_width + (2.0 * margin_x));
             double buffer = (char_width > 0.0) ? (char_width * 2.5) : 60.0;
             double headroom = total_w - max_line_w - buffer;
+            double old_effective_margin_x = effective_margin_x;
             if (headroom > 0.0 && max_line_w > 0.0) {
                 effective_margin_x = double.max (margin_x, Math.floor (headroom / 2.0));
             } else {
                 effective_margin_x = margin_x;
+            }
+
+            if (Math.fabs (effective_margin_x - old_effective_margin_x) >= 0.5) {
+                margin_changed (effective_margin_x);
             }
         }
 
@@ -700,10 +718,11 @@ namespace Pace {
                     double threshold = (char_width > 0.0) ? (char_width * 0.5) : 8.0;
                     caret_encloses = caret_style == CaretStyle.BLOCK && caret_visible &&
                                      engine.state != EngineState.COMPLETED &&
+                                     engine.state != EngineState.FAILED &&
                                      (Math.fabs (current_caret_x - target_caret_x) < threshold);
                 }
 
-                if (caret_visible && engine.state != EngineState.COMPLETED) {
+                if (caret_visible && engine.state != EngineState.COMPLETED && engine.state != EngineState.FAILED) {
                     double cw = line.caret_char_width;
                     double cw_draw = (cw > 0) ? cw : char_width;
 

@@ -1,13 +1,11 @@
-[CCode (cname = "gtk_style_context_add_provider_for_display", cheader_filename = "gtk/gtk.h")]
-extern void style_context_add_provider_for_display (Gdk.Display display, Gtk.StyleProvider provider, uint priority);
-
 namespace Pace {
     public class Window : Adw.ApplicationWindow {
         private Engine engine;
         private Canvas canvas;
         private ModeBar mode_bar;
         private ResultsView results_view;
-        private StatsView stats_view;
+        private StatsView? stats_view = null;
+        private bool palette_populated = false;
 
         private Gtk.Stack stack;
         private Gtk.Label hud_progress;
@@ -22,9 +20,15 @@ namespace Pace {
         private int current_time_limit = 30;
 
         private uint timer_source_id = 0;
+        private uint failed_restart_source_id = 0;
+        private uint idle_source_id = 0;
+        private ulong theme_signal_id = 0;
+        private static Gtk.CssProvider? base_css_provider = null;
+        private static bool icons_registered = false;
 
         public Window (Adw.Application app) {
             var config = ConfigStore.get_default ();
+            SoundManager.get_default ();
 
             Object (
                 application: app,
@@ -46,23 +50,25 @@ namespace Pace {
                 maximize ();
             }
 
-            engine = new Engine ();
-            if (config.language != null && config.language.length > 0) {
-                engine.change_language (config.language);
-            }
+            engine = new Engine (config.language);
             if (config.punctuation) {
-                engine.set_punctuation (true);
+                engine.set_punctuation (true, false);
             }
             if (config.numbers) {
-                engine.set_numbers (true);
+                engine.set_numbers (true, false);
             }
+            engine.min_accuracy = config.min_accuracy;
             canvas = new Canvas (engine);
             canvas.change_smooth_caret (config.smooth_caret);
             canvas.change_caret_style (config.caret_style);
             canvas.change_font_size (config.font_size);
+            canvas.margin_changed.connect (on_canvas_margin_changed);
 
-            Gtk.IconTheme.get_for_display (get_display ()).add_resource_path (
-                "/com/github/fahadshahbaz/pace/icons");
+            if (!icons_registered) {
+                icons_registered = true;
+                Gtk.IconTheme.get_for_display (get_display ()).add_resource_path (
+                    "/com/github/fahadshahbaz/pace/icons");
+            }
             setup_css ();
             setup_ui ();
             setup_input ();
@@ -77,6 +83,8 @@ namespace Pace {
             update_hud ();
 
             this.close_request.connect (() => {
+                stop_failed_restart_timer ();
+                stop_timer_tick ();
                 var cfg = ConfigStore.get_default ();
                 cfg.window_maximized = this.is_maximized ();
                 if (!cfg.window_maximized) {
@@ -89,23 +97,25 @@ namespace Pace {
         }
 
         private void setup_css () {
-            var provider = new Gtk.CssProvider ();
-            provider.load_from_resource ("/com/github/fahadshahbaz/pace/style.css");
-            style_context_add_provider_for_display (
-                Gdk.Display.get_default (),
-                provider,
-                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-            );
+            if (base_css_provider == null) {
+                base_css_provider = new Gtk.CssProvider ();
+                base_css_provider.load_from_resource ("/com/github/fahadshahbaz/pace/style.css");
+                Gtk.StyleContext.add_provider_for_display (
+                    Gdk.Display.get_default (),
+                    base_css_provider,
+                    Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+                );
+            }
 
             theme_provider = new Gtk.CssProvider ();
-            style_context_add_provider_for_display (
+            Gtk.StyleContext.add_provider_for_display (
                 Gdk.Display.get_default (),
                 theme_provider,
                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION + 10
             );
 
             var tm = ThemeManager.get_default ();
-            tm.theme_changed.connect (on_theme_changed);
+            theme_signal_id = tm.theme_changed.connect (on_theme_changed);
             apply_theme (tm.current_theme);
         }
 
@@ -202,6 +212,14 @@ namespace Pace {
             restart_test ();
         }
 
+        public void set_min_accuracy (int acc) {
+            engine.min_accuracy = acc;
+            var cfg = ConfigStore.get_default ();
+            cfg.min_accuracy = acc;
+            cfg.save ();
+            restart_test ();
+        }
+
         private void setup_ui () {
             var root = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
 
@@ -242,7 +260,8 @@ namespace Pace {
             hud_progress.add_css_class ("hud-accent");
             hud_progress.add_css_class ("ghost-hud");
             hud_progress.halign = Gtk.Align.START;
-            hud_progress.margin_start = 4;
+            hud_progress.xalign = 0.0f;
+            hud_progress.margin_start = (int) Math.round (canvas.get_effective_margin_x ());
             hud_progress.margin_bottom = 0;
             hud_box.height_request = 36;
             hud_box.margin_bottom = 60;
@@ -285,25 +304,64 @@ namespace Pace {
             results_view.stats_requested.connect (show_stats);
             stack.add_named (results_view, "results");
 
-            // Page 3: Dedicated Statistics & History View
-            stats_view = new StatsView ();
-            stats_view.back_requested.connect (switch_to_typing);
-            stack.add_named (stats_view, "stats");
-
             root.append (stack);
 
             overlay = new Gtk.Overlay ();
             overlay.set_child (root);
 
             command_palette = new CommandPalette ();
-            populate_command_palette ();
             command_palette.closed.connect (() => {
                 this.set_focus (null);
             });
             overlay.add_overlay (command_palette);
-            SoundManager.get_default ();
+
+            // Defer non-critical setup to idle loop so the typing arena displays immediately
+            idle_source_id = GLib.Idle.add (() => {
+                idle_source_id = 0;
+                ensure_command_palette_populated ();
+                return Source.REMOVE;
+            });
 
             set_content (overlay);
+        }
+
+        public override void dispose () {
+            stop_failed_restart_timer ();
+            stop_timer_tick ();
+            if (idle_source_id != 0) {
+                GLib.Source.remove (idle_source_id);
+                idle_source_id = 0;
+            }
+            if (theme_signal_id != 0) {
+                ThemeManager.get_default ().disconnect (theme_signal_id);
+                theme_signal_id = 0;
+            }
+            if (theme_provider != null) {
+                Gtk.StyleContext.remove_provider_for_display (
+                    Gdk.Display.get_default (),
+                    theme_provider
+                );
+                theme_provider = null;
+            }
+            base.dispose ();
+        }
+
+        public void ensure_command_palette_populated () {
+            if (palette_populated) return;
+            palette_populated = true;
+            if (idle_source_id != 0) {
+                GLib.Source.remove (idle_source_id);
+                idle_source_id = 0;
+            }
+            populate_command_palette ();
+        }
+
+        private void ensure_stats_view () {
+            if (stats_view == null) {
+                stats_view = new StatsView ();
+                stats_view.back_requested.connect (switch_to_typing);
+                stack.add_named (stats_view, "stats");
+            }
         }
 
         private void populate_command_palette () {
@@ -421,6 +479,27 @@ namespace Pace {
                 () => engine.numbers_enabled
             ));
 
+            // Minimum Accuracy
+            int[] acc_thresholds = { 0, 90, 95, 98, 100 };
+            foreach (int threshold in acc_thresholds) {
+                int acc = threshold;
+                string title = (acc == 0) ? "Min accuracy > off" :
+                               (acc == 100 ? "Min accuracy > 100% (master)" : "Min accuracy > %d%%".printf (acc));
+                string desc = (acc == 0) ? "Do not fail test on low accuracy" :
+                              "Fail test immediately if accuracy falls below %d%%".printf (acc);
+                command_palette.add_command (new CommandItem (
+                    "min-accuracy-%d".printf (acc),
+                    title,
+                    desc,
+                    "Typing",
+                    "acc",
+                    () => {
+                        set_min_accuracy (acc);
+                    },
+                    () => engine.min_accuracy == acc
+                ));
+            }
+
             foreach (bool smooth in new bool[] { true, false }) {
                 bool enabled = smooth;
                 command_palette.add_command (new CommandItem (
@@ -475,6 +554,19 @@ namespace Pace {
                     SoundManager.get_default ().play_click ();
                 },
                 () => SoundManager.get_default ().sound_pack == "nk_creams"
+            ));
+
+            command_palette.add_command (new CommandItem (
+                "sound-akko-lavenders",
+                "Sound > Akko Lavenders (mechanical)",
+                "Play Akko Lavender Purple mechanical switch sound on key press",
+                "Sound",
+                "",
+                () => {
+                    SoundManager.get_default ().sound_pack = "akko_lavenders";
+                    SoundManager.get_default ().play_click ();
+                },
+                () => SoundManager.get_default ().sound_pack == "akko_lavenders"
             ));
 
             command_palette.add_command (new CommandItem (
@@ -541,6 +633,7 @@ namespace Pace {
         }
 
         public CommandPalette get_command_palette () {
+            ensure_command_palette_populated ();
             return command_palette;
         }
 
@@ -561,6 +654,7 @@ namespace Pace {
             // Tab opens the command line; retain Ctrl+K as an alias.
             if ((keyval == Gdk.Key.Tab && (state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.SHIFT_MASK)) == 0) ||
                 ((state & Gdk.ModifierType.CONTROL_MASK) != 0 && (keyval == Gdk.Key.k || keyval == Gdk.Key.K))) {
+                ensure_command_palette_populated ();
                 command_palette.toggle ();
                 return true;
             }
@@ -617,6 +711,19 @@ namespace Pace {
                 return false;
             }
 
+            // When test is failed: Enter repeats; Space/Esc restarts
+            if (engine.state == EngineState.FAILED) {
+                if (keyval == Gdk.Key.Return || keyval == Gdk.Key.KP_Enter) {
+                    repeat_test ();
+                    return true;
+                }
+                if (keyval == Gdk.Key.space || keyval == Gdk.Key.Escape || keyval == Gdk.Key.ISO_Left_Tab) {
+                    restart_test ();
+                    return true;
+                }
+                return true;
+            }
+
             // Escape restarts; Shift+Tab remains a quick-restart alias.
             if (keyval == Gdk.Key.ISO_Left_Tab || keyval == Gdk.Key.Escape ||
                 (keyval == Gdk.Key.Tab && (state & Gdk.ModifierType.SHIFT_MASK) != 0)) {
@@ -667,11 +774,18 @@ namespace Pace {
                 mode_bar.set_idle_state (state == EngineState.IDLE);
             }
             if (state == EngineState.RUNNING) {
+                stop_failed_restart_timer ();
                 start_timer_tick ();
             } else if (state == EngineState.COMPLETED) {
+                stop_failed_restart_timer ();
                 stop_timer_tick ();
                 show_results ();
+            } else if (state == EngineState.FAILED) {
+                stop_timer_tick ();
+                update_hud ();
+                start_failed_restart_timer ();
             } else if (state == EngineState.IDLE) {
+                stop_failed_restart_timer ();
                 stop_timer_tick ();
                 update_hud ();
             }
@@ -703,10 +817,58 @@ namespace Pace {
             }
         }
 
+        private void start_failed_restart_timer () {
+            stop_failed_restart_timer ();
+            failed_restart_source_id = GLib.Timeout.add (1500, () => {
+                failed_restart_source_id = 0;
+                if (engine.state == EngineState.FAILED) {
+                    restart_test ();
+                }
+                return Source.REMOVE;
+            });
+        }
+
+        private void stop_failed_restart_timer () {
+            if (failed_restart_source_id != 0) {
+                uint id = failed_restart_source_id;
+                failed_restart_source_id = 0;
+                GLib.Source.remove (id);
+            }
+        }
+
+        private void on_canvas_margin_changed (double mx) {
+            int target = (int) Math.round (mx);
+            if (hud_progress.margin_start != target) {
+                hud_progress.margin_start = target;
+            }
+        }
+
         private void update_hud () {
+            int target_margin = (int) Math.round (canvas.get_effective_margin_x ());
+            if (hud_progress.margin_start != target_margin) {
+                hud_progress.margin_start = target_margin;
+            }
             bool idle = engine.state == EngineState.IDLE;
             language_badge.visible = idle;
             hud_progress.visible = !idle;
+
+            if (engine.state == EngineState.FAILED) {
+                hud_progress.add_css_class ("hud-error");
+                double acc = engine.get_accuracy ();
+                string acc_str;
+                if (acc == Math.floor (acc)) {
+                    acc_str = "%d%%".printf ((int) acc);
+                } else {
+                    double rounded_1dp = Math.round (acc * 10.0) / 10.0;
+                    if (rounded_1dp >= (double) engine.min_accuracy) {
+                        rounded_1dp = (double) engine.min_accuracy - 0.1;
+                    }
+                    acc_str = "%.1f%%".printf (rounded_1dp);
+                }
+                hud_progress.set_text ("test failed (%s < %d%%)".printf (acc_str, engine.min_accuracy));
+                return;
+            }
+            hud_progress.remove_css_class ("hud-error");
             if (engine.mode == TestMode.WORDS) {
                 hud_progress.set_text ("%d/%d".printf (engine.current_word_index, engine.mode_limit));
             } else if (engine.mode == TestMode.TIME) {
@@ -731,6 +893,7 @@ namespace Pace {
         private void show_stats () {
             stop_timer_tick ();
             mode_bar.visible = false;
+            ensure_stats_view ();
             stats_view.refresh ();
             stack.visible_child_name = "stats";
             this.set_focus (null);
@@ -756,6 +919,7 @@ namespace Pace {
         }
 
         private void repeat_test () {
+            stop_failed_restart_timer ();
             stop_timer_tick ();
             engine.repeat ();
             switch_to_typing ();
@@ -764,6 +928,7 @@ namespace Pace {
         }
 
         private void restart_test () {
+            stop_failed_restart_timer ();
             stop_timer_tick ();
             engine.reset (engine.mode, engine.mode_limit);
             switch_to_typing ();

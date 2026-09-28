@@ -6,7 +6,7 @@ namespace Pace {
     extern void sound_backend_cleanup ();
 
     [CCode (cname = "pace_sound_backend_play_click", cheader_filename = "sound_backend.h")]
-    extern void sound_backend_play_click (double volume);
+    extern void sound_backend_play_click (string? pack_name, double volume);
 
     [CCode (cname = "pace_sound_backend_is_ready", cheader_filename = "sound_backend.h")]
     extern bool sound_backend_is_ready ();
@@ -32,6 +32,11 @@ namespace Pace {
             set {
                 _sound_pack = value;
                 enabled = (value != "off");
+                if (enabled) {
+                    sound_backend_init ();
+                } else {
+                    sound_backend_cleanup ();
+                }
                 var config = ConfigStore.get_default ();
                 config.sound_click = value;
                 config.save ();
@@ -56,12 +61,14 @@ namespace Pace {
             enabled = (config.sound_click != "off");
             _volume = config.sound_volume;
 
-            sound_backend_init ();
+            if (enabled) {
+                sound_backend_init ();
+            }
         }
 
         public void play_click () {
             if (!enabled || sound_pack == "off") return;
-            sound_backend_play_click (volume);
+            sound_backend_play_click (sound_pack, volume);
         }
 
         public void cleanup () {

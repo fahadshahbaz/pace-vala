@@ -1729,6 +1729,42 @@ namespace Pace.Tests {
             assert (breakdown.extra == 0);
             assert (breakdown.correct == 7); // "zen" (3) + "mode" (4) = 7
         });
+
+        Test.add_func ("/engine/min_accuracy/fail_when_below_threshold", () => {
+            var engine = new Engine ();
+            engine.min_accuracy = 90;
+            engine.reset (TestMode.WORDS, 10);
+
+            // First word: type intentional mistake
+            unichar target_char = engine.words[0].text.get_char (0);
+            unichar wrong_char = (target_char == 'z') ? 'x' : 'z';
+            engine.handle_key (wrong_char);
+
+            assert (engine.state == EngineState.FAILED);
+            assert (engine.get_accuracy () < 90.0);
+
+            // Additional keystrokes should be ignored when FAILED
+            int old_total = engine.total_keystrokes;
+            engine.handle_key ('a');
+            assert (engine.total_keystrokes == old_total);
+
+            // Repeat resets state to IDLE
+            engine.repeat ();
+            assert (engine.state == EngineState.IDLE);
+            assert (engine.total_keystrokes == 0);
+        });
+
+        Test.add_func ("/engine/min_accuracy/passes_when_above_threshold", () => {
+            var engine = new Engine ();
+            engine.min_accuracy = 90;
+            engine.reset (TestMode.WORDS, 1);
+
+            // Type the word correctly
+            string w0 = engine.words[0].text;
+            type_chars (engine, w0);
+            assert (engine.state == EngineState.COMPLETED);
+            assert (engine.get_accuracy () == 100.0);
+        });
     }
 }
 

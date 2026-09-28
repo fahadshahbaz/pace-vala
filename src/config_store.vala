@@ -10,6 +10,7 @@ namespace Pace {
         public string language { get; set; default = "english_200"; }
         public bool punctuation { get; set; default = false; }
         public bool numbers { get; set; default = false; }
+        public int min_accuracy { get; set; default = 0; }
         public bool smooth_caret { get; set; default = true; }
         public CaretStyle caret_style { get; set; default = CaretStyle.LINE; }
         public int font_size { get; set; default = 0; }
@@ -42,7 +43,7 @@ namespace Pace {
         }
 
         public void load () {
-            if (!GLib.File.new_for_path (file_path).query_exists ()) {
+            if (!GLib.FileUtils.test (file_path, GLib.FileTest.EXISTS)) {
                 return;
             }
 
@@ -71,6 +72,8 @@ namespace Pace {
 
             punctuation = get_bool_val (kf, "Typing", "punctuation", punctuation);
             numbers = get_bool_val (kf, "Typing", "numbers", numbers);
+            int ma = get_int_val (kf, "Typing", "min_accuracy", min_accuracy);
+            if (ma >= 0 && ma <= 100) min_accuracy = ma;
             smooth_caret = get_bool_val (kf, "Caret", "smooth", smooth_caret);
 
             string s = get_string_val (kf, "Caret", "style", "line");
@@ -88,7 +91,7 @@ namespace Pace {
             window_maximized = get_bool_val (kf, "Window", "maximized", window_maximized);
 
             string sc = get_string_val (kf, "Sound", "click", sound_click);
-            if (sc == "off" || sc == "nk_creams") sound_click = sc;
+            if (sc == "off" || sc == "nk_creams" || sc == "akko_lavenders") sound_click = sc;
 
             double v = get_double_val (kf, "Sound", "volume", sound_volume);
             if (v >= 0.0 && v <= 1.0) sound_volume = v;
@@ -125,6 +128,7 @@ namespace Pace {
             kf.set_string ("Typing", "language", language);
             kf.set_boolean ("Typing", "punctuation", punctuation);
             kf.set_boolean ("Typing", "numbers", numbers);
+            kf.set_integer ("Typing", "min_accuracy", min_accuracy);
             kf.set_boolean ("Caret", "smooth", smooth_caret);
 
             string style_str = "line";
@@ -139,18 +143,12 @@ namespace Pace {
             kf.set_string ("Sound", "click", sound_click);
             kf.set_double ("Sound", "volume", sound_volume);
 
-            string tmp_path = "%s.tmp.%ld".printf (file_path, (long) GLib.get_real_time ());
             try {
                 string dir = GLib.Path.get_dirname (file_path);
                 GLib.DirUtils.create_with_parents (dir, 0755);
-                kf.save_to_file (tmp_path);
-
-                var tmp_file = GLib.File.new_for_path (tmp_path);
-                var dest_file = GLib.File.new_for_path (file_path);
-                tmp_file.move (dest_file, GLib.FileCopyFlags.OVERWRITE);
+                kf.save_to_file (file_path);
             } catch (GLib.Error e) {
                 debug ("Failed to save config to %s: %s", file_path, e.message);
-                FileUtils.unlink (tmp_path);
             }
         }
     }

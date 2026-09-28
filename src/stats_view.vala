@@ -58,6 +58,18 @@ namespace Pace {
             );
         }
 
+        public override void dispose () {
+            if (clear_timeout_id != 0) {
+                GLib.Source.remove (clear_timeout_id);
+                clear_timeout_id = 0;
+            }
+            if (toast_timeout_id != 0) {
+                GLib.Source.remove (toast_timeout_id);
+                toast_timeout_id = 0;
+            }
+            base.dispose ();
+        }
+
         construct {
             add_css_class ("stats-page");
             hexpand = true;

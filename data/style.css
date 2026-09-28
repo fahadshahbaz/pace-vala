@@ -87,6 +87,11 @@ window.pace-window,
     letter-spacing: 0.5px;
 }
 
+.live-hud.hud-error,
+.hud-accent.hud-error {
+    color: #e06c75;
+}
+
 /* Keycap Badges & Footer Keyboard Hints */
 .keycap {
     font-family: 'Adwaita Sans', sans-serif;

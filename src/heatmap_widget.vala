@@ -8,6 +8,7 @@ namespace Pace {
         private Gtk.DrawingArea legend_area;
         private GenericArray<DayActivityItem>? heatmap_items = null;
         private ulong theme_signal_id = 0;
+        private const string[] MONTH_NAMES = { "", "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec" };
 
         public HeatmapWidget () {
             Object (orientation: Gtk.Orientation.VERTICAL, spacing: 10);
@@ -136,14 +137,13 @@ namespace Pace {
                 int idx = w * 7;
                 if (idx < (int) heatmap_items.length) {
                     var item = heatmap_items[idx];
-                    var dt = StatsStore.parse_iso_date (item.date_str);
-                    if (dt != null) {
-                        int m = dt.get_month ();
+                    int m = item.month;
+                    if (m > 0) {
                         if (last_month == -1) {
                             last_month = m;
                         } else if (m != last_month) {
                             if (w - last_label_week >= 3 && w <= 49) {
-                                string m_str = dt.format ("%b").down ();
+                                string m_str = (m >= 1 && m <= 12) ? MONTH_NAMES[m] : "";
                                 cr.set_source_rgba (text_muted.red, text_muted.green, text_muted.blue, 0.55);
                                 cr.move_to (left_margin + w * step, 13.0);
                                 cr.show_text (m_str);

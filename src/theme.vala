@@ -134,6 +134,11 @@ namespace Pace {
                     color: @theme_accent;
                 }
 
+                .live-hud.hud-error,
+                .hud-accent.hud-error {
+                    color: @text_error;
+                }
+
                 .language-badge,
                 .language-badge image {
                     color: @text_muted;

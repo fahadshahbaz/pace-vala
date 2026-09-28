@@ -23,5 +23,15 @@
     <file>sounds/nk_creams/4.wav</file>
     <file>sounds/nk_creams/5.wav</file>
     <file>sounds/nk_creams/6.wav</file>
+    <file>sounds/akko_lavenders/1.wav</file>
+    <file>sounds/akko_lavenders/2.wav</file>
+    <file>sounds/akko_lavenders/3.wav</file>
+    <file>sounds/akko_lavenders/4.wav</file>
+    <file>sounds/akko_lavenders/5.wav</file>
+    <file>sounds/akko_lavenders/6.wav</file>
+    <file>sounds/akko_lavenders/7.wav</file>
+    <file>sounds/akko_lavenders/8.wav</file>
+    <file>sounds/akko_lavenders/9.wav</file>
+    <file>sounds/akko_lavenders/10.wav</file>
   </gresource>
 </gresources>

@@ -95,6 +95,7 @@ namespace Pace {
         public int day_of_week { get; construct set; default = 0; } // 0=Mon..6=Sun
         public int week_index { get; construct set; default = 0; }
         public bool is_future { get; construct set; default = false; }
+        public int month { get; construct set; default = 0; }
     }
 
     public class StatsStore : Object {
@@ -349,6 +350,7 @@ namespace Pace {
                     item.day_of_week = dow;
                     item.week_index = w;
                     item.is_future = is_fut;
+                    item.month = iter_dt.get_month ();
                     list.add (item);
 
                     iter_dt = iter_dt.add_days (1);

@@ -8,7 +8,8 @@ namespace Pace {
     public enum EngineState {
         IDLE,
         RUNNING,
-        COMPLETED
+        COMPLETED,
+        FAILED
     }
 
     public class WordItem : Object {
@@ -83,6 +84,7 @@ namespace Pace {
     public class Engine : Object {
         public TestMode mode { get; set; default = TestMode.WORDS; }
         public int mode_limit { get; set; default = 25; }
+        public int min_accuracy { get; set; default = 0; }
         public EngineState state { get; private set; default = EngineState.IDLE; }
 
         public GenericArray<WordItem> words { get; private set; }
@@ -95,7 +97,8 @@ namespace Pace {
         public int correct_keystrokes { get; private set; default = 0; }
         public int error_keystrokes { get; private set; default = 0; }
 
-        private string[] dictionary;
+        private static string[] fallback_dict = { "the", "quick", "brown", "fox", "jumps", "over", "lazy", "dog" };
+        private unowned string[] dictionary;
 
         public signal void state_changed (EngineState new_state);
         public signal void word_advanced (int old_index, int new_index);
@@ -120,29 +123,36 @@ namespace Pace {
         private bool open_quote = false;
         private int words_since_last_number = 0;
 
-        public Engine () {
+        private static string[]? cached_words_200 = null;
+        private static string[]? cached_words_1k = null;
+
+        public Engine (string initial_language = "english_1k") {
+            if (initial_language == "english_200" || initial_language == "english_1k") {
+                language = initial_language;
+            }
             words = new GenericArray<WordItem> ();
             timeline = new GenericArray<TimelineSample> ();
             load_dictionary ();
         }
 
-        public void set_punctuation (bool enabled) {
+        public void set_punctuation (bool enabled, bool should_reset = true) {
             if (punctuation_enabled == enabled) return;
             punctuation_enabled = enabled;
-            reset (mode, mode_limit);
+            if (should_reset) reset (mode, mode_limit);
         }
 
-        public void set_numbers (bool enabled) {
+        public void set_numbers (bool enabled, bool should_reset = true) {
             if (numbers_enabled == enabled) return;
             numbers_enabled = enabled;
-            reset (mode, mode_limit);
+            if (should_reset) reset (mode, mode_limit);
         }
 
-        public void change_language (string lang) {
+        public void change_language (string lang, bool should_reset = true) {
             if (lang != "english_200" && lang != "english_1k") return;
+            if (language == lang && dictionary != null && dictionary.length > 0) return;
             language = lang;
             load_dictionary ();
-            reset (mode, mode_limit);
+            if (should_reset) reset (mode, mode_limit);
         }
 
         public int get_dictionary_size () {
@@ -150,6 +160,15 @@ namespace Pace {
         }
 
         private void load_dictionary () {
+            if (language == "english_200" && cached_words_200 != null) {
+                dictionary = cached_words_200;
+                return;
+            }
+            if (language == "english_1k" && cached_words_1k != null) {
+                dictionary = cached_words_1k;
+                return;
+            }
+
             try {
                 string res_path = (language == "english_200")
                     ? "/com/github/fahadshahbaz/pace/words/english_200.txt"
@@ -166,13 +185,20 @@ namespace Pace {
                         clean.add (trimmed);
                     }
                 }
-                dictionary = new string[clean.length];
+                var loaded = new string[clean.length];
                 for (int i = 0; i < clean.length; i++) {
-                    dictionary[i] = clean[i];
+                    loaded[i] = clean[i];
+                }
+                if (language == "english_200") {
+                    cached_words_200 = (owned) loaded;
+                    dictionary = cached_words_200;
+                } else {
+                    cached_words_1k = (owned) loaded;
+                    dictionary = cached_words_1k;
                 }
             } catch (Error e) {
                 warning ("Failed to load embedded dictionary: %s", e.message);
-                dictionary = { "the", "quick", "brown", "fox", "jumps", "over", "lazy", "dog" };
+                dictionary = fallback_dict;
             }
         }
 
@@ -409,7 +435,7 @@ namespace Pace {
         }
 
         public void handle_key (unichar c) {
-            if (state == EngineState.COMPLETED) return;
+            if (state == EngineState.COMPLETED || state == EngineState.FAILED) return;
 
             if (mode == TestMode.TIME && state == EngineState.RUNNING) {
                 int64 now = GLib.get_monotonic_time ();
@@ -474,6 +500,13 @@ namespace Pace {
                     if (current.typed == current.text) {
                         correct_keystrokes++;
                     }
+                    if (min_accuracy > 0 && total_keystrokes > 0) {
+                        double current_acc = get_accuracy ();
+                        if (current_acc < (double) min_accuracy) {
+                            fail_test ();
+                            return;
+                        }
+                    }
                     commit_word_and_advance ();
                 }
                 return;
@@ -507,6 +540,14 @@ namespace Pace {
             }
             last_keystroke_us = now;
             text_changed ();
+
+            if (min_accuracy > 0 && total_keystrokes > 0) {
+                double current_acc = get_accuracy ();
+                if (current_acc < (double) min_accuracy) {
+                    fail_test ();
+                    return;
+                }
+            }
 
             if (mode == TestMode.WORDS && current_word_index == mode_limit - 1) {
                 if (current.typed == current.text) {
@@ -705,8 +746,16 @@ namespace Pace {
             }
         }
 
+        public void fail_test () {
+            if (state != EngineState.RUNNING) return;
+            state = EngineState.FAILED;
+            end_time_us = GLib.get_monotonic_time ();
+            state_changed (state);
+            text_changed ();
+        }
+
         public void finish_test () {
-            if (state == EngineState.COMPLETED) return;
+            if (state == EngineState.COMPLETED || state == EngineState.FAILED) return;
             if (mode == TestMode.TIME) {
                 end_time_us = start_time_us + ((int64) mode_limit * 1000000);
             } else {

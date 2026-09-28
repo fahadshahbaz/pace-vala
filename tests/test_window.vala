@@ -822,6 +822,116 @@ namespace Pace.WindowTests {
             assert (f.hud_progress.get_text () == "30");
         });
 
+        Test.add_func ("/window/hud/timer_aligned_with_canvas_text", () => {
+            var f = new TestFixture ();
+            f.window.present ();
+            while (GLib.MainContext.default ().iteration (false)) {}
+
+            int expected_margin = (int) Math.round (f.canvas.get_effective_margin_x ());
+            assert (f.hud_progress.margin_start == expected_margin);
+
+            // Start typing and verify alignment is preserved
+            f.type_word_and_space (f.engine.words[0].text);
+            expected_margin = (int) Math.round (f.canvas.get_effective_margin_x ());
+            assert (f.hud_progress.margin_start == expected_margin);
+
+            // Change mode and verify alignment is updated to new effective_margin_x
+            f.word_buttons[0].clicked (); // 10 words
+            expected_margin = (int) Math.round (f.canvas.get_effective_margin_x ());
+            assert (f.hud_progress.margin_start == expected_margin);
+        });
+
+        Test.add_func ("/window/hud/min_accuracy_failure_and_recovery", () => {
+            var f = new TestFixture ();
+            f.window.present ();
+            while (GLib.MainContext.default ().iteration (false)) {}
+
+            f.window.set_min_accuracy (90);
+            assert (f.engine.min_accuracy == 90);
+
+            // Force a typo on character 1
+            unichar target_char = f.engine.words[0].text.get_char (0);
+            unichar wrong_char = (target_char == 'z') ? 'x' : 'z';
+            f.type_char (wrong_char);
+
+            assert (f.engine.state == EngineState.FAILED);
+            assert (f.stack.visible_child_name == "typing"); // Results view is NOT shown!
+            assert (f.hud_progress.has_css_class ("hud-error"));
+            assert (f.hud_progress.get_text ().has_prefix ("test failed"));
+
+            // Press space or Esc to restart
+            f.send_key (Gdk.Key.space, 0);
+            assert (f.engine.state == EngineState.IDLE);
+            assert (!f.hud_progress.has_css_class ("hud-error"));
+        });
+
+        Test.add_func ("/window/hud/min_accuracy_auto_restarts_after_delay", () => {
+            var f = new TestFixture ();
+            f.window.present ();
+            while (GLib.MainContext.default ().iteration (false)) {}
+
+            f.window.set_min_accuracy (90);
+
+            // Force a typo on character 1
+            unichar target_char = f.engine.words[0].text.get_char (0);
+            unichar wrong_char = (target_char == 'z') ? 'x' : 'z';
+            f.type_char (wrong_char);
+
+            assert (f.engine.state == EngineState.FAILED);
+            assert (f.hud_progress.has_css_class ("hud-error"));
+
+            // Wait for the 1.5s timeout by iterating the main loop
+            int64 start = GLib.get_monotonic_time ();
+            while (f.engine.state == EngineState.FAILED && (GLib.get_monotonic_time () - start) < 2500000) {
+                GLib.MainContext.default ().iteration (true);
+            }
+
+            // Should have automatically transitioned to IDLE
+            assert (f.engine.state == EngineState.IDLE);
+            assert (!f.hud_progress.has_css_class ("hud-error"));
+            assert (f.stack.visible_child_name == "typing");
+        });
+
+        Test.add_func ("/window/hud/min_accuracy_fractional_formatting", () => {
+            var f = new TestFixture ();
+            f.window.present ();
+            while (GLib.MainContext.default ().iteration (false)) {}
+
+            f.window.set_min_accuracy (95);
+            assert (f.engine.min_accuracy == 95);
+
+            // Type 18 correct characters across words
+            int typed = 0;
+            for (int w = 0; w < (int) f.engine.words.length && typed < 18; w++) {
+                string word = f.engine.words[w].text;
+                for (int c = 0; c < (int) word.length && typed < 18; c++) {
+                    f.type_char (word.get_char (word.index_of_nth_char (c)));
+                    typed++;
+                }
+                if (typed < 18) {
+                    f.type_char (' ');
+                    typed++;
+                }
+            }
+
+            assert (f.engine.state == EngineState.RUNNING);
+            assert (f.engine.get_accuracy () == 100.0);
+
+            // 19th keystroke is a deliberate typo -> 18/19 = 94.7368% < 95%
+            var cur_word = f.engine.get_current_word ();
+            assert (cur_word != null);
+            unichar cur_char = cur_word.text.get_char (
+                cur_word.text.index_of_nth_char ((int) cur_word.typed.char_count ())
+            );
+            unichar typo = (cur_char == 'z') ? 'x' : 'z';
+            f.type_char (typo);
+
+            assert (f.engine.state == EngineState.FAILED);
+            string hud_text = f.hud_progress.get_text ();
+            assert (hud_text == "test failed (94.7% < 95%)");
+            assert (hud_text != "test failed (95% < 95%)");
+        });
+
         Test.add_func ("/window/mode/category_and_limit_memory", () => {
             var f = new TestFixture ();
             // Default: words 25
@@ -1735,6 +1845,10 @@ namespace Pace.WindowTests {
             assert (sm.enabled);
             assert (sm.sound_pack == "nk_creams");
 
+            sm.sound_pack = "akko_lavenders";
+            assert (sm.enabled);
+            assert (sm.sound_pack == "akko_lavenders");
+
             sm.volume = 0.75;
             assert (Math.fabs (sm.volume - 0.75) < 0.001);
 
@@ -1751,8 +1865,10 @@ namespace Pace.WindowTests {
 
             // Safe playback call (even when off or on)
             sm.play_click ();
-            sm.sound_pack = "nk_creams";
+            sm.sound_pack = "akko_lavenders";
             sm.volume = 0.5;
+            sm.play_click ();
+            sm.sound_pack = "nk_creams";
             sm.play_click ();
         });
 
@@ -1760,12 +1876,12 @@ namespace Pace.WindowTests {
             string test_conf = "/tmp/pace_sound_test_%ld.ini".printf ((long) GLib.get_real_time ());
             FileUtils.unlink (test_conf);
             var cfg = new ConfigStore (test_conf);
-            cfg.sound_click = "nk_creams";
+            cfg.sound_click = "akko_lavenders";
             cfg.sound_volume = 0.8;
             cfg.save ();
 
             var reloaded = new ConfigStore (test_conf);
-            assert (reloaded.sound_click == "nk_creams");
+            assert (reloaded.sound_click == "akko_lavenders");
             assert (Math.fabs (reloaded.sound_volume - 0.8) < 0.001);
 
             FileUtils.unlink (test_conf);
@@ -1778,6 +1894,7 @@ namespace Pace.WindowTests {
 
             var items = palette.get_all_commands ();
             bool found_nk = false;
+            bool found_akko = false;
             bool found_off = false;
             bool found_vol = false;
 
@@ -1786,6 +1903,11 @@ namespace Pace.WindowTests {
                     found_nk = true;
                     item.action ();
                     assert (SoundManager.get_default ().sound_pack == "nk_creams");
+                    assert (item.active != null && item.active ());
+                } else if (item.id == "sound-akko-lavenders") {
+                    found_akko = true;
+                    item.action ();
+                    assert (SoundManager.get_default ().sound_pack == "akko_lavenders");
                     assert (item.active != null && item.active ());
                 } else if (item.id == "sound-off") {
                     found_off = true;
@@ -1801,6 +1923,7 @@ namespace Pace.WindowTests {
             }
 
             assert (found_nk);
+            assert (found_akko);
             assert (found_off);
             assert (found_vol);
 

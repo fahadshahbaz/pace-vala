@@ -13,9 +13,22 @@ static volatile int g_uploaded_count = 0;
 static gboolean g_upload_started = FALSE;
 
 typedef struct {
+    const char *name;
+    const char *res_prefix;
+    int sample_count;
+    volatile int uploaded_count;
+} SoundPackInfo;
+
+static SoundPackInfo g_sound_packs[] = {
+    { "nk_creams", "/com/github/fahadshahbaz/pace/sounds/nk_creams", 6, 0 },
+    { "akko_lavenders", "/com/github/fahadshahbaz/pace/sounds/akko_lavenders", 10, 0 },
+};
+
+typedef struct {
     char *name;
     void *pcm_data;
     size_t pcm_size;
+    SoundPackInfo *pack;
 } SampleUpload;
 
 static gboolean parse_wav (GBytes *bytes, pa_sample_spec *ss, const void **pcm_data, size_t *pcm_size) {
@@ -72,6 +85,9 @@ static void upload_stream_state_cb (pa_stream *s, void *userdata) {
         pa_stream_finish_upload (s);
     } else if (st == PA_STREAM_TERMINATED || st == PA_STREAM_FAILED) {
         if (st == PA_STREAM_TERMINATED) {
+            if (u->pack) {
+                g_atomic_int_inc (&u->pack->uploaded_count);
+            }
             g_atomic_int_inc (&g_uploaded_count);
         }
         if (u->pcm_data) {
@@ -84,7 +100,7 @@ static void upload_stream_state_cb (pa_stream *s, void *userdata) {
     }
 }
 
-static void upload_gresource_sample (const char *sample_name, const char *resource_path) {
+static void upload_gresource_sample (const char *sample_name, const char *resource_path, SoundPackInfo *pack) {
     GError *err = NULL;
     GBytes *bytes = g_resources_lookup_data (resource_path, G_RESOURCE_LOOKUP_FLAGS_NONE, &err);
     if (!bytes) {
@@ -114,6 +130,7 @@ static void upload_gresource_sample (const char *sample_name, const char *resour
     u->name = g_strdup (sample_name);
     u->pcm_data = buf_copy;
     u->pcm_size = pcm_size;
+    u->pack = pack;
 
     pa_stream_set_state_callback (s, upload_stream_state_cb, u);
     pa_stream_connect_upload (s, pcm_size);
@@ -124,17 +141,23 @@ static void context_state_cb (pa_context *c, void *userdata) {
     if (state == PA_CONTEXT_READY) {
         if (!g_upload_started) {
             g_upload_started = TRUE;
-            for (int i = 1; i <= 6; i++) {
-                char sample_name[64];
-                char resource_path[128];
-                g_snprintf (sample_name, sizeof (sample_name), "pace_nk_creams_%d", i);
-                g_snprintf (resource_path, sizeof (resource_path), "/com/github/fahadshahbaz/pace/sounds/nk_creams/%d.wav", i);
-                upload_gresource_sample (sample_name, resource_path);
+            for (size_t p = 0; p < G_N_ELEMENTS (g_sound_packs); p++) {
+                g_atomic_int_set (&g_sound_packs[p].uploaded_count, 0);
+                for (int i = 1; i <= g_sound_packs[p].sample_count; i++) {
+                    char sample_name[64];
+                    char resource_path[128];
+                    g_snprintf (sample_name, sizeof (sample_name), "pace_%s_%d", g_sound_packs[p].name, i);
+                    g_snprintf (resource_path, sizeof (resource_path), "%s/%d.wav", g_sound_packs[p].res_prefix, i);
+                    upload_gresource_sample (sample_name, resource_path, &g_sound_packs[p]);
+                }
             }
         }
     } else if (!PA_CONTEXT_IS_GOOD (state)) {
         g_upload_started = FALSE;
         g_atomic_int_set (&g_uploaded_count, 0);
+        for (size_t p = 0; p < G_N_ELEMENTS (g_sound_packs); p++) {
+            g_atomic_int_set (&g_sound_packs[p].uploaded_count, 0);
+        }
     }
 }
 
@@ -162,12 +185,15 @@ void pace_sound_backend_init (void) {
 
 void pace_sound_backend_cleanup (void) {
     if (g_ctx) {
-        int count = g_atomic_int_get (&g_uploaded_count);
-        for (int i = 1; i <= count && i <= 6; i++) {
-            char sample_name[64];
-            g_snprintf (sample_name, sizeof (sample_name), "pace_nk_creams_%d", i);
-            pa_operation *op = pa_context_remove_sample (g_ctx, sample_name, NULL, NULL);
-            if (op) pa_operation_unref (op);
+        for (size_t p = 0; p < G_N_ELEMENTS (g_sound_packs); p++) {
+            int count = g_atomic_int_get (&g_sound_packs[p].uploaded_count);
+            for (int i = 1; i <= count && i <= g_sound_packs[p].sample_count; i++) {
+                char sample_name[64];
+                g_snprintf (sample_name, sizeof (sample_name), "pace_%s_%d", g_sound_packs[p].name, i);
+                pa_operation *op = pa_context_remove_sample (g_ctx, sample_name, NULL, NULL);
+                if (op) pa_operation_unref (op);
+            }
+            g_atomic_int_set (&g_sound_packs[p].uploaded_count, 0);
         }
         pa_context_disconnect (g_ctx);
         pa_context_unref (g_ctx);
@@ -181,18 +207,33 @@ void pace_sound_backend_cleanup (void) {
     g_atomic_int_set (&g_uploaded_count, 0);
 }
 
-void pace_sound_backend_play_click (double volume) {
-    int count = g_atomic_int_get (&g_uploaded_count);
-    if (count <= 0 || !g_ctx) return;
+void pace_sound_backend_play_click (const char *pack_name, double volume) {
+    if (!g_ctx) return;
+
+    SoundPackInfo *pack = NULL;
+    if (pack_name != NULL) {
+        for (size_t p = 0; p < G_N_ELEMENTS (g_sound_packs); p++) {
+            if (strcmp (pack_name, g_sound_packs[p].name) == 0) {
+                pack = &g_sound_packs[p];
+                break;
+            }
+        }
+    }
+    if (!pack) {
+        pack = &g_sound_packs[0];
+    }
+
+    int count = g_atomic_int_get (&pack->uploaded_count);
+    if (count <= 0) return;
 
     if (volume < 0.0) volume = 0.0;
     else if (volume > 1.0) volume = 1.0;
     if (volume <= 0.001) return;
 
-    int max_idx = count > 6 ? 6 : count;
+    int max_idx = count > pack->sample_count ? pack->sample_count : count;
     int idx = g_random_int_range (1, max_idx + 1);
     char sample_name[64];
-    g_snprintf (sample_name, sizeof (sample_name), "pace_nk_creams_%d", idx);
+    g_snprintf (sample_name, sizeof (sample_name), "pace_%s_%d", pack->name, idx);
 
     pa_volume_t vol = (pa_volume_t) (volume * PA_VOLUME_NORM);
     pa_operation *op = pa_context_play_sample (g_ctx, sample_name, NULL, vol, NULL, NULL);
@@ -210,7 +251,7 @@ gboolean pace_sound_backend_is_ready (void) {
 // Stubs when PulseAudio is not present
 void pace_sound_backend_init (void) {}
 void pace_sound_backend_cleanup (void) {}
-void pace_sound_backend_play_click (double volume) { (void)volume; }
+void pace_sound_backend_play_click (const char *pack_name, double volume) { (void)pack_name; (void)volume; }
 gboolean pace_sound_backend_is_ready (void) { return FALSE; }
 
 #endif
