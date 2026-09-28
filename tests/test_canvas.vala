@@ -988,6 +988,54 @@ namespace Pace.CanvasTests {
             canvas.change_text_align (TextAlign.LEFT);
             assert (canvas.text_align == TextAlign.LEFT);
         });
+
+        Test.add_func ("/canvas/appearance/test_width_options_and_measure", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 50);
+            var canvas = new Canvas (engine);
+            var win = new Gtk.Window ();
+            win.set_child (canvas);
+            canvas.realize ();
+
+            // Default is NORMAL (960px)
+            assert (canvas.test_width == TestWidth.NORMAL);
+            int min_w, nat_w, min_b, nat_b;
+            canvas.measure (Gtk.Orientation.HORIZONTAL, -1, out min_w, out nat_w, out min_b, out nat_b);
+            assert (nat_w == Canvas.WIDTH_NORMAL);
+            assert (nat_w == 960);
+
+            // Change to WIDE (1250px)
+            canvas.change_test_width (TestWidth.WIDE);
+            assert (canvas.test_width == TestWidth.WIDE);
+            canvas.measure (Gtk.Orientation.HORIZONTAL, -1, out min_w, out nat_w, out min_b, out nat_b);
+            assert (nat_w == Canvas.WIDTH_WIDE);
+            assert (nat_w == 1250);
+
+            // Change to MAX (1600px)
+            canvas.change_test_width (TestWidth.MAX);
+            assert (canvas.test_width == TestWidth.MAX);
+            canvas.measure (Gtk.Orientation.HORIZONTAL, -1, out min_w, out nat_w, out min_b, out nat_b);
+            assert (nat_w == Canvas.WIDTH_MAX);
+            assert (nat_w == 1600);
+
+            // Restore NORMAL
+            canvas.change_test_width (TestWidth.NORMAL);
+            assert (canvas.test_width == TestWidth.NORMAL);
+            canvas.measure (Gtk.Orientation.HORIZONTAL, -1, out min_w, out nat_w, out min_b, out nat_b);
+            assert (nat_w == 960);
+
+            // Verify partitioning at 960 vs 1600 allocation
+            canvas.allocate (960, 400, -1, null);
+            var snapshot = new Gtk.Snapshot ();
+            canvas.snapshot (snapshot);
+            int lines_at_960 = (int) canvas.get_lines ().length;
+
+            canvas.allocate (1600, 400, -1, null);
+            canvas.snapshot (snapshot);
+            int lines_at_1600 = (int) canvas.get_lines ().length;
+
+            assert (lines_at_1600 < lines_at_960);
+        });
     }
 
     public static int main (string[] args) {

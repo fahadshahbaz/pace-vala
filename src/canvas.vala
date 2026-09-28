@@ -1,6 +1,7 @@
 namespace Pace {
     public enum CaretStyle { BLOCK, LINE, UNDERLINE }
     public enum TextAlign { LEFT, CENTER, RIGHT, JUSTIFY }
+    public enum TestWidth { NORMAL, WIDE, MAX }
     public class CanvasLine : Object {
         public int line_index;
         public int start_word_index;
@@ -73,6 +74,10 @@ namespace Pace {
         public bool smooth_caret { get; private set; default = true; }
         public CaretStyle caret_style { get; private set; default = CaretStyle.BLOCK; }
         public TextAlign text_align { get; private set; default = TextAlign.LEFT; }
+        public TestWidth test_width { get; private set; default = TestWidth.NORMAL; }
+        public const int WIDTH_NORMAL = 960;
+        public const int WIDTH_WIDE = 1250;
+        public const int WIDTH_MAX = 1600;
         public int font_size { get; private set; default = 0; }
         public const int[] PRESET_FONT_SIZES = { 26, 30, 36, 42, 52 };
         public const int DEFAULT_FONT_SIZE = 30;
@@ -184,6 +189,38 @@ namespace Pace {
             }
         }
 
+        public int get_target_width () {
+            switch (test_width) {
+                case TestWidth.WIDE:
+                    return WIDTH_WIDE;
+                case TestWidth.MAX:
+                    return WIDTH_MAX;
+                case TestWidth.NORMAL:
+                default:
+                    return WIDTH_NORMAL;
+            }
+        }
+
+        public void change_test_width (TestWidth width) {
+            if (test_width == width) return;
+            test_width = width;
+            layout_dirty = true;
+            invalidate_layout_cache ();
+            int w = get_width ();
+            if (w > 0) {
+                double available_width = compute_available_width (w);
+                partition_lines (available_width);
+                update_scroll_target ();
+                update_caret_target ();
+                if (!smooth_caret || engine.state == EngineState.IDLE) {
+                    current_caret_x = target_caret_x;
+                    current_caret_y = target_caret_y;
+                }
+            }
+            queue_resize ();
+            queue_draw ();
+        }
+
         public void change_font_size (int pixels) {
             if (pixels != 0 && (pixels < MIN_FONT_SIZE || pixels > MAX_FONT_SIZE)) return;
             font_size = pixels;
@@ -238,7 +275,7 @@ namespace Pace {
                 natural = total_h;
             } else {
                 minimum = 320;
-                natural = 960;
+                natural = get_target_width ();
             }
         }
 

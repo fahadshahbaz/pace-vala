@@ -15,6 +15,7 @@ namespace Pace {
         public CaretStyle caret_style { get; set; default = CaretStyle.LINE; }
         public int font_size { get; set; default = 0; }
         public TextAlign text_align { get; set; default = TextAlign.LEFT; }
+        public TestWidth test_width { get; set; default = TestWidth.NORMAL; }
         public int window_width { get; set; default = 1000; }
         public int window_height { get; set; default = 600; }
         public bool window_maximized { get; set; default = false; }
@@ -89,6 +90,11 @@ namespace Pace {
             else if (ta == "justify") text_align = TextAlign.JUSTIFY;
             else text_align = TextAlign.LEFT;
 
+            string tw = get_string_val (kf, "Appearance", "test_width", "normal");
+            if (tw == "wide") test_width = TestWidth.WIDE;
+            else if (tw == "max") test_width = TestWidth.MAX;
+            else test_width = TestWidth.NORMAL;
+
             int w = get_int_val (kf, "Window", "width", window_width);
             if (w >= 400 && w <= 7680) window_width = w;
 
@@ -149,6 +155,11 @@ namespace Pace {
             else if (text_align == TextAlign.RIGHT) ta_str = "right";
             else if (text_align == TextAlign.JUSTIFY) ta_str = "justify";
             kf.set_string ("Appearance", "text_align", ta_str);
+
+            string tw_str = "normal";
+            if (test_width == TestWidth.WIDE) tw_str = "wide";
+            else if (test_width == TestWidth.MAX) tw_str = "max";
+            kf.set_string ("Appearance", "test_width", tw_str);
             kf.set_integer ("Window", "width", window_width);
             kf.set_integer ("Window", "height", window_height);
             kf.set_boolean ("Window", "maximized", window_maximized);

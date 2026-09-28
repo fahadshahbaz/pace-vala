@@ -2228,6 +2228,72 @@ namespace Pace.WindowTests {
             FileUtils.unlink (test_conf);
         });
 
+        Test.add_func ("/window/appearance/test_width_options_and_palette", () => {
+            string test_conf = "/tmp/pace_width_test_%ld.ini".printf ((long) GLib.get_real_time ());
+            FileUtils.unlink (test_conf);
+            var cfg = new ConfigStore (test_conf);
+            assert (cfg.test_width == TestWidth.NORMAL);
+
+            var f = new TestFixture (cfg);
+            assert (f.canvas.test_width == TestWidth.NORMAL);
+
+            var palette = f.window.get_command_palette ();
+            var card = palette.get_first_child ();
+            var entry = card.get_first_child ().get_first_child ().get_next_sibling () as Gtk.Entry;
+            assert (entry != null);
+
+            // Change to wide via palette
+            palette.open ();
+            entry.text = "width wide";
+            palette.activate_selected ();
+            assert (f.canvas.test_width == TestWidth.WIDE);
+            assert (cfg.test_width == TestWidth.WIDE);
+
+            // Change to max via palette
+            palette.open ();
+            entry.text = "width max";
+            palette.activate_selected ();
+            assert (f.canvas.test_width == TestWidth.MAX);
+            assert (cfg.test_width == TestWidth.MAX);
+
+            // Change to normal via palette
+            palette.open ();
+            entry.text = "width normal";
+            palette.activate_selected ();
+            assert (f.canvas.test_width == TestWidth.NORMAL);
+            assert (cfg.test_width == TestWidth.NORMAL);
+
+            f.window.destroy ();
+            FileUtils.unlink (test_conf);
+        });
+
+        Test.add_func ("/window/persistence/test_width_config_persistence", () => {
+            string test_conf = "/tmp/pace_width_persist_%ld.ini".printf ((long) GLib.get_real_time ());
+            FileUtils.unlink (test_conf);
+
+            // Save wide
+            var cfg = new ConfigStore (test_conf);
+            cfg.test_width = TestWidth.WIDE;
+            cfg.save ();
+
+            // Reload and verify
+            var cfg2 = new ConfigStore (test_conf);
+            assert (cfg2.test_width == TestWidth.WIDE);
+
+            var f = new TestFixture (cfg2);
+            assert (f.canvas.test_width == TestWidth.WIDE);
+
+            // Save max
+            f.window.set_test_width (TestWidth.MAX);
+            assert (f.canvas.test_width == TestWidth.MAX);
+
+            var cfg3 = new ConfigStore (test_conf);
+            assert (cfg3.test_width == TestWidth.MAX);
+
+            f.window.destroy ();
+            FileUtils.unlink (test_conf);
+        });
+
         Test.add_func ("/window/modifiers/punctuation_toggle_and_config", () => {
             string test_conf = "/tmp/pace_punctuation_test_%ld.ini".printf ((long) GLib.get_real_time ());
             FileUtils.unlink (test_conf);

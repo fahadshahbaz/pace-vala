@@ -67,6 +67,7 @@ namespace Pace {
             }
             canvas.change_font_size (fs);
             canvas.change_text_align (config.text_align);
+            canvas.change_test_width (config.test_width);
             canvas.margin_changed.connect (on_canvas_margin_changed);
 
             if (!icons_registered) {
@@ -263,6 +264,13 @@ namespace Pace {
             canvas.change_text_align (align);
             var cfg = ConfigStore.get_default ();
             cfg.text_align = align;
+            cfg.save ();
+        }
+
+        public void set_test_width (TestWidth width) {
+            canvas.change_test_width (width);
+            var cfg = ConfigStore.get_default ();
+            cfg.test_width = width;
             cfg.save ();
         }
 
@@ -650,6 +658,40 @@ namespace Pace {
                     "",
                     () => set_text_align (opt),
                     () => canvas.text_align == opt
+                ));
+            }
+
+            // Test Width Settings
+            TestWidth[] width_options = {
+                TestWidth.NORMAL,
+                TestWidth.WIDE,
+                TestWidth.MAX
+            };
+            string[] width_ids = { "normal", "wide", "max" };
+            string[] width_titles = {
+                "Test width > Normal (960px - default)",
+                "Test width > Wide (1250px)",
+                "Test width > Max (1600px)"
+            };
+            string[] width_descs = {
+                "Standard compact typing text width",
+                "Wider typing text area for larger displays",
+                "Maximum typing text width for ultrawide screens"
+            };
+
+            for (int i = 0; i < width_options.length; i++) {
+                TestWidth opt = width_options[i];
+                string wid = width_ids[i];
+                string title = width_titles[i];
+                string desc = width_descs[i];
+                command_palette.add_command (new CommandItem (
+                    "test-width-" + wid,
+                    title,
+                    desc,
+                    "Appearance",
+                    "",
+                    () => set_test_width (opt),
+                    () => canvas.test_width == opt
                 ));
             }
 
