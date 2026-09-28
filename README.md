@@ -43,7 +43,7 @@
 ### On Results Screen
 
 - `Enter`: Repeat same words
-- `Escape` or `Shift+Tab`: Start new test
+- `Escape`: Start new test
 - `p`: Practice missed error words
 - `s`: Open stats dashboard
 

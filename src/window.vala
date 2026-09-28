@@ -715,13 +715,13 @@ namespace Pace {
                 return false;
             }
 
-            // On results: Enter repeats; Space/Esc restarts; s opens stats; p practices errors
+            // On results: Enter repeats; Esc starts next test; s opens stats; p practices errors
             if (stack.visible_child_name == "results") {
                 if (keyval == Gdk.Key.Return || keyval == Gdk.Key.KP_Enter) {
                     repeat_test ();
                     return true;
                 }
-                if (keyval == Gdk.Key.Escape || keyval == Gdk.Key.ISO_Left_Tab) {
+                if (keyval == Gdk.Key.Escape) {
                     restart_test ();
                     return true;
                 }
