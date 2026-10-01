@@ -15,7 +15,7 @@ namespace Pace {
             add_css_class ("stats-heatmap-box");
 
             var header_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
-            var title = new Gtk.Label ("activity heatmap");
+            var title = new Gtk.Label ("Activity Heatmap");
             title.add_css_class ("stats-heatmap-header");
             title.xalign = 0;
             title.hexpand = true;

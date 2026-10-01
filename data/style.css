@@ -416,7 +416,6 @@ window.pace-window,
 .stats-section-title {
     font-size: 17px;
     font-weight: 700;
-    text-transform: lowercase;
     letter-spacing: 0.5px;
 }
 
@@ -430,7 +429,6 @@ window.pace-window,
 .stats-heatmap-header {
     font-size: 16px;
     font-weight: 700;
-    text-transform: lowercase;
     letter-spacing: 0.4px;
 }
 
