@@ -416,31 +416,37 @@ namespace Pace {
             row.add_css_class ("stats-history-header");
 
             var c_date = new Gtk.Label ("date");
-            c_date.width_request = 180;
+            c_date.width_request = 140;
+            c_date.hexpand = true;
             c_date.xalign = 0;
 
             var c_mode = new Gtk.Label ("mode");
-            c_mode.width_request = 140;
+            c_mode.width_request = 105;
+            c_mode.hexpand = true;
             c_mode.xalign = 0;
 
             var c_wpm = new Gtk.Label ("wpm");
-            c_wpm.width_request = 100;
+            c_wpm.width_request = 75;
+            c_wpm.hexpand = true;
             c_wpm.xalign = 0;
 
             var c_raw = new Gtk.Label ("raw");
-            c_raw.width_request = 90;
+            c_raw.width_request = 70;
+            c_raw.hexpand = true;
             c_raw.xalign = 0;
 
             var c_acc = new Gtk.Label ("acc");
-            c_acc.width_request = 100;
+            c_acc.width_request = 75;
+            c_acc.hexpand = true;
             c_acc.xalign = 0;
 
             var c_con = new Gtk.Label ("consistency");
-            c_con.width_request = 130;
+            c_con.width_request = 105;
+            c_con.hexpand = true;
             c_con.xalign = 0;
 
             var c_chars = new Gtk.Label ("chars (ok/err/ext/miss)");
-            c_chars.width_request = 176;
+            c_chars.width_request = 146;
             c_chars.hexpand = true;
             c_chars.xalign = 0;
 
@@ -675,7 +681,8 @@ namespace Pace {
             var dt = new GLib.DateTime.from_unix_local (r.timestamp);
             string date_str = dt.format ("%b %d, %H:%M");
             var c_date = new Gtk.Label (date_str);
-            c_date.width_request = 180;
+            c_date.width_request = 140;
+            c_date.hexpand = true;
             c_date.xalign = 0;
             c_date.add_css_class ("hist-col-date");
 
@@ -683,33 +690,38 @@ namespace Pace {
                 ? "words %d".printf (r.mode_limit)
                 : "time %ds".printf (r.mode_limit);
             var c_mode = new Gtk.Label (mode_str);
-            c_mode.width_request = 140;
+            c_mode.width_request = 105;
+            c_mode.hexpand = true;
             c_mode.xalign = 0;
             c_mode.add_css_class ("hist-col-mode");
 
             var c_wpm = new Gtk.Label ("%d".printf ((int) Math.round (r.wpm)));
-            c_wpm.width_request = 100;
+            c_wpm.width_request = 75;
+            c_wpm.hexpand = true;
             c_wpm.xalign = 0;
             c_wpm.add_css_class ("hist-col-wpm");
 
             var c_raw = new Gtk.Label ("%d".printf ((int) Math.round (r.raw_wpm)));
-            c_raw.width_request = 90;
+            c_raw.width_request = 70;
+            c_raw.hexpand = true;
             c_raw.xalign = 0;
             c_raw.add_css_class ("hist-col-raw");
 
             var c_acc = new Gtk.Label ("%.0f%%".printf (r.accuracy));
-            c_acc.width_request = 100;
+            c_acc.width_request = 75;
+            c_acc.hexpand = true;
             c_acc.xalign = 0;
             c_acc.add_css_class ("hist-col-acc");
 
             var c_con = new Gtk.Label ("%.0f%%".printf (r.consistency));
-            c_con.width_request = 130;
+            c_con.width_request = 105;
+            c_con.hexpand = true;
             c_con.xalign = 0;
             c_con.add_css_class ("hist-col-con");
 
             string chars_str = "%d/%d/%d/%d".printf (r.correct_chars, r.incorrect_chars, r.extra_chars, r.missed_chars);
             var c_chars = new Gtk.Label (chars_str);
-            c_chars.width_request = 176;
+            c_chars.width_request = 146;
             c_chars.hexpand = true;
             c_chars.xalign = 0;
             c_chars.add_css_class ("hist-col-chars");
