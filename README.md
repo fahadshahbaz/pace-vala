@@ -92,6 +92,10 @@ sudo meson install -C build
 meson test -C build --print-errorlogs
 ```
 
-## Acknowledgements
+## Acknowledgements & Credits
 
-Heavily inspired by [Monkeytype](https://monkeytype.com) and its community.
+Heavily inspired by [Monkeytype](https://monkeytype.com) and its community. Detailed attribution for third-party audio recordings, dictionaries, and icons can be found in [CREDITS.md](CREDITS.md).
+
+## License
+
+Pace is free software licensed under the [GNU General Public License v3.0](LICENSE) (GPL-3.0).

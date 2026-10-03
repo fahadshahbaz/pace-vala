@@ -5,5 +5,6 @@ build/
 # Ignore extra markdown docs (only keep README.md)
 *.md
 !README.md
+!CREDITS.md
 docs/
 .scratch/
