@@ -465,14 +465,18 @@ namespace Pace.Tests {
         Test.add_func ("/tier1/accuracy_wpm_math/04_net_wpm_calculation", () => {
             var engine = new Engine ();
             engine.reset (TestMode.WORDS, 10);
+            var w0 = engine.words[0];
             type_current_word (engine);
-            type_typo (engine);
+            engine.handle_key (' '); // Commit word 0 correctly
+            type_typo (engine); // Word 1 has typo -> 0 credit in Monkeytype
             Thread.usleep (550000); // 550ms
 
             double elapsed = engine.get_elapsed_seconds ();
             assert (elapsed >= 0.5);
 
-            double expected_net = (engine.correct_keystrokes / 5.0) / (elapsed / 60.0);
+            // Exact Monkeytype formula: only completed correct words (chars + space) count
+            int correct_word_chars = (int) w0.text.char_count () + 1;
+            double expected_net = (correct_word_chars / 5.0) / (elapsed / 60.0);
             assert (doubles_nearly_equal (engine.get_net_wpm (), expected_net, 0.5));
         });
 
@@ -486,6 +490,53 @@ namespace Pace.Tests {
             double elapsed = engine.get_elapsed_seconds ();
             assert (elapsed >= 0.50);
             assert (elapsed <= 1.50);
+        });
+
+        Test.add_func ("/tier1/accuracy_wpm_math/06_monkeytype_misspelled_word_zero_net_wpm", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 10);
+            type_current_word (engine);
+            type_typo (engine); // Word 0 has typo -> 0 correct word chars
+            Thread.usleep (550000); // 550ms
+
+            double elapsed = engine.get_elapsed_seconds ();
+            assert (elapsed >= 0.5);
+
+            // In Monkeytype, a word with an uncorrected typo earns 0 Net WPM
+            assert (engine.get_net_wpm () == 0.0);
+            // But its characters count towards Raw WPM
+            assert (engine.get_raw_wpm () > 0.0);
+        });
+
+        Test.add_func ("/tier1/accuracy_wpm_math/07_monkeytype_backspace_preserves_accuracy", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 10);
+            var w0 = engine.words[0];
+            // Type 4 correct characters
+            for (int i = 0; i < 4; i++) {
+                engine.handle_key (w0.text.get_char (w0.text.index_of_nth_char (i)));
+            }
+            assert (engine.get_accuracy () == 100.0);
+
+            // Backspace 2 characters: accuracy must NOT drop in Monkeytype
+            engine.handle_backspace (false);
+            engine.handle_backspace (false);
+            assert (engine.get_accuracy () == 100.0);
+
+            // Retype the 2 characters correctly: still 100%
+            engine.handle_key (w0.text.get_char (w0.text.index_of_nth_char (2)));
+            engine.handle_key (w0.text.get_char (w0.text.index_of_nth_char (3)));
+            assert (engine.get_accuracy () == 100.0);
+        });
+
+        Test.add_func ("/tier1/accuracy_wpm_math/08_monkeytype_kogasa_consistency", () => {
+            // Verify kogasa mathematical mapping: cov=0 -> 100%, cov>0 smooth decline
+            assert (doubles_nearly_equal (Engine.kogasa (0.0), 100.0, 0.01));
+            double c1 = Engine.kogasa (0.2);
+            double c2 = Engine.kogasa (0.5);
+            double c3 = Engine.kogasa (1.0);
+            assert (c1 > c2 && c2 > c3);
+            assert (c3 >= 0.0 && c1 <= 100.0);
         });
     }
 
@@ -786,7 +837,7 @@ namespace Pace.Tests {
             double raw = engine.get_raw_wpm ();
             double net = engine.get_net_wpm ();
             assert (raw > 0.0);
-            assert (doubles_nearly_equal (raw, net, 0.001));
+            assert (doubles_nearly_equal (raw, net));
         });
 
         Test.add_func ("/tier2/zero_errors/05_multiple_flawless_words", () => {

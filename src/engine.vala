@@ -58,6 +58,7 @@ namespace Pace {
 
     public struct CharacterBreakdown {
         public int correct;
+        public int correct_word;
         public int incorrect;
         public int extra;
         public int missed;
@@ -96,6 +97,10 @@ namespace Pace {
         public int correct_keystrokes { get; private set; default = 0; }
         public int error_keystrokes { get; private set; default = 0; }
 
+        // Monkeytype accuracy tracking (character insertion events)
+        public int acc_correct_keystrokes { get; private set; default = 0; }
+        public int acc_incorrect_keystrokes { get; private set; default = 0; }
+
         private static string[] fallback_dict = { "the", "quick", "brown", "fox", "jumps", "over", "lazy", "dog" };
         private unowned string[] dictionary;
 
@@ -113,6 +118,8 @@ namespace Pace {
         private int keystroke_intervals_count = 0;
 
         private GenericArray<TimelineSample> timeline;
+        private GenericArray<double?> raw_per_second;
+        private int chars_in_current_second = 0;
         private int last_sampled_second = 0;
         private int errors_in_current_second = 0;
 
@@ -132,6 +139,7 @@ namespace Pace {
             }
             words = new GenericArray<WordItem> ();
             timeline = new GenericArray<TimelineSample> ();
+            raw_per_second = new GenericArray<double?> ();
             load_dictionary ();
         }
 
@@ -354,10 +362,14 @@ namespace Pace {
             total_keystrokes = 0;
             correct_keystrokes = 0;
             error_keystrokes = 0;
+            acc_correct_keystrokes = 0;
+            acc_incorrect_keystrokes = 0;
 
             last_keystroke_us = 0;
             keystroke_intervals_count = 0;
             timeline = new GenericArray<TimelineSample> ();
+            raw_per_second = new GenericArray<double?> ();
+            chars_in_current_second = 0;
             last_sampled_second = 0;
             errors_in_current_second = 0;
 
@@ -411,6 +423,8 @@ namespace Pace {
             total_keystrokes = 0;
             correct_keystrokes = 0;
             error_keystrokes = 0;
+            acc_correct_keystrokes = 0;
+            acc_incorrect_keystrokes = 0;
             for (int i = 0; i < words.length; i++) {
                 words[i].typed = "";
                 words[i].completed = false;
@@ -419,6 +433,8 @@ namespace Pace {
             last_keystroke_us = 0;
             keystroke_intervals_count = 0;
             timeline = new GenericArray<TimelineSample> ();
+            raw_per_second = new GenericArray<double?> ();
+            chars_in_current_second = 0;
             last_sampled_second = 0;
             errors_in_current_second = 0;
             state_changed (state);
@@ -459,11 +475,16 @@ namespace Pace {
 
             if (c == ' ') {
                 if (current.typed.length > 0) {
+                    chars_in_current_second++;
                     total_keystrokes++;
                     if (current.typed == current.text) {
                         correct_keystrokes++;
+                        acc_correct_keystrokes++;
+                    } else {
+                        acc_incorrect_keystrokes++;
                     }
-                    if (min_accuracy > 0 && total_keystrokes > 0) {
+                    int total_acc = acc_correct_keystrokes + acc_incorrect_keystrokes;
+                    if (min_accuracy > 0 && total_acc > 0) {
                         double current_acc = get_accuracy ();
                         if (current_acc < (double) min_accuracy) {
                             fail_test ();
@@ -475,6 +496,7 @@ namespace Pace {
                 return;
             }
 
+            chars_in_current_second++;
             long current_char_pos = current.typed.char_count ();
 
             total_keystrokes++;
@@ -482,14 +504,17 @@ namespace Pace {
                 unichar target_char = current.text.get_char (current.text.index_of_nth_char (current_char_pos));
                 if (c == target_char) {
                     correct_keystrokes++;
+                    acc_correct_keystrokes++;
                 } else {
                     error_keystrokes++;
                     errors_in_current_second++;
+                    acc_incorrect_keystrokes++;
                     current.had_error = true;
                 }
             } else {
                 error_keystrokes++;
                 errors_in_current_second++;
+                acc_incorrect_keystrokes++;
                 current.had_error = true;
             }
 
@@ -504,7 +529,8 @@ namespace Pace {
             last_keystroke_us = now;
             text_changed ();
 
-            if (min_accuracy > 0 && total_keystrokes > 0) {
+            int total_acc_after = acc_correct_keystrokes + acc_incorrect_keystrokes;
+            if (min_accuracy > 0 && total_acc_after > 0) {
                 double current_acc = get_accuracy ();
                 if (current_acc < (double) min_accuracy) {
                     fail_test ();
@@ -641,12 +667,15 @@ namespace Pace {
             int current_sec = (int) Math.floor (elapsed);
             while (last_sampled_second < current_sec) {
                 last_sampled_second++;
+                double burst_raw = Math.round (calculate_wpm ((double) chars_in_current_second, 1.0));
+                raw_per_second.add (burst_raw);
                 timeline.add (new TimelineSample (
                     last_sampled_second,
                     get_net_wpm (),
                     get_raw_wpm (),
                     errors_in_current_second
                 ));
+                chars_in_current_second = 0;
                 errors_in_current_second = 0;
             }
 
@@ -679,12 +708,17 @@ namespace Pace {
             int final_sec = (int) Math.round (elapsed);
             if (final_sec < 1) final_sec = 1;
             if (timeline.length == 0 || timeline[timeline.length - 1].second < final_sec) {
+                double interval = elapsed - (double) last_sampled_second;
+                if (interval < 0.1) interval = 1.0;
+                double burst_raw = Math.round (calculate_wpm ((double) chars_in_current_second, interval));
+                raw_per_second.add (burst_raw);
                 timeline.add (new TimelineSample (
                     final_sec,
                     get_net_wpm (),
                     get_raw_wpm (),
                     errors_in_current_second
                 ));
+                chars_in_current_second = 0;
                 errors_in_current_second = 0;
             }
 
@@ -712,7 +746,40 @@ namespace Pace {
             return remaining > 0.0 ? remaining : 0.0;
         }
 
+        public static double calculate_wpm (double char_count, double duration_seconds) {
+            if (duration_seconds <= 0.0) return 0.0;
+            return (char_count / 5.0) / (duration_seconds / 60.0);
+        }
+
+        public static double kogasa (double cov) {
+            if (cov < 0.0) return 100.0;
+            double x = cov + Math.pow (cov, 3) / 3.0 + Math.pow (cov, 5) / 5.0;
+            double res = 100.0 * (1.0 - Math.tanh (x));
+            if (res > 100.0) return 100.0;
+            if (res < 0.0 || Math.isnan (res) != 0) return 0.0;
+            return res;
+        }
+
         public double get_consistency () {
+            if (raw_per_second.length >= 2) {
+                double sum = 0.0;
+                for (int i = 0; i < (int) raw_per_second.length; i++) {
+                    sum += raw_per_second[i];
+                }
+                double mean = sum / raw_per_second.length;
+                if (mean <= 0.0001) return 0.0;
+
+                double variance = 0.0;
+                for (int i = 0; i < (int) raw_per_second.length; i++) {
+                    double diff = raw_per_second[i] - mean;
+                    variance += diff * diff;
+                }
+                variance /= raw_per_second.length;
+                double stddev = Math.sqrt (variance);
+                double cov = stddev / mean;
+                return Math.round (kogasa (cov) * 100.0) / 100.0;
+            }
+
             if (keystroke_intervals_count < 2) return 100.0;
             double sum = 0.0;
             for (int i = 0; i < keystroke_intervals_count; i++) {
@@ -720,43 +787,95 @@ namespace Pace {
             }
             double mean = sum / keystroke_intervals_count;
             if (mean <= 0.0001) return 100.0;
+
             double variance = 0.0;
             for (int i = 0; i < keystroke_intervals_count; i++) {
                 double diff = keystroke_intervals[i] - mean;
                 variance += diff * diff;
             }
             variance /= keystroke_intervals_count;
-            double cv = Math.sqrt (variance) / mean;
-            double consistency = (1.0 - cv) * 100.0;
-            return (consistency > 100.0) ? 100.0 : (consistency < 0.0 ? 0.0 : consistency);
+            double stddev = Math.sqrt (variance);
+            double cov = stddev / mean;
+            return Math.round (kogasa (cov) * 100.0) / 100.0;
         }
 
         public int get_keystroke_intervals_count () {
             return keystroke_intervals_count;
         }
 
+        public int get_correct_word_chars () {
+            int chars = 0;
+
+            for (int w = 0; w < (int) words.length; w++) {
+                var item = words[w];
+                bool is_current = (w == current_word_index);
+
+                if (!item.completed && !is_current) continue;
+                if (is_current && !item.completed && item.typed.length == 0) continue;
+
+                bool is_last_word = (w == (int) words.length - 1) || (mode == TestMode.WORDS && w == mode_limit - 1);
+
+                if (item.completed) {
+                    if (item.typed == item.text) {
+                        int space_char = (is_last_word && mode == TestMode.WORDS) ? 0 : 1;
+                        chars += (int) item.text.char_count () + space_char;
+                    }
+                } else if (is_current) {
+                    if (item.text.has_prefix (item.typed)) {
+                        chars += (int) item.typed.char_count ();
+                    }
+                }
+            }
+            return chars;
+        }
+
+        public int get_raw_word_chars () {
+            int chars = 0;
+            for (int w = 0; w < (int) words.length; w++) {
+                var item = words[w];
+                bool is_current = (w == current_word_index);
+
+                if (!item.completed && !is_current) continue;
+                if (is_current && !item.completed && item.typed.length == 0) continue;
+
+                bool is_last_word = (w == (int) words.length - 1) || (mode == TestMode.WORDS && w == mode_limit - 1);
+
+                if (item.completed) {
+                    int space_char = (is_last_word && mode == TestMode.WORDS) ? 0 : 1;
+                    chars += (int) item.typed.char_count () + space_char;
+                } else if (is_current) {
+                    chars += (int) item.typed.char_count ();
+                }
+            }
+            return chars;
+        }
+
         public double get_raw_wpm () {
             double secs = get_elapsed_seconds ();
             if (secs < 0.5) return 0.0;
-            return (total_keystrokes / 5.0) / (secs / 60.0);
+            int raw_chars = get_raw_word_chars ();
+            return calculate_wpm ((double) raw_chars, secs);
         }
 
         public double get_net_wpm () {
             double secs = get_elapsed_seconds ();
             if (secs < 0.5) return 0.0;
-            double wpm = (correct_keystrokes / 5.0) / (secs / 60.0);
+            int correct_chars = get_correct_word_chars ();
+            double wpm = calculate_wpm ((double) correct_chars, secs);
             return wpm > 0.0 ? wpm : 0.0;
         }
 
         public double get_accuracy () {
-            if (total_keystrokes == 0) return 100.0;
-            double acc = ((double) correct_keystrokes / (double) total_keystrokes) * 100.0;
+            int total = acc_correct_keystrokes + acc_incorrect_keystrokes;
+            if (total == 0) return 100.0;
+            double acc = ((double) acc_correct_keystrokes / (double) total) * 100.0;
             return (acc > 100.0) ? 100.0 : (acc < 0.0 ? 0.0 : acc);
         }
 
         public CharacterBreakdown get_character_breakdown () {
             var breakdown = CharacterBreakdown ();
             breakdown.correct = 0;
+            breakdown.correct_word = get_correct_word_chars ();
             breakdown.incorrect = 0;
             breakdown.extra = 0;
             breakdown.missed = 0;
@@ -820,9 +939,13 @@ namespace Pace {
             total_keystrokes = 0;
             correct_keystrokes = 0;
             error_keystrokes = 0;
+            acc_correct_keystrokes = 0;
+            acc_incorrect_keystrokes = 0;
             last_keystroke_us = 0;
             keystroke_intervals_count = 0;
             timeline = new GenericArray<TimelineSample> ();
+            raw_per_second = new GenericArray<double?> ();
+            chars_in_current_second = 0;
             last_sampled_second = 0;
             errors_in_current_second = 0;
 
