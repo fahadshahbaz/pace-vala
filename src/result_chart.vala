@@ -85,9 +85,11 @@ namespace Pace {
             int w = chart_area.get_width ();
             double left_m = 48.0;
             double right_m = 44.0;
+            double side_pad = 14.0;
             double plot_w = w - left_m - right_m;
+            double plot_inner_w = plot_w - 2.0 * side_pad;
 
-            if (x < left_m - 8.0 || x > left_m + plot_w + 8.0 || plot_w <= 10) {
+            if (x < left_m - 8.0 || x > left_m + plot_w + 8.0 || plot_w <= 10 || plot_inner_w <= 10) {
                 if (hovered_index != -1) {
                     hovered_index = -1;
                     chart_area.queue_draw ();
@@ -110,7 +112,7 @@ namespace Pace {
                 double progress = (max_sec > min_sec)
                     ? ((double) (samples[i].second - min_sec) / (double) (max_sec - min_sec))
                     : 0.5;
-                double sx = left_m + progress * plot_w;
+                double sx = left_m + side_pad + progress * plot_inner_w;
                 double d = Math.fabs (x - sx);
                 if (d < min_dist) {
                     min_dist = d;
@@ -184,11 +186,13 @@ namespace Pace {
             double right_m = 44.0;
             double top_m = 16.0;
             double bottom_m = 24.0;
+            double side_pad = 14.0;
 
             double plot_w = width - left_m - right_m;
             double plot_h = height - top_m - bottom_m;
+            double plot_inner_w = plot_w - 2.0 * side_pad;
 
-            if (plot_w <= 20 || plot_h <= 20) return;
+            if (plot_w <= 20 || plot_h <= 20 || plot_inner_w <= 10) return;
 
             cr.select_font_face ("Adwaita Sans", Cairo.FontSlant.NORMAL, Cairo.FontWeight.NORMAL);
             cr.set_font_size (9.5);
@@ -268,11 +272,13 @@ namespace Pace {
                 }
 
                 // Left Y-axis numerical label (WPM)
+                // For g == 0 (0 baseline), keep text baseline slightly above chart bottom so it doesn't bleed into X-axis margin
                 cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.45);
                 string num_str = "%d".printf ((int) val);
                 Cairo.TextExtents ne;
                 cr.text_extents (num_str, out ne);
-                cr.move_to (left_m - 6.0 - ne.width, y + ne.height / 2.0);
+                double label_y = (g == 0) ? (y - 3.0) : (y + ne.height / 2.0);
+                cr.move_to (left_m - 8.0 - ne.width, label_y);
                 cr.show_text (num_str);
             }
 
@@ -283,7 +289,8 @@ namespace Pace {
                 string err_str = "%d".printf (e);
                 Cairo.TextExtents ee;
                 cr.text_extents (err_str, out ee);
-                cr.move_to (left_m + plot_w + 7.0, y + ee.height / 2.0);
+                double label_y = (e == 0) ? (y - 3.0) : (y + ee.height / 2.0);
+                cr.move_to (left_m + plot_w + 8.0, label_y);
                 cr.show_text (err_str);
             }
 
@@ -297,7 +304,7 @@ namespace Pace {
                 double progress = (max_sec > min_sec)
                     ? ((double) (s - min_sec) / (double) (max_sec - min_sec))
                     : 0.5;
-                double x = left_m + progress * plot_w;
+                double x = left_m + side_pad + progress * plot_inner_w;
 
                 // Subtle vertical inner grid line
                 if (s > min_sec && s < max_sec) {
@@ -322,8 +329,8 @@ namespace Pace {
             if (personal_best_wpm > 0.0) {
                 double pb_y = top_m + plot_h - (personal_best_wpm / max_wpm) * plot_h;
                 cr.save ();
-                cr.set_dash ({4.0, 4.0}, 0);
-                cr.set_source_rgba (accent.red, accent.green, accent.blue, 0.35);
+                cr.set_dash ({5.0, 4.0}, 0);
+                cr.set_source_rgba (accent.red, accent.green, accent.blue, 0.40);
                 cr.set_line_width (1.2);
                 cr.move_to (left_m, pb_y);
                 cr.line_to (left_m + plot_w, pb_y);
@@ -331,29 +338,43 @@ namespace Pace {
                 cr.restore ();
 
                 // Floating PB badge pill
-                double badge_w = 64.0;
-                double badge_h = 17.0;
-                double badge_x = left_m + plot_w * 0.52 - badge_w / 2.0;
-                double badge_y = pb_y - badge_h / 2.0;
-
                 cr.save ();
-                cr.set_source_rgba (theme.color_bg.red, theme.color_bg.green, theme.color_bg.blue, 0.90);
-                cr.new_sub_path ();
-                cr.arc (badge_x + badge_w - badge_h / 2.0, badge_y + badge_h / 2.0, badge_h / 2.0, -Math.PI / 2.0, Math.PI / 2.0);
-                cr.arc (badge_x + badge_h / 2.0, badge_y + badge_h / 2.0, badge_h / 2.0, Math.PI / 2.0, 3.0 * Math.PI / 2.0);
-                cr.close_path ();
-                cr.fill_preserve ();
-
-                cr.set_source_rgba (accent.red, accent.green, accent.blue, 0.45);
-                cr.set_line_width (1.0);
-                cr.stroke ();
-
-                cr.set_font_size (8.5);
-                cr.set_source_rgba (accent.red, accent.green, accent.blue, 0.95);
+                cr.select_font_face ("Adwaita Sans", Cairo.FontSlant.NORMAL, Cairo.FontWeight.BOLD);
+                cr.set_font_size (11.0);
                 string pb_text = "PB: %.1f".printf (personal_best_wpm);
                 Cairo.TextExtents pbe;
                 cr.text_extents (pb_text, out pbe);
-                cr.move_to (badge_x + (badge_w - pbe.width) / 2.0, badge_y + 11.5);
+
+                double pad_h = 10.0;
+                double pad_v = 4.0;
+                double badge_w = pbe.width + pad_h * 2.0;
+                double badge_h = pbe.height + pad_v * 2.0;
+                if (badge_h < 22.0) badge_h = 22.0;
+                if (badge_w < 74.0) badge_w = 74.0;
+
+                double badge_x = left_m + plot_w * 0.5 - badge_w / 2.0;
+                double badge_y = pb_y - badge_h / 2.0;
+
+                // Ensure badge stays cleanly within vertical plot bounds
+                if (badge_y < top_m + 2.0) badge_y = top_m + 2.0;
+                if (badge_y + badge_h > top_m + plot_h - 2.0) badge_y = top_m + plot_h - badge_h - 2.0;
+
+                double r = badge_h / 2.0;
+                cr.set_source_rgba (theme.color_bg.red, theme.color_bg.green, theme.color_bg.blue, 0.95);
+                cr.new_sub_path ();
+                cr.arc (badge_x + badge_w - r, badge_y + r, r, -Math.PI / 2.0, Math.PI / 2.0);
+                cr.arc (badge_x + r, badge_y + r, r, Math.PI / 2.0, 3.0 * Math.PI / 2.0);
+                cr.close_path ();
+                cr.fill_preserve ();
+
+                cr.set_source_rgba (accent.red, accent.green, accent.blue, 0.65);
+                cr.set_line_width (1.2);
+                cr.stroke ();
+
+                cr.set_source_rgba (accent.red, accent.green, accent.blue, 1.0);
+                double text_x = badge_x + (badge_w - pbe.width) / 2.0 - pbe.x_bearing;
+                double text_y = badge_y + (badge_h - pbe.height) / 2.0 - pbe.y_bearing;
+                cr.move_to (text_x, text_y);
                 cr.show_text (pb_text);
                 cr.restore ();
             }
@@ -369,7 +390,7 @@ namespace Pace {
                 double progress = (max_sec > min_sec)
                     ? ((double) (s.second - min_sec) / (double) (max_sec - min_sec))
                     : 0.5;
-                double x = left_m + progress * plot_w;
+                double x = left_m + side_pad + progress * plot_inner_w;
                 double y_raw = top_m + plot_h - (s.raw_wpm / max_wpm) * plot_h;
                 double y_net = top_m + plot_h - (s.wpm / max_wpm) * plot_h;
                 raw_pts[i] = ChartPoint () { x = x, y = y_raw };
@@ -415,7 +436,7 @@ namespace Pace {
                     double progress = (max_sec > min_sec)
                         ? ((double) (s.second - min_sec) / (double) (max_sec - min_sec))
                         : 0.5;
-                    double x = left_m + progress * plot_w;
+                    double x = left_m + side_pad + progress * plot_inner_w;
                     double err_y = top_m + plot_h - ((double) s.errors / (double) max_errors) * plot_h;
 
                     // Subtle outer glow halo

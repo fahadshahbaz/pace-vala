@@ -438,8 +438,8 @@ namespace Pace {
 
             // 4. One Dark Pro
             themes.add (new Theme (
-                "one-dark-pro", "One Dark Pro", "Atom-inspired iconic developer theme with vivid cyan",
-                "#282c34", "#21252b", "#353b45", "rgba(255, 255, 255, 0.08)",
+                "one-dark-pro", "One Dark Pro", "Atom-inspired iconic developer theme with deep dark and blue tint",
+                "#21252b", "#232a36", "#2c3545", "rgba(97, 175, 239, 0.18)",
                 "#abb2bf", "#5c6370", "#7f849c",
                 "#61afef", "#e06c75", "#be5046"
             ));
