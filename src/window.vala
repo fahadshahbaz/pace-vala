@@ -424,12 +424,23 @@ namespace Pace {
             populate_command_palette ();
         }
 
+        private string stats_origin = "typing";
+
         private void ensure_stats_view () {
             if (stats_view == null) {
                 stats_view = new StatsView ();
-                stats_view.back_requested.connect (switch_to_typing);
+                stats_view.back_requested.connect (close_stats);
                 stack.add_named (stats_view, "stats");
             }
+        }
+
+        private void close_stats () {
+            if (stats_origin == "results") {
+                restart_test ();
+            } else {
+                switch_to_typing ();
+            }
+            stats_origin = "typing";
         }
 
         private void populate_command_palette () {
@@ -863,10 +874,10 @@ namespace Pace {
                 }
             }
 
-            // On stats page: Escape returns to typing
+            // On stats page: Escape returns based on where stats was opened
             if (stack.visible_child_name == "stats") {
                 if (keyval == Gdk.Key.Escape) {
-                    switch_to_typing ();
+                    close_stats ();
                     return true;
                 }
                 return false;
@@ -1060,6 +1071,10 @@ namespace Pace {
         }
 
         private void show_stats () {
+            stats_origin = stack.visible_child_name;
+            if (stats_origin != "results") {
+                stats_origin = "typing";
+            }
             stop_timer_tick ();
             mode_bar.visible = false;
             ensure_stats_view ();
