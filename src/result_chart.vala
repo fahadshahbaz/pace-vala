@@ -499,7 +499,9 @@ namespace Pace {
 
                 cr.save ();
                 // Card background
-                cr.set_source_rgba (0.12, 0.12, 0.12, 0.92);
+                var surf = theme.color_surface;
+                var brd = theme.color_border;
+                cr.set_source_rgba (surf.red, surf.green, surf.blue, 0.94);
                 cr.new_sub_path ();
                 cr.arc (tip_x + tip_w - 6.0, tip_y + 6.0, 6.0, -Math.PI / 2.0, 0);
                 cr.arc (tip_x + tip_w - 6.0, tip_y + tip_h - 6.0, 6.0, 0, Math.PI / 2.0);
@@ -508,7 +510,7 @@ namespace Pace {
                 cr.close_path ();
                 cr.fill_preserve ();
 
-                cr.set_source_rgba (1.0, 1.0, 1.0, 0.15);
+                cr.set_source_rgba (brd.red, brd.green, brd.blue, Math.fmax (brd.alpha, 0.30));
                 cr.set_line_width (1.0);
                 cr.stroke ();
 

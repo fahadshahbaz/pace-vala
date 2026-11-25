@@ -1360,6 +1360,8 @@ namespace Pace.WindowTests {
             assert (css.contains (".stats-back-btn:hover"));
             assert (css.contains (".stats-card-val"));
             assert (css.contains (".hist-col-wpm"));
+            assert (!css.contains ("@theme_error"));
+            assert (css.contains ("@define-color text_error"));
             assert (css.contains (dracula.accent_color)); // #bd93f9
 
             // Reset back to Serika Dark

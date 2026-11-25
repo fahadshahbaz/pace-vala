@@ -20,6 +20,8 @@ namespace Pace {
 
         // Parsed Gdk.RGBA values for Cairo/Pango canvas drawing
         public Gdk.RGBA color_bg;
+        public Gdk.RGBA color_surface;
+        public Gdk.RGBA color_border;
         public Gdk.RGBA color_text_default;
         public Gdk.RGBA color_text_correct;
         public Gdk.RGBA color_text_error;
@@ -49,6 +51,8 @@ namespace Pace {
 
             color_bg = parse_color (bg_color);
             var surf = parse_color (surface_color);
+            color_surface = surf;
+            color_border = parse_color (border_color);
 
             // Compute dark, non-washed-out card backgrounds across all themes
             int cr = (int) Math.round ((color_bg.red * 0.72f + surf.red * 0.28f) * 255.0);
@@ -213,18 +217,28 @@ namespace Pace {
                     background-color: @theme_surface;
                 }
 
-                .stats-action-btn,
-                .stats-clear-btn {
-                    color: @theme_error;
+                .stats-action-btn {
+                    color: @text_correct;
                     background-color: @theme_surface;
                     outline-color: @theme_border;
                 }
 
-                .stats-action-btn:hover,
+                .stats-action-btn:hover {
+                    color: @theme_accent;
+                    background-color: @theme_sub_surface;
+                    outline-color: @theme_accent;
+                }
+
+                .stats-clear-btn {
+                    color: @text_error;
+                    background-color: @theme_surface;
+                    outline-color: @theme_border;
+                }
+
                 .stats-clear-btn:hover {
                     color: @text_correct;
-                    background-color: @theme_error;
-                    outline-color: @theme_error;
+                    background-color: @text_error;
+                    outline-color: @text_error;
                 }
 
                 .stats-vital-card,
