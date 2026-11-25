@@ -195,7 +195,7 @@ namespace Pace {
             append (footer);
         }
 
-        public void show_results (Engine engine, bool is_personal_best = false) {
+        public void show_results (Engine engine, bool is_personal_best = false, double pb_wpm_override = -1.0) {
             int net_wpm = (int) Math.round (engine.get_net_wpm ());
             int raw_wpm = (int) Math.round (engine.get_raw_wpm ());
             int acc = (int) Math.round (engine.get_accuracy ());
@@ -209,11 +209,26 @@ namespace Pace {
 
             pb_badge.visible = is_personal_best;
 
+            string lang_label = "english";
+            if (engine.language == "english_1k") {
+                lang_label = "english 1k";
+            } else if (engine.language == "english_5k") {
+                lang_label = "english 5k";
+            }
+
+            string mod_suffix = "";
+            if (engine.punctuation_enabled) {
+                mod_suffix += "\npunctuation";
+            }
+            if (engine.numbers_enabled) {
+                mod_suffix += "\nnumbers";
+            }
+
             string type_str = engine.is_practice
-                ? "practice / english"
+                ? "practice / %s%s".printf (lang_label, mod_suffix)
                 : ((engine.mode == TestMode.WORDS)
-                    ? "words %d / english".printf (engine.mode_limit)
-                    : "time %ds / english".printf (engine.mode_limit));
+                    ? "words %d / %s%s".printf (engine.mode_limit, lang_label, mod_suffix)
+                    : "time %ds / %s%s".printf (engine.mode_limit, lang_label, mod_suffix));
             result_type_value.set_text (type_str);
 
             result_raw_value.set_text ("%d".printf (raw_wpm));
@@ -240,9 +255,15 @@ namespace Pace {
 
             result_time_value.set_text ("%.0fs".printf (elapsed));
 
-            // Query PB for current mode & limit
-            string query_mode = (engine.mode == TestMode.WORDS) ? "words" : "time";
-            double pb_wpm = StatsStore.get_default ().get_best_wpm_for (query_mode, engine.mode_limit);
+            double pb_wpm = 0.0;
+            if (!engine.is_practice) {
+                if (pb_wpm_override >= 0.0) {
+                    pb_wpm = pb_wpm_override;
+                } else {
+                    string query_mode = (engine.mode == TestMode.WORDS) ? "words" : "time";
+                    pb_wpm = StatsStore.get_default ().get_best_wpm_for (query_mode, engine.mode_limit);
+                }
+            }
 
             // Populate Cairo timeline curve with PB reference
             result_chart.set_timeline (engine.get_timeline (), pb_wpm);

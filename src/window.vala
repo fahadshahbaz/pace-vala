@@ -128,7 +128,7 @@ namespace Pace {
         private void on_theme_changed (Theme theme) {
             apply_theme (theme);
             if (engine.state == EngineState.COMPLETED) {
-                show_results ();
+                refresh_results_view ();
             }
         }
 
@@ -425,6 +425,8 @@ namespace Pace {
         }
 
         private string stats_origin = "typing";
+        private bool last_result_is_pb = false;
+        private double last_result_pb_ref = 0.0;
 
         private void ensure_stats_view () {
             if (stats_view == null) {
@@ -439,6 +441,11 @@ namespace Pace {
                 restart_test ();
             } else {
                 switch_to_typing ();
+                if (engine.state == EngineState.RUNNING) {
+                    engine.resume ();
+                    start_timer_tick ();
+                    update_hud ();
+                }
             }
             stats_origin = "typing";
         }
@@ -1062,12 +1069,22 @@ namespace Pace {
 
         private void show_results () {
             mode_bar.visible = true;
-            bool is_pb = false;
+            last_result_is_pb = false;
+            last_result_pb_ref = 0.0;
             if (!engine.is_practice) {
-                StatsStore.get_default ().record_result (engine, out is_pb);
+                var store = StatsStore.get_default ();
+                string query_mode = (engine.mode == TestMode.WORDS) ? "words" : "time";
+                last_result_pb_ref = store.get_best_wpm_for (query_mode, engine.mode_limit);
+                bool is_pb = false;
+                store.record_result (engine, out is_pb);
+                last_result_is_pb = is_pb;
             }
-            results_view.show_results (engine, is_pb);
+            refresh_results_view ();
             stack.visible_child_name = "results";
+        }
+
+        private void refresh_results_view () {
+            results_view.show_results (engine, last_result_is_pb, last_result_pb_ref);
         }
 
         private void show_stats () {
@@ -1076,6 +1093,9 @@ namespace Pace {
                 stats_origin = "typing";
             }
             stop_timer_tick ();
+            if (engine.state == EngineState.RUNNING) {
+                engine.pause ();
+            }
             mode_bar.visible = false;
             ensure_stats_view ();
             stats_view.refresh ();
@@ -1085,7 +1105,7 @@ namespace Pace {
 
         private void toggle_stats () {
             if (stack.visible_child_name == "stats") {
-                switch_to_typing ();
+                close_stats ();
             } else {
                 show_stats ();
             }

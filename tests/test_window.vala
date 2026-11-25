@@ -2453,6 +2453,90 @@ namespace Pace.WindowTests {
 
             f.window.destroy ();
         });
+
+        Test.add_func ("/window/results/theme_change_does_not_duplicate_stats", () => {
+            string test_db = "/tmp/pace_theme_dup_%ld.db".printf ((long) GLib.get_real_time ());
+            FileUtils.unlink (test_db);
+            var store = new StatsStore (test_db);
+            var f = new TestFixture (null, store);
+            f.word_buttons[0].clicked (); // 10 words
+            f.complete_session ();
+
+            int count_before = 0;
+            store.get_filtered_results ("all", 50, 0, out count_before);
+            assert (count_before == 1);
+
+            var tm = ThemeManager.get_default ();
+            tm.set_theme_by_id ("tokyo-night");
+            tm.set_theme_by_id ("dracula");
+            tm.set_theme_by_id ("serika-dark");
+
+            int count_after = 0;
+            store.get_filtered_results ("all", 50, 0, out count_after);
+            assert (count_after == 1);
+
+            f.window.destroy ();
+            FileUtils.unlink (test_db);
+        });
+
+        Test.add_func ("/window/results/language_and_modifiers_in_type_label", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked ();
+            f.window.set_language ("english_1k");
+            f.window.set_punctuation (true);
+            f.window.set_numbers (true);
+            f.complete_session ();
+
+            string label = f.result_type.get_text ();
+            assert (label.contains ("words 10 / english 1k"));
+            assert (label.contains ("punctuation"));
+            assert (label.contains ("numbers"));
+
+            f.window.destroy ();
+        });
+
+        Test.add_func ("/window/stats/palette_toggle_from_results_and_mid_test_pause", () => {
+            var f = new TestFixture ();
+            f.word_buttons[0].clicked ();
+            f.complete_session ();
+            assert (f.stack.visible_child_name == "results");
+
+            // Open stats from results via 's'
+            f.send_key (Gdk.Key.s, 0);
+            assert (f.stack.visible_child_name == "stats");
+
+            // Close stats via Command Palette 'view-stats' -> must start fresh test, not return to completed results
+            var palette = f.window.get_command_palette ();
+            foreach (var item in palette.get_all_commands ()) {
+                if (item.id == "view-stats") {
+                    item.action ();
+                    break;
+                }
+            }
+            assert (f.stack.visible_child_name == "typing");
+            assert (f.engine.state == EngineState.IDLE);
+
+            // Start typing, open stats mid-test, wait briefly, then return and verify elapsed time paused
+            f.type_char (f.engine.words[0].text.get_char (0));
+            assert (f.engine.state == EngineState.RUNNING);
+            f.send_key (Gdk.Key.Tab, 0);
+            var card = palette.get_first_child ();
+            var search = card.get_first_child ().get_first_child ().get_next_sibling () as Gtk.Entry;
+            search.text = "stats";
+            f.send_key (Gdk.Key.Return, 0);
+            assert (f.stack.visible_child_name == "stats");
+
+            double elapsed_paused = f.engine.get_elapsed_seconds ();
+            Thread.usleep (250000);
+            assert (Math.fabs (f.engine.get_elapsed_seconds () - elapsed_paused) < 0.05);
+
+            f.send_key (Gdk.Key.Escape, 0);
+            assert (f.stack.visible_child_name == "typing");
+            assert (f.engine.state == EngineState.RUNNING);
+            assert (Math.fabs (f.engine.get_elapsed_seconds () - elapsed_paused) < 0.10);
+
+            f.window.destroy ();
+        });
     }
 
     public static int main (string[] args) {

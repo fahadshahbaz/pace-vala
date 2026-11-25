@@ -511,6 +511,7 @@ namespace Pace.Tests {
         Test.add_func ("/tier1/accuracy_wpm_math/07_monkeytype_backspace_preserves_accuracy", () => {
             var engine = new Engine ();
             engine.reset (TestMode.WORDS, 10);
+            engine.words[0] = new WordItem ("practice");
             var w0 = engine.words[0];
             // Type 4 correct characters
             for (int i = 0; i < 4; i++) {

@@ -92,6 +92,7 @@ namespace Pace {
 
         public int64 start_time_us { get; private set; default = 0; }
         public int64 end_time_us { get; private set; default = 0; }
+        private int64 paused_at_us = 0;
 
         public int total_keystrokes { get; private set; default = 0; }
         public int correct_keystrokes { get; private set; default = 0; }
@@ -359,6 +360,7 @@ namespace Pace {
             current_word_index = 0;
             start_time_us = 0;
             end_time_us = 0;
+            paused_at_us = 0;
             total_keystrokes = 0;
             correct_keystrokes = 0;
             error_keystrokes = 0;
@@ -420,6 +422,7 @@ namespace Pace {
             current_word_index = 0;
             start_time_us = 0;
             end_time_us = 0;
+            paused_at_us = 0;
             total_keystrokes = 0;
             correct_keystrokes = 0;
             error_keystrokes = 0;
@@ -726,12 +729,33 @@ namespace Pace {
             completed ();
         }
 
+        public void pause () {
+            if (state == EngineState.RUNNING && paused_at_us == 0) {
+                paused_at_us = GLib.get_monotonic_time ();
+            }
+        }
+
+        public void resume () {
+            if (state == EngineState.RUNNING && paused_at_us != 0) {
+                int64 now = GLib.get_monotonic_time ();
+                int64 paused_delta = now - paused_at_us;
+                if (paused_delta > 0) {
+                    start_time_us += paused_delta;
+                    if (last_keystroke_us != 0) {
+                        last_keystroke_us += (double) paused_delta;
+                    }
+                }
+                paused_at_us = 0;
+            }
+        }
+
         public double get_elapsed_seconds () {
             if (state == EngineState.IDLE) return 0.0;
             if (mode == TestMode.TIME && state == EngineState.COMPLETED) {
                 return (double) mode_limit;
             }
-            int64 target = (state == EngineState.COMPLETED) ? end_time_us : GLib.get_monotonic_time ();
+            int64 target = (state == EngineState.COMPLETED) ? end_time_us
+                : ((paused_at_us != 0) ? paused_at_us : GLib.get_monotonic_time ());
             double elapsed = (target - start_time_us) / 1000000.0;
             if (mode == TestMode.TIME && elapsed >= (double) mode_limit) {
                 return (double) mode_limit;
@@ -936,6 +960,7 @@ namespace Pace {
             current_word_index = 0;
             start_time_us = 0;
             end_time_us = 0;
+            paused_at_us = 0;
             total_keystrokes = 0;
             correct_keystrokes = 0;
             error_keystrokes = 0;
