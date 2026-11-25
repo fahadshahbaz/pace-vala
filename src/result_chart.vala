@@ -456,8 +456,22 @@ namespace Pace {
                 cr.restore ();
 
                 // Floating tooltip pill
-                double tip_w = 95.0;
-                double tip_h = 44.0;
+                string sec_label = "%d second".printf (s.second);
+                string wpm_label = "%d wpm".printf ((int) Math.round (s.wpm));
+                string raw_label = "raw %d".printf ((int) Math.round (s.raw_wpm));
+
+                cr.save ();
+                cr.set_font_size (12.5);
+                Cairo.TextExtents wpm_ext;
+                cr.text_extents (wpm_label, out wpm_ext);
+                cr.set_font_size (11.0);
+                Cairo.TextExtents raw_ext;
+                cr.text_extents (raw_label, out raw_ext);
+
+                double tip_pad = 10.0;
+                double wpm_gap = 8.0;
+                double tip_w = Math.fmax (120.0, tip_pad * 2.0 + wpm_ext.x_advance + wpm_gap + raw_ext.width + 2.0);
+                double tip_h = (s.errors > 0) ? 60.0 : 44.0;
                 double tip_x = hx + 10.0;
                 if (tip_x + tip_w > left_m + plot_w) {
                     tip_x = hx - tip_w - 10.0;
@@ -467,7 +481,6 @@ namespace Pace {
                     tip_y = top_m + 6.0;
                 }
 
-                cr.save ();
                 // Card background
                 var surf = theme.color_surface;
                 var brd = theme.color_border;
@@ -485,24 +498,24 @@ namespace Pace {
                 cr.stroke ();
 
                 // Tooltip text
-                cr.set_font_size (9.0);
-                cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.70);
-                cr.move_to (tip_x + 8.0, tip_y + 13.0);
-                cr.show_text ("%d second".printf (s.second));
+                cr.set_font_size (11.0);
+                cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.75);
+                cr.move_to (tip_x + tip_pad, tip_y + 16.0);
+                cr.show_text (sec_label);
 
-                cr.set_font_size (10.0);
+                cr.set_font_size (12.5);
                 cr.set_source_rgba (accent.red, accent.green, accent.blue, 1.0);
-                cr.move_to (tip_x + 8.0, tip_y + 26.0);
-                cr.show_text ("%d wpm".printf ((int) Math.round (s.wpm)));
+                cr.move_to (tip_x + tip_pad, tip_y + 34.0);
+                cr.show_text (wpm_label);
 
-                cr.set_font_size (9.0);
-                cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.80);
-                cr.move_to (tip_x + 50.0, tip_y + 26.0);
-                cr.show_text ("raw %d".printf ((int) Math.round (s.raw_wpm)));
+                cr.set_font_size (11.0);
+                cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.85);
+                cr.move_to (tip_x + tip_pad + wpm_ext.x_advance + wpm_gap, tip_y + 34.0);
+                cr.show_text (raw_label);
 
                 if (s.errors > 0) {
                     cr.set_source_rgba (err_col.red, err_col.green, err_col.blue, 1.0);
-                    cr.move_to (tip_x + 8.0, tip_y + 38.0);
+                    cr.move_to (tip_x + tip_pad, tip_y + 51.0);
                     cr.show_text ("%d error%s".printf (s.errors, s.errors > 1 ? "s" : ""));
                 }
                 cr.restore ();
@@ -516,13 +529,13 @@ namespace Pace {
 
             cr.save ();
             cr.select_font_face ("Adwaita Sans", Cairo.FontSlant.NORMAL, Cairo.FontWeight.BOLD);
-            cr.set_font_size (9.0);
+            cr.set_font_size (10.5);
             string pb_text = "PB: %.1f".printf (personal_best_wpm);
             Cairo.TextExtents pbe;
             cr.text_extents (pb_text, out pbe);
 
-            double pad_h = 6.0;
-            double pad_v = 3.0;
+            double pad_h = 8.0;
+            double pad_v = 4.0;
             double badge_w = pbe.width + pad_h * 2.0;
             double badge_h = pbe.height + pad_v * 2.0;
 
@@ -532,7 +545,7 @@ namespace Pace {
             if (badge_y < top_m + 2.0) badge_y = top_m + 2.0;
             if (badge_y + badge_h > top_m + plot_h - 2.0) badge_y = top_m + plot_h - badge_h - 2.0;
 
-            double r = 3.0;
+            double r = 4.0;
             cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.92);
             cr.new_sub_path ();
             cr.arc (badge_x + badge_w - r, badge_y + r, r, -Math.PI / 2.0, 0);
