@@ -65,7 +65,7 @@ namespace Pace {
             // --- Row 0, Col 0: Hero WPM & ACC ---
             var meta_col = new Gtk.Box (Gtk.Orientation.VERTICAL, 12);
             meta_col.valign = Gtk.Align.START;
-            meta_col.set_size_request (130, -1);
+            meta_col.set_size_request (150, -1);
             meta_col.add_css_class ("results-meta-col");
 
             // Net WPM
@@ -109,7 +109,7 @@ namespace Pace {
             // --- Row 1, Col 0: Test Type & PB Badge ---
             var type_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 3);
             type_box.valign = Gtk.Align.START;
-            type_box.set_size_request (130, -1);
+            type_box.set_size_request (150, -1);
 
             var type_lbl = new Gtk.Label ("test type");
             type_lbl.add_css_class ("stat-lbl");

@@ -95,7 +95,7 @@ window.pace-window,
 /* Keycap Badges & Footer Keyboard Hints */
 .keycap {
     font-family: 'Adwaita Sans', sans-serif;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     border-radius: 4px;
     padding: 2px 7px;
@@ -107,7 +107,7 @@ window.pace-window,
 
 .hint-text {
     font-family: 'Adwaita Sans', sans-serif;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 400;
     letter-spacing: 0.3px;
 }
@@ -130,21 +130,21 @@ window.pace-window,
 
 .result-type {
     font-family: 'Adwaita Sans', sans-serif;
-    font-size: 13px;
+    font-size: 17px;
     font-weight: 600;
     letter-spacing: 0.2px;
-    line-height: 1.25;
+    line-height: 1.35;
 }
 
 /* Personal Best Badge */
 .pb-badge {
     font-family: 'Adwaita Sans', sans-serif;
-    font-size: 10px;
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.4px;
     text-transform: lowercase;
     border-radius: 9999px;
-    padding: 2px 8px;
+    padding: 3px 10px;
     background-color: alpha(@theme_accent, 0.12);
     color: @theme_accent;
     border: 1px solid alpha(@theme_accent, 0.25);
@@ -155,11 +155,12 @@ window.pace-window,
 .hero-lbl,
 .wpm-hero-label {
     font-family: 'Adwaita Sans', sans-serif;
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 24px;
+    font-weight: 500;
     text-transform: lowercase;
-    letter-spacing: 0.4px;
-    opacity: 0.45;
+    letter-spacing: 0.3px;
+    opacity: 0.65;
+    margin-bottom: 2px;
 }
 
 .wpm-hero,
@@ -218,11 +219,12 @@ window.pace-window,
 
 .stat-lbl {
     font-family: 'Adwaita Sans', sans-serif;
-    font-size: 12px;
+    font-size: 16px;
     font-weight: 500;
     text-transform: lowercase;
     letter-spacing: 0.3px;
-    opacity: 0.45;
+    opacity: 0.65;
+    margin-bottom: 2px;
 }
 
 .stat-val {

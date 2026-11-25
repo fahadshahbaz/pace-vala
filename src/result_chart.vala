@@ -195,7 +195,7 @@ namespace Pace {
             if (plot_w <= 20 || plot_h <= 20 || plot_inner_w <= 10) return;
 
             cr.select_font_face ("Adwaita Sans", Cairo.FontSlant.NORMAL, Cairo.FontWeight.NORMAL);
-            cr.set_font_size (9.5);
+            cr.set_font_size (10.5);
 
             // Compute data ranges
             double max_wpm = 40.0;
@@ -226,8 +226,8 @@ namespace Pace {
 
             // Rotated left Y-axis title ("Words per Minute")
             cr.save ();
-            cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.40);
-            cr.set_font_size (9.0);
+            cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.55);
+            cr.set_font_size (10.5);
             string left_title = "Words per Minute";
             Cairo.TextExtents lte;
             cr.text_extents (left_title, out lte);
@@ -239,8 +239,8 @@ namespace Pace {
 
             // Rotated right Y-axis title ("Errors")
             cr.save ();
-            cr.set_source_rgba (err_col.red, err_col.green, err_col.blue, 0.40);
-            cr.set_font_size (9.0);
+            cr.set_source_rgba (err_col.red, err_col.green, err_col.blue, 0.55);
+            cr.set_font_size (10.5);
             string right_title = "Errors";
             Cairo.TextExtents rte;
             cr.text_extents (right_title, out rte);
