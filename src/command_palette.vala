@@ -117,7 +117,7 @@ namespace Pace {
             card.margin_bottom = 16;
             var search_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
             search_box.add_css_class ("command-palette-search-box");
-            var icon = new Gtk.Image.from_icon_name ("system-search-symbolic");
+            var icon = new Gtk.Image.from_icon_name ("pace-search-symbolic");
             icon.pixel_size = 17;
             icon.add_css_class ("command-palette-prompt");
             search_box.append (icon);

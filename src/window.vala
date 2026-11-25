@@ -238,7 +238,7 @@ namespace Pace {
 
         public void increase_font_size () {
             int current = canvas.get_effective_font_size ();
-            for (int i = 0; i < Canvas.PRESET_FONT_SIZES.length; i++) {
+            for (int i = 0; i < (int) Canvas.PRESET_FONT_SIZES.length; i++) {
                 if (Canvas.PRESET_FONT_SIZES[i] > current) {
                     set_font_size (Canvas.PRESET_FONT_SIZES[i]);
                     return;

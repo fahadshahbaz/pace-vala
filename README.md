@@ -21,12 +21,12 @@
 - **Mechanical Audio Feedback**: Authentic NovelKeys Cream and Akko Lavender switch acoustics driven by an asynchronous PulseAudio C backend.
 - **Local Stats and Analytics**:
   - Detailed results: Net WPM, Raw WPM, Accuracy, Consistency, and exact character breakdown.
-  - Stats view: Personal best tracking, test history, and visual error heatmaps stored locally in SQLite (`~/.local/share/pace/`).
+  - Stats view: Personal best tracking, test history, and 52-week activity heatmaps stored locally in SQLite (`~/.local/share/pace/`).
   - Targeted practice: Press `p` on the results view to immediately practice your missed words.
 - **Appearance and Themes**:
   - Caret styles: Line, Block, Underline, with toggleable smooth motion.
-  - Font scaling: 26px to 36px monospace typography.
-  - Preset themes: Serika Dark, Carbon, Nord, Dracula, Gruvbox, Moonlight, and more.
+  - Font scaling: 26px to 52px monospace typography (`Ctrl+=`, `Ctrl+-`, `Ctrl+0`).
+  - Preset themes: Serika Dark, Tokyo Night, Catppuccin Mocha, One Dark Pro, Dracula, Nord, Gruvbox Dark, Rosé Pine, and more.
 
 ## Keybindings
 
