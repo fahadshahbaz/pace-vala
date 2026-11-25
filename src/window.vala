@@ -1074,7 +1074,9 @@ namespace Pace {
             if (!engine.is_practice) {
                 var store = StatsStore.get_default ();
                 string query_mode = (engine.mode == TestMode.WORDS) ? "words" : "time";
-                last_result_pb_ref = store.get_best_wpm_for (query_mode, engine.mode_limit);
+                last_result_pb_ref = store.get_best_wpm_for (
+                    query_mode, engine.mode_limit, engine.language, engine.punctuation_enabled, engine.numbers_enabled
+                );
                 bool is_pb = false;
                 store.record_result (engine, out is_pb);
                 last_result_is_pb = is_pb;

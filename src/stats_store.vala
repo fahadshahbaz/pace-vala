@@ -16,12 +16,15 @@ namespace Pace {
         public int incorrect_chars { get; construct set; default = 0; }
         public int extra_chars { get; construct set; default = 0; }
         public int missed_chars { get; construct set; default = 0; }
+        public bool punctuation { get; construct set; default = false; }
+        public bool numbers { get; construct set; default = false; }
 
         public TestResultItem (int64 id, int64 timestamp, string mode, int mode_limit,
                               string language, double wpm, double raw_wpm, double accuracy,
                               double consistency, double elapsed_seconds,
                               int correct_chars = 0, int incorrect_chars = 0,
-                              int extra_chars = 0, int missed_chars = 0) {
+                              int extra_chars = 0, int missed_chars = 0,
+                              bool punctuation = false, bool numbers = false) {
             Object (
                 id: id,
                 timestamp: timestamp,
@@ -36,7 +39,9 @@ namespace Pace {
                 correct_chars: correct_chars,
                 incorrect_chars: incorrect_chars,
                 extra_chars: extra_chars,
-                missed_chars: missed_chars
+                missed_chars: missed_chars,
+                punctuation: punctuation,
+                numbers: numbers
             );
         }
     }
@@ -150,7 +155,9 @@ namespace Pace {
                 "    correct_chars INTEGER NOT NULL," +
                 "    incorrect_chars INTEGER NOT NULL," +
                 "    extra_chars INTEGER NOT NULL," +
-                "    missed_chars INTEGER NOT NULL" +
+                "    missed_chars INTEGER NOT NULL," +
+                "    punctuation INTEGER NOT NULL DEFAULT 0," +
+                "    numbers INTEGER NOT NULL DEFAULT 0" +
                 ");" +
                 "CREATE INDEX IF NOT EXISTS idx_results_mode ON test_results (mode, mode_limit);" +
                 "CREATE INDEX IF NOT EXISTS idx_results_timestamp ON test_results (timestamp);";
@@ -158,6 +165,32 @@ namespace Pace {
             rc = db.exec (create_schema, null, out errmsg);
             if (rc != Sqlite.OK) {
                 warning ("Failed to initialize schema: %s", (string) errmsg);
+                return;
+            }
+
+            ensure_column_exists ("punctuation", "INTEGER NOT NULL DEFAULT 0");
+            ensure_column_exists ("numbers", "INTEGER NOT NULL DEFAULT 0");
+            db.exec ("CREATE INDEX IF NOT EXISTS idx_results_mode_lang_mods ON test_results (mode, mode_limit, language, punctuation, numbers);", null, out errmsg);
+        }
+
+        private void ensure_column_exists (string col_name, string col_def) {
+            if (db == null) return;
+            bool found = false;
+            Statement stmt;
+            if (db.prepare_v2 ("PRAGMA table_info(test_results);", -1, out stmt) == Sqlite.OK) {
+                while (stmt.step () == Sqlite.ROW) {
+                    if (stmt.column_text (1) == col_name) {
+                        found = true;
+                        break;
+                    }
+                }
+            }
+            if (!found) {
+                char* errmsg = null;
+                int rc = db.exec ("ALTER TABLE test_results ADD COLUMN %s %s;".printf (col_name, col_def), null, out errmsg);
+                if (rc != Sqlite.OK) {
+                    warning ("Failed to add column %s: %s", col_name, (string) errmsg);
+                }
             }
         }
 
@@ -175,13 +208,22 @@ namespace Pace {
             var chars = engine.get_character_breakdown ();
             int64 now_sec = (int64) GLib.get_real_time () / 1000000;
 
-            // Check previous PB
+            int punc_int = engine.punctuation_enabled ? 1 : 0;
+            int num_int = engine.numbers_enabled ? 1 : 0;
+
+            // Check previous PB for matching mode, limit, language, and modifiers
             double prev_max = 0.0;
             Statement check_stmt;
-            int rc = db.prepare_v2 ("SELECT MAX(wpm) FROM test_results WHERE mode = ? AND mode_limit = ?;", -1, out check_stmt);
+            int rc = db.prepare_v2 (
+                "SELECT MAX(wpm) FROM test_results WHERE mode = ? AND mode_limit = ? AND language = ? AND punctuation = ? AND numbers = ?;",
+                -1, out check_stmt
+            );
             if (rc == Sqlite.OK) {
                 check_stmt.bind_text (1, mode_str);
                 check_stmt.bind_int (2, limit);
+                check_stmt.bind_text (3, engine.language);
+                check_stmt.bind_int (4, punc_int);
+                check_stmt.bind_int (5, num_int);
                 if (check_stmt.step () == Sqlite.ROW) {
                     if (check_stmt.column_type (0) != Sqlite.NULL) {
                         prev_max = check_stmt.column_double (0);
@@ -196,8 +238,8 @@ namespace Pace {
             // Insert new record
             Statement insert_stmt;
             string sql = "INSERT INTO test_results " +
-                         "(timestamp, mode, mode_limit, language, wpm, raw_wpm, accuracy, consistency, elapsed_seconds, correct_chars, incorrect_chars, extra_chars, missed_chars) " +
-                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
+                         "(timestamp, mode, mode_limit, language, wpm, raw_wpm, accuracy, consistency, elapsed_seconds, correct_chars, incorrect_chars, extra_chars, missed_chars, punctuation, numbers) " +
+                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
 
             rc = db.prepare_v2 (sql, -1, out insert_stmt);
             if (rc != Sqlite.OK) {
@@ -218,6 +260,8 @@ namespace Pace {
             insert_stmt.bind_int (11, chars.incorrect);
             insert_stmt.bind_int (12, chars.extra);
             insert_stmt.bind_int (13, chars.missed);
+            insert_stmt.bind_int (14, punc_int);
+            insert_stmt.bind_int (15, num_int);
 
             rc = insert_stmt.step ();
             if (rc != Sqlite.DONE) {
@@ -314,9 +358,10 @@ namespace Pace {
             if (db == null) return list;
 
             var now = new GLib.DateTime.now_local ();
-            int dow_today = now.get_day_of_week () - 1; // 0=Mon..6=Sun
+            var today_start = new GLib.DateTime.local (now.get_year (), now.get_month (), now.get_day_of_month (), 0, 0, 0);
+            int dow_today = today_start.get_day_of_week () - 1; // 0=Mon..6=Sun
             int days_until_sun = 6 - dow_today;
-            var grid_end = now.add_days (days_until_sun);
+            var grid_end = today_start.add_days (days_until_sun);
             int total_days = num_weeks * 7;
             var grid_start = grid_end.add_days (-(total_days - 1));
 
@@ -336,13 +381,12 @@ namespace Pace {
             }
 
             var iter_dt = grid_start;
-            string today_str = now.format ("%Y-%m-%d");
 
             for (int w = 0; w < num_weeks; w++) {
                 for (int dow = 0; dow < 7; dow++) {
                     string d_str = iter_dt.format ("%Y-%m-%d");
                     int c = counts_map.contains (d_str) ? counts_map.get (d_str) : 0;
-                    bool is_fut = (iter_dt.compare (now) > 0 && d_str != today_str);
+                    bool is_fut = (iter_dt.compare (today_start) > 0);
 
                     var item = new DayActivityItem ();
                     item.date_str = d_str;
@@ -482,15 +526,29 @@ namespace Pace {
             return pbs;
         }
 
-        public double get_best_wpm_for (string mode, int mode_limit) {
+        public double get_best_wpm_for (string mode, int mode_limit, string? language = null, bool punctuation = false, bool numbers = false) {
             if (db == null) return 0.0;
-            string sql = "SELECT MAX(wpm) FROM test_results WHERE mode = ? AND mode_limit = ?;";
             Statement stmt;
-            if (db.prepare_v2 (sql, -1, out stmt) == Sqlite.OK) {
-                stmt.bind_text (1, mode);
-                stmt.bind_int (2, mode_limit);
-                if (stmt.step () == Sqlite.ROW) {
-                    return stmt.column_double (0);
+            if (language != null) {
+                string sql = "SELECT MAX(wpm) FROM test_results WHERE mode = ? AND mode_limit = ? AND language = ? AND punctuation = ? AND numbers = ?;";
+                if (db.prepare_v2 (sql, -1, out stmt) == Sqlite.OK) {
+                    stmt.bind_text (1, mode);
+                    stmt.bind_int (2, mode_limit);
+                    stmt.bind_text (3, language);
+                    stmt.bind_int (4, punctuation ? 1 : 0);
+                    stmt.bind_int (5, numbers ? 1 : 0);
+                    if (stmt.step () == Sqlite.ROW && stmt.column_type (0) != Sqlite.NULL) {
+                        return stmt.column_double (0);
+                    }
+                }
+            } else {
+                string sql = "SELECT MAX(wpm) FROM test_results WHERE mode = ? AND mode_limit = ?;";
+                if (db.prepare_v2 (sql, -1, out stmt) == Sqlite.OK) {
+                    stmt.bind_text (1, mode);
+                    stmt.bind_int (2, mode_limit);
+                    if (stmt.step () == Sqlite.ROW && stmt.column_type (0) != Sqlite.NULL) {
+                        return stmt.column_double (0);
+                    }
                 }
             }
             return 0.0;
@@ -510,13 +568,13 @@ namespace Pace {
             string query_sql;
             if (filter_mode == "words") {
                 count_sql = "SELECT COUNT(*) FROM test_results WHERE mode = 'words';";
-                query_sql = "SELECT id, timestamp, mode, mode_limit, language, wpm, raw_wpm, accuracy, consistency, elapsed_seconds, correct_chars, incorrect_chars, extra_chars, missed_chars FROM test_results WHERE mode = 'words' ORDER BY id DESC LIMIT ? OFFSET ?;";
+                query_sql = "SELECT id, timestamp, mode, mode_limit, language, wpm, raw_wpm, accuracy, consistency, elapsed_seconds, correct_chars, incorrect_chars, extra_chars, missed_chars, punctuation, numbers FROM test_results WHERE mode = 'words' ORDER BY id DESC LIMIT ? OFFSET ?;";
             } else if (filter_mode == "time") {
                 count_sql = "SELECT COUNT(*) FROM test_results WHERE mode = 'time';";
-                query_sql = "SELECT id, timestamp, mode, mode_limit, language, wpm, raw_wpm, accuracy, consistency, elapsed_seconds, correct_chars, incorrect_chars, extra_chars, missed_chars FROM test_results WHERE mode = 'time' ORDER BY id DESC LIMIT ? OFFSET ?;";
+                query_sql = "SELECT id, timestamp, mode, mode_limit, language, wpm, raw_wpm, accuracy, consistency, elapsed_seconds, correct_chars, incorrect_chars, extra_chars, missed_chars, punctuation, numbers FROM test_results WHERE mode = 'time' ORDER BY id DESC LIMIT ? OFFSET ?;";
             } else {
                 count_sql = "SELECT COUNT(*) FROM test_results;";
-                query_sql = "SELECT id, timestamp, mode, mode_limit, language, wpm, raw_wpm, accuracy, consistency, elapsed_seconds, correct_chars, incorrect_chars, extra_chars, missed_chars FROM test_results ORDER BY id DESC LIMIT ? OFFSET ?;";
+                query_sql = "SELECT id, timestamp, mode, mode_limit, language, wpm, raw_wpm, accuracy, consistency, elapsed_seconds, correct_chars, incorrect_chars, extra_chars, missed_chars, punctuation, numbers FROM test_results ORDER BY id DESC LIMIT ? OFFSET ?;";
             }
 
             Statement c_stmt;
@@ -543,7 +601,9 @@ namespace Pace {
                         q_stmt.column_int (10),
                         q_stmt.column_int (11),
                         q_stmt.column_int (12),
-                        q_stmt.column_int (13)
+                        q_stmt.column_int (13),
+                        q_stmt.column_int (14) != 0,
+                        q_stmt.column_int (15) != 0
                     ));
                 }
             }
@@ -571,10 +631,10 @@ namespace Pace {
                 var os = file.create (GLib.FileCreateFlags.NONE);
                 var dos = new GLib.DataOutputStream (os);
 
-                dos.put_string ("id,timestamp,date,mode,mode_limit,language,wpm,raw_wpm,accuracy,consistency,elapsed_seconds,correct_chars,incorrect_chars,extra_chars,missed_chars\n");
+                dos.put_string ("id,timestamp,date,mode,mode_limit,language,punctuation,numbers,wpm,raw_wpm,accuracy,consistency,elapsed_seconds,correct_chars,incorrect_chars,extra_chars,missed_chars\n");
 
                 Statement stmt;
-                string sql = "SELECT id, timestamp, mode, mode_limit, language, wpm, raw_wpm, accuracy, consistency, elapsed_seconds, correct_chars, incorrect_chars, extra_chars, missed_chars FROM test_results ORDER BY id ASC;";
+                string sql = "SELECT id, timestamp, mode, mode_limit, language, punctuation, numbers, wpm, raw_wpm, accuracy, consistency, elapsed_seconds, correct_chars, incorrect_chars, extra_chars, missed_chars FROM test_results ORDER BY id ASC;";
                 if (db.prepare_v2 (sql, -1, out stmt) == Sqlite.OK) {
                     while (stmt.step () == Sqlite.ROW) {
                         int64 id = stmt.column_int64 (0);
@@ -584,18 +644,20 @@ namespace Pace {
                         string mode = stmt.column_text (2);
                         int limit = stmt.column_int (3);
                         string lang = stmt.column_text (4);
-                        double wpm = stmt.column_double (5);
-                        double raw_wpm = stmt.column_double (6);
-                        double acc = stmt.column_double (7);
-                        double con = stmt.column_double (8);
-                        double elapsed = stmt.column_double (9);
-                        int cor = stmt.column_int (10);
-                        int inc = stmt.column_int (11);
-                        int ext = stmt.column_int (12);
-                        int mis = stmt.column_int (13);
+                        int punc = stmt.column_int (5);
+                        int num = stmt.column_int (6);
+                        double wpm = stmt.column_double (7);
+                        double raw_wpm = stmt.column_double (8);
+                        double acc = stmt.column_double (9);
+                        double con = stmt.column_double (10);
+                        double elapsed = stmt.column_double (11);
+                        int cor = stmt.column_int (12);
+                        int inc = stmt.column_int (13);
+                        int ext = stmt.column_int (14);
+                        int mis = stmt.column_int (15);
 
-                        string line = "%s,%s,\"%s\",\"%s\",%d,\"%s\",%.2f,%.2f,%.2f,%.2f,%.2f,%d,%d,%d,%d\n".printf (
-                            id.to_string (), ts.to_string (), date_str, mode, limit, lang, wpm, raw_wpm, acc, con, elapsed, cor, inc, ext, mis
+                        string line = "%s,%s,\"%s\",\"%s\",%d,\"%s\",%d,%d,%.2f,%.2f,%.2f,%.2f,%.2f,%d,%d,%d,%d\n".printf (
+                            id.to_string (), ts.to_string (), date_str, mode, limit, lang, punc, num, wpm, raw_wpm, acc, con, elapsed, cor, inc, ext, mis
                         );
                         dos.put_string (line);
                         count++;

@@ -261,7 +261,9 @@ namespace Pace {
                     pb_wpm = pb_wpm_override;
                 } else {
                     string query_mode = (engine.mode == TestMode.WORDS) ? "words" : "time";
-                    pb_wpm = StatsStore.get_default ().get_best_wpm_for (query_mode, engine.mode_limit);
+                    pb_wpm = StatsStore.get_default ().get_best_wpm_for (
+                        query_mode, engine.mode_limit, engine.language, engine.punctuation_enabled, engine.numbers_enabled
+                    );
                 }
             }
 

@@ -235,6 +235,12 @@ namespace Pace.WindowTests {
         return pixels[y * stride + x * 4 + 3];
     }
 
+    void type_chars_engine (Engine engine, string s) {
+        for (int i = 0; i < s.char_count (); i++) {
+            engine.handle_key (s.get_char (s.index_of_nth_char (i)));
+        }
+    }
+
     void register_all_tests () {
         Test.add_func ("/window/visual/symbolic_icon_outlines", () => {
             var f = new TestFixture ();
@@ -2538,6 +2544,40 @@ namespace Pace.WindowTests {
             assert (Math.fabs (f.engine.get_elapsed_seconds () - elapsed_paused) < 0.10);
 
             f.window.destroy ();
+        });
+
+        Test.add_func ("/window/stats/pb_isolation_by_language_and_modifiers", () => {
+            string test_db = "/tmp/pace_pb_iso_%ld.db".printf ((long) GLib.get_real_time ());
+            FileUtils.unlink (test_db);
+            var store = new StatsStore (test_db);
+
+            var e1 = new Engine ("english_200");
+            e1.reset (TestMode.WORDS, 2);
+            type_chars_engine (e1, e1.words[0].text);
+            e1.handle_key (' ');
+            Thread.usleep (550000);
+            type_chars_engine (e1, e1.words[1].text);
+            bool pb1 = false;
+            assert (store.record_result (e1, out pb1));
+            assert (pb1);
+
+            var e2 = new Engine ("english_5k");
+            e2.set_punctuation (true);
+            e2.reset (TestMode.WORDS, 2);
+            type_chars_engine (e2, e2.words[0].text);
+            e2.handle_key (' ');
+            Thread.usleep (550000);
+            type_chars_engine (e2, e2.words[1].text);
+            bool pb2 = false;
+            assert (store.record_result (e2, out pb2));
+            assert (pb2); // First PB for english_5k + punctuation even if slower than english_200
+
+            var recents = store.get_recent_results (5);
+            assert (recents.length == 2);
+            assert (recents[0].punctuation == true);
+            assert (recents[1].punctuation == false);
+
+            FileUtils.unlink (test_db);
         });
     }
 
