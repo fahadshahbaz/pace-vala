@@ -325,61 +325,22 @@ namespace Pace {
                 }
             }
 
-            // Draw Personal Best (PB) reference dashed line with pill badge
-            if (personal_best_wpm > 0.0) {
-                double pb_y = top_m + plot_h - (personal_best_wpm / max_wpm) * plot_h;
+            // Draw Personal Best (PB) reference dashed line (behind curves)
+            double pb_y = 0.0;
+            bool has_pb_line = (personal_best_wpm > 0.0);
+            if (has_pb_line) {
+                pb_y = top_m + plot_h - (personal_best_wpm / max_wpm) * plot_h;
                 cr.save ();
                 cr.set_dash ({5.0, 4.0}, 0);
-                cr.set_source_rgba (accent.red, accent.green, accent.blue, 0.40);
+                cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.45);
                 cr.set_line_width (1.2);
                 cr.move_to (left_m, pb_y);
                 cr.line_to (left_m + plot_w, pb_y);
                 cr.stroke ();
                 cr.restore ();
-
-                // Floating PB badge pill
-                cr.save ();
-                cr.select_font_face ("Adwaita Sans", Cairo.FontSlant.NORMAL, Cairo.FontWeight.BOLD);
-                cr.set_font_size (11.0);
-                string pb_text = "PB: %.1f".printf (personal_best_wpm);
-                Cairo.TextExtents pbe;
-                cr.text_extents (pb_text, out pbe);
-
-                double pad_h = 10.0;
-                double pad_v = 4.0;
-                double badge_w = pbe.width + pad_h * 2.0;
-                double badge_h = pbe.height + pad_v * 2.0;
-                if (badge_h < 22.0) badge_h = 22.0;
-                if (badge_w < 74.0) badge_w = 74.0;
-
-                double badge_x = left_m + plot_w * 0.5 - badge_w / 2.0;
-                double badge_y = pb_y - badge_h / 2.0;
-
-                // Ensure badge stays cleanly within vertical plot bounds
-                if (badge_y < top_m + 2.0) badge_y = top_m + 2.0;
-                if (badge_y + badge_h > top_m + plot_h - 2.0) badge_y = top_m + plot_h - badge_h - 2.0;
-
-                double r = badge_h / 2.0;
-                cr.set_source_rgba (theme.color_bg.red, theme.color_bg.green, theme.color_bg.blue, 0.95);
-                cr.new_sub_path ();
-                cr.arc (badge_x + badge_w - r, badge_y + r, r, -Math.PI / 2.0, Math.PI / 2.0);
-                cr.arc (badge_x + r, badge_y + r, r, Math.PI / 2.0, 3.0 * Math.PI / 2.0);
-                cr.close_path ();
-                cr.fill_preserve ();
-
-                cr.set_source_rgba (accent.red, accent.green, accent.blue, 0.65);
-                cr.set_line_width (1.2);
-                cr.stroke ();
-
-                cr.set_source_rgba (accent.red, accent.green, accent.blue, 1.0);
-                double text_x = badge_x + (badge_w - pbe.width) / 2.0 - pbe.x_bearing;
-                double text_y = badge_y + (badge_h - pbe.height) / 2.0 - pbe.y_bearing;
-                cr.move_to (text_x, text_y);
-                cr.show_text (pb_text);
-                cr.restore ();
             }
 
-            if (samples == null || samples.length == 0) return;
+            if (samples != null && samples.length > 0) {
 
             int n = (int) samples.length;
             var raw_pts = new ChartPoint[n];
@@ -450,13 +411,22 @@ namespace Pace {
                     cr.fill ();
                 }
             }
+            } // end if (samples != null && samples.length > 0)
+
+            // Draw compact PB tag ON TOP of curves & error markers
+            if (has_pb_line) {
+                draw_pb_badge (cr, theme, left_m, top_m, plot_w, plot_h, pb_y);
+            }
 
             // 5. Draw Interactive Hover Crosshair & Floating Tooltip
-            if (hovered_index >= 0 && hovered_index < n) {
+            if (samples != null && samples.length > 0 && hovered_index >= 0 && hovered_index < (int) samples.length) {
                 var s = samples[hovered_index];
-                double hx = net_pts[hovered_index].x;
-                double hy_net = net_pts[hovered_index].y;
-                double hy_raw = raw_pts[hovered_index].y;
+                double progress = (max_sec > min_sec)
+                    ? ((double) (s.second - min_sec) / (double) (max_sec - min_sec))
+                    : 0.5;
+                double hx = left_m + side_pad + progress * plot_inner_w;
+                double hy_net = top_m + plot_h - (s.wpm / max_wpm) * plot_h;
+                double hy_raw = top_m + plot_h - (s.raw_wpm / max_wpm) * plot_h;
 
                 // Vertical indicator crosshair
                 cr.save ();
@@ -537,6 +507,47 @@ namespace Pace {
                 }
                 cr.restore ();
             }
+        }
+
+        private void draw_pb_badge (Cairo.Context cr, Theme theme, double left_m, double top_m,
+                                    double plot_w, double plot_h, double pb_y) {
+            var muted = theme.color_text_default;
+            var bg = theme.color_bg;
+
+            cr.save ();
+            cr.select_font_face ("Adwaita Sans", Cairo.FontSlant.NORMAL, Cairo.FontWeight.BOLD);
+            cr.set_font_size (9.0);
+            string pb_text = "PB: %.1f".printf (personal_best_wpm);
+            Cairo.TextExtents pbe;
+            cr.text_extents (pb_text, out pbe);
+
+            double pad_h = 6.0;
+            double pad_v = 3.0;
+            double badge_w = pbe.width + pad_h * 2.0;
+            double badge_h = pbe.height + pad_v * 2.0;
+
+            double badge_x = left_m + plot_w * 0.5 - badge_w / 2.0;
+            double badge_y = pb_y - badge_h / 2.0;
+
+            if (badge_y < top_m + 2.0) badge_y = top_m + 2.0;
+            if (badge_y + badge_h > top_m + plot_h - 2.0) badge_y = top_m + plot_h - badge_h - 2.0;
+
+            double r = 3.0;
+            cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.92);
+            cr.new_sub_path ();
+            cr.arc (badge_x + badge_w - r, badge_y + r, r, -Math.PI / 2.0, 0);
+            cr.arc (badge_x + badge_w - r, badge_y + badge_h - r, r, 0, Math.PI / 2.0);
+            cr.arc (badge_x + r, badge_y + badge_h - r, r, Math.PI / 2.0, Math.PI);
+            cr.arc (badge_x + r, badge_y + r, r, Math.PI, 3.0 * Math.PI / 2.0);
+            cr.close_path ();
+            cr.fill ();
+
+            cr.set_source_rgba (bg.red, bg.green, bg.blue, 1.0);
+            double text_x = badge_x + (badge_w - pbe.width) / 2.0 - pbe.x_bearing;
+            double text_y = badge_y + (badge_h - pbe.height) / 2.0 - pbe.y_bearing;
+            cr.move_to (text_x, text_y);
+            cr.show_text (pb_text);
+            cr.restore ();
         }
     }
 }
