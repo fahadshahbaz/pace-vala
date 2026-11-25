@@ -708,9 +708,9 @@ namespace Pace {
             state = EngineState.COMPLETED;
 
             double elapsed = get_elapsed_seconds ();
-            int final_sec = (int) Math.round (elapsed);
-            if (final_sec < 1) final_sec = 1;
-            if (timeline.length == 0 || timeline[timeline.length - 1].second < final_sec) {
+            int final_sec = (mode == TestMode.TIME) ? mode_limit : int.max (1, (int) Math.ceil (elapsed));
+            bool has_unrecorded = (chars_in_current_second > 0 || errors_in_current_second > 0 || (elapsed - (double) last_sampled_second) >= 0.05);
+            if (timeline.length == 0 || (timeline[timeline.length - 1].second < final_sec && has_unrecorded)) {
                 double interval = elapsed - (double) last_sampled_second;
                 if (interval < 0.1) interval = 1.0;
                 double burst_raw = Math.round (calculate_wpm ((double) chars_in_current_second, interval));

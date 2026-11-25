@@ -1497,6 +1497,23 @@ namespace Pace.Tests {
             assert (tl[tl.length - 1].wpm >= 0.0);
         });
 
+        Test.add_func ("/engine/telemetry/timeline_captures_partial_final_second", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 2);
+            type_chars (engine, engine.words[0].text);
+            engine.handle_key (' ');
+            Thread.usleep (1050000);
+            engine.tick ();
+            Thread.usleep (150000); // ~1.20s total: rounds to 1, must still capture final sample at sec 2
+            type_chars (engine, engine.words[1].text);
+
+            assert (engine.state == EngineState.COMPLETED);
+            var tl = engine.get_timeline ();
+            assert (tl.length == 2);
+            assert (tl[0].second == 1);
+            assert (tl[1].second == 2);
+        });
+
         Test.add_func ("/engine/practice/error_words_collected_and_started", () => {
             var engine = new Engine ();
             engine.reset (TestMode.WORDS, 3);

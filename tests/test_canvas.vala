@@ -823,6 +823,7 @@ namespace Pace.CanvasTests {
             assert (lines[0].cached_layout == null);
 
             // Render again -> rebuilt with new font size
+            canvas.allocate (500, 400, -1, null);
             canvas.snapshot (snapshot);
             lines = canvas.get_lines ();
             assert (lines.length > 0);
@@ -902,6 +903,24 @@ namespace Pace.CanvasTests {
 
             // Snapshot must not trigger glide timer
             assert (!canvas.is_gliding ());
+        });
+
+        Test.add_func ("/canvas/purity/snapshot_never_emits_margin_changed", () => {
+            var engine = new Engine ();
+            engine.reset (TestMode.WORDS, 25);
+            var canvas = new Canvas (engine);
+            var win = new Gtk.Window ();
+            win.set_child (canvas);
+            canvas.realize ();
+            canvas.allocate (800, 400, -1, null);
+
+            int margin_signals = 0;
+            canvas.margin_changed.connect (() => { margin_signals++; });
+
+            var snapshot = new Gtk.Snapshot ();
+            canvas.snapshot (snapshot);
+            canvas.snapshot (snapshot);
+            assert (margin_signals == 0);
         });
 
         Test.add_func ("/canvas/purity/caret_target_computed_prior_to_snapshot", () => {

@@ -92,6 +92,8 @@ namespace Pace {
         private bool caret_visible = true;
         private uint blink_timer_id = 0;
         private uint tick_id = 0;
+        private int64 last_tick_time_us = 0;
+        private int last_active_line = -1;
 
         // Color Palette (Authentic Monkeytype Dark Theme)
         private Gdk.RGBA color_text_default;
@@ -358,9 +360,16 @@ namespace Pace {
                     remove_tick_callback (tick_id);
                     tick_id = 0;
                 }
+                last_tick_time_us = 0;
+                last_active_line = -1;
                 current_scroll_y = 0.0;
                 target_scroll_y = 0.0;
                 layout_dirty = true;
+                int w = get_width ();
+                if (w > 0) {
+                    update_font_metrics ();
+                    partition_lines (compute_available_width (w));
+                }
                 update_caret_target ();
                 current_caret_x = target_caret_x;
                 current_caret_y = target_caret_y;
@@ -376,8 +385,25 @@ namespace Pace {
         }
 
         private void on_engine_text_changed () {
-            invalidate_layout_cache ();
             update_font_metrics ();
+            int w = get_width ();
+            bool repartitioned = false;
+            if (w > 0 && (layout_dirty || lines.length == 0 || (int) engine.words.length != cached_word_count)) {
+                partition_lines (compute_available_width (w));
+                repartitioned = true;
+            }
+            int active_k = get_active_line_index ();
+            if (repartitioned || lines == null) {
+                invalidate_layout_cache ();
+            } else {
+                if (active_k >= 0 && active_k < (int) lines.length) {
+                    lines[active_k].clear_cache ();
+                }
+                if (last_active_line >= 0 && last_active_line < (int) lines.length && last_active_line != active_k) {
+                    lines[last_active_line].clear_cache ();
+                }
+            }
+            last_active_line = active_k;
             update_scroll_target ();
             update_caret_target ();
             start_glide ();
@@ -461,6 +487,7 @@ namespace Pace {
 
         private void start_glide () {
             if (tick_id == 0) {
+                last_tick_time_us = 0;
                 tick_id = add_tick_callback (on_tick);
             }
         }
@@ -468,12 +495,21 @@ namespace Pace {
         private bool on_tick (Gtk.Widget widget, Gdk.FrameClock frame_clock) {
             bool moving = false;
 
+            int64 frame_time = frame_clock.get_frame_time ();
+            double dt = (last_tick_time_us > 0 && frame_time > last_tick_time_us)
+                ? ((double) (frame_time - last_tick_time_us) / 1000000.0).clamp (0.001, 0.05)
+                : (1.0 / 60.0);
+            last_tick_time_us = frame_time;
+
+            double scroll_alpha = 1.0 - Math.exp (-19.71 * dt);
+            double caret_alpha = 1.0 - Math.exp (-32.69 * dt);
+
             // 1. Smooth vertical camera scroll (exponential decay)
             double diff_y = target_scroll_y - current_scroll_y;
             if (Math.fabs (diff_y) < 0.3) {
                 current_scroll_y = target_scroll_y;
             } else {
-                current_scroll_y += diff_y * 0.28;
+                current_scroll_y += diff_y * scroll_alpha;
                 moving = true;
             }
 
@@ -483,7 +519,7 @@ namespace Pace {
                 if (!smooth_caret || Math.fabs (diff_x) < 0.3) {
                     current_caret_x = target_caret_x;
                 } else {
-                    current_caret_x += diff_x * 0.42;
+                    current_caret_x += diff_x * caret_alpha;
                     moving = true;
                 }
             } else {
@@ -496,6 +532,7 @@ namespace Pace {
 
             if (!moving) {
                 tick_id = 0;
+                last_tick_time_us = 0;
                 return Source.REMOVE; // 0% CPU consumption when idle/settled
             }
             return Source.CONTINUE;
@@ -597,11 +634,6 @@ namespace Pace {
 
             if (engine.words.length == 0 || width <= 0 || height <= 0) return;
 
-            update_font_metrics ();
-
-            double available_width = compute_available_width (width);
-
-            partition_lines (available_width);
             if (lines.length == 0) return;
 
             int k = get_active_line_index ();
