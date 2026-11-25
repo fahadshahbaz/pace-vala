@@ -259,6 +259,10 @@ namespace Pace.WindowTests {
             var clock = render_symbolic_icon ("pace-clock-symbolic");
             assert (alpha_at (clock, 8, 12) < 32);
             assert (alpha_at (clock, 12, 9) > 128);
+            var search = render_symbolic_icon ("pace-search-symbolic");
+            assert (alpha_at (search, 11, 11) < 32);
+            assert (alpha_at (search, 11, 3) > 128);
+            assert (alpha_at (search, 19, 19) > 128);
             f.window.destroy ();
         });
 
