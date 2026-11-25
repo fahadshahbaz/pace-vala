@@ -54,9 +54,12 @@ static gboolean parse_wav (GBytes *bytes, const void **pcm_data, size_t *pcm_siz
     }
 
     gsize offset = 12;
+    gboolean found_fmt = FALSE;
     gboolean found_data = FALSE;
+    int audio_format = 1;
     int channels = 2;
     int rate = 44100;
+    int bits_per_sample = 16;
 
     while (offset + 8 <= total_size) {
         const char *chunk_id = (const char *)(data + offset);
@@ -64,8 +67,11 @@ static gboolean parse_wav (GBytes *bytes, const void **pcm_data, size_t *pcm_siz
         offset += 8;
 
         if (memcmp (chunk_id, "fmt ", 4) == 0 && chunk_size >= 16 && offset + chunk_size <= total_size) {
+            audio_format = (int)(data[offset] | (data[offset + 1] << 8));
             channels = (int)(data[offset + 2] | (data[offset + 3] << 8));
             rate = (int)(data[offset + 4] | (data[offset + 5] << 8) | (data[offset + 6] << 16) | (data[offset + 7] << 24));
+            bits_per_sample = (int)(data[offset + 14] | (data[offset + 15] << 8));
+            found_fmt = TRUE;
         } else if (memcmp (chunk_id, "data", 4) == 0) {
             if (offset + chunk_size > total_size) {
                 chunk_size = (guint32) (total_size - offset);
@@ -80,9 +86,30 @@ static gboolean parse_wav (GBytes *bytes, const void **pcm_data, size_t *pcm_siz
         if (chunk_size % 2 != 0) offset++;
     }
 
+    if (!found_fmt || !found_data) return FALSE;
+    if (audio_format != 1 || bits_per_sample != 16 || (channels != 1 && channels != 2) || rate != 44100) {
+        g_warning ("Unsupported WAV format (fmt=%d, bits=%d, ch=%d, rate=%d)", audio_format, bits_per_sample, channels, rate);
+        return FALSE;
+    }
+
     if (out_channels) *out_channels = channels;
     if (out_rate) *out_rate = rate;
-    return found_data;
+    return TRUE;
+}
+
+static void free_all_samples (void) {
+    for (size_t p = 0; p < G_N_ELEMENTS (g_sound_packs); p++) {
+        SoundPack *pack = &g_sound_packs[p];
+        if (pack->samples != NULL) {
+            for (int i = 0; i < pack->sample_count; i++) {
+                g_free (pack->samples[i].pcm);
+            }
+            g_free (pack->samples);
+            pack->samples = NULL;
+        }
+        pack->loaded = FALSE;
+    }
+    g_samples_loaded = FALSE;
 }
 
 static void load_all_samples (void) {
@@ -310,7 +337,9 @@ void pace_sound_backend_cleanup (void) {
     }
     for (int v = 0; v < MAX_VOICES; v++) {
         g_voices[v].active = FALSE;
+        g_voices[v].pcm = NULL;
     }
+    free_all_samples ();
     g_idle_silence_frames = 0;
     g_stream_corked = TRUE;
 }

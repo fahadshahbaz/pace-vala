@@ -29,6 +29,11 @@ namespace Pace {
             window.present ();
         }
 
+        protected override void shutdown () {
+            SoundManager.get_default ().cleanup ();
+            base.shutdown ();
+        }
+
         public static int main (string[] args) {
             var app = new Application ();
             return app.run (args);
