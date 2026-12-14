@@ -55,15 +55,8 @@ namespace Pace {
             color_border = parse_color (border_color);
 
             // Compute dark, non-washed-out card backgrounds across all themes
-            int cr = (int) Math.round ((color_bg.red * 0.72f + surf.red * 0.28f) * 255.0);
-            int cg = (int) Math.round ((color_bg.green * 0.72f + surf.green * 0.28f) * 255.0);
-            int cb = (int) Math.round ((color_bg.blue * 0.72f + surf.blue * 0.28f) * 255.0);
-            card_bg_color = "rgb(%d, %d, %d)".printf (cr, cg, cb);
-
-            int hr = (int) Math.round ((color_bg.red * 0.45f + surf.red * 0.55f) * 255.0);
-            int hg = (int) Math.round ((color_bg.green * 0.45f + surf.green * 0.55f) * 255.0);
-            int hb = (int) Math.round ((color_bg.blue * 0.45f + surf.blue * 0.55f) * 255.0);
-            card_hover_bg_color = "rgb(%d, %d, %d)".printf (hr, hg, hb);
+            card_bg_color = mix_rgb (color_bg, surf, 0.28f);
+            card_hover_bg_color = mix_rgb (color_bg, surf, 0.55f);
 
             color_text_default = parse_color (text_muted_color);
             color_text_correct = parse_color (text_color);
@@ -71,6 +64,14 @@ namespace Pace {
             color_text_overflow = parse_color (overflow_color);
             color_caret = parse_color (accent_color);
             color_caret_inverted = parse_color (bg_color);
+        }
+
+        private static string mix_rgb (Gdk.RGBA a, Gdk.RGBA b, float weight_b) {
+            float weight_a = 1.0f - weight_b;
+            int r = (int) Math.round ((a.red * weight_a + b.red * weight_b) * 255.0);
+            int g = (int) Math.round ((a.green * weight_a + b.green * weight_b) * 255.0);
+            int bl = (int) Math.round ((a.blue * weight_a + b.blue * weight_b) * 255.0);
+            return "rgb(%d, %d, %d)".printf (r, g, bl);
         }
 
         public static Gdk.RGBA parse_color (string spec) {
@@ -90,11 +91,8 @@ namespace Pace {
 
             sb.append_printf ("""
                 @define-color canvas_bg %s;
-                @define-color caret_gold %s;
-                @define-color caret_lime %s;
                 @define-color text_correct %s;
                 @define-color text_error %s;
-                @define-color text_overflow %s;
                 @define-color text_muted %s;
                 @define-color text_subtle %s;
                 @define-color theme_accent %s;
@@ -115,20 +113,17 @@ namespace Pace {
                 }
 
                 .mode-btn,
-                .mode-btn image,
-                .mode-pill {
+                .mode-btn image {
                     color: @text_muted;
                 }
 
                 .mode-btn:hover,
-                .mode-btn:hover image,
-                .mode-pill:hover {
+                .mode-btn:hover image {
                     color: @text_correct;
                 }
 
                 .mode-btn.active,
-                .mode-btn.active image,
-                .mode-pill.active {
+                .mode-btn.active image {
                     color: @theme_accent;
                 }
 
@@ -165,8 +160,7 @@ namespace Pace {
 
                 .hero-lbl,
                 .wpm-hero-label,
-                .stat-lbl,
-                .stat-sublbl {
+                .stat-lbl {
                     color: @text_muted;
                 }
 
@@ -243,8 +237,7 @@ namespace Pace {
 
                 .stats-vital-card,
                 .stats-heatmap-box,
-                .stats-momentum-box,
-                .stats-card {
+                .stats-momentum-box {
                     background-color: @card_bg;
                     border-color: @theme_border;
                 }
@@ -255,8 +248,7 @@ namespace Pace {
                 .stats-momentum-sub,
                 .stats-heatmap-legend,
                 .momentum-header,
-                .momentum-avg,
-                .stats-card-title {
+                .momentum-avg {
                     color: @text_subtle;
                 }
 
@@ -392,7 +384,7 @@ namespace Pace {
                     color: @text_muted;
                 }
             """,
-                bg_color, accent_color, accent_color, text_color, error_color, overflow_color,
+                bg_color, text_color, error_color,
                 text_muted_color, text_subtle_color, accent_color,
                 surface_color, sub_surface_color, border_color,
                 card_bg_color, card_hover_bg_color

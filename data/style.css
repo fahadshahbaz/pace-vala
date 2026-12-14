@@ -1,8 +1,4 @@
 /* Window & Headerbar Base */
-window.pace-window,
-.pace-window {
-}
-
 .pace-window headerbar {
     background-color: transparent;
     border: none;
@@ -30,8 +26,7 @@ window.pace-window,
     min-width: 1px;
 }
 
-.mode-btn,
-.mode-pill {
+.mode-btn {
     font-family: 'Adwaita Sans', sans-serif;
     font-size: 14px;
     font-weight: 400;
@@ -49,13 +44,11 @@ window.pace-window,
     color: inherit;
 }
 
-.mode-btn:hover,
-.mode-pill:hover {
+.mode-btn:hover {
     background-color: transparent;
 }
 
-.mode-btn.active,
-.mode-pill.active {
+.mode-btn.active {
     font-weight: 700;
     background-color: transparent;
 }
@@ -69,9 +62,7 @@ window.pace-window,
 }
 
 .mode-btn:focus,
-.mode-btn:focus-visible,
-.mode-pill:focus,
-.mode-pill:focus-visible {
+.mode-btn:focus-visible {
     outline: none;
     box-shadow: none;
 }
@@ -101,10 +92,6 @@ window.pace-window,
     padding: 2px 7px;
 }
 
-.footer-hints {
-    opacity: 0.75;
-}
-
 .hint-text {
     font-family: 'Adwaita Sans', sans-serif;
     font-size: 13px;
@@ -120,14 +107,7 @@ window.pace-window,
     font-family: 'Adwaita Sans', sans-serif;
 }
 
-.results-content {
-}
-
 /* Category & Meta Information */
-.result-meta-icon {
-    opacity: 0.50;
-}
-
 .result-type {
     font-family: 'Adwaita Sans', sans-serif;
     font-size: 17px;
@@ -183,25 +163,6 @@ window.pace-window,
     border: none;
     box-shadow: none;
     padding: 0;
-}
-
-.result-chart-title {
-    font-family: 'Adwaita Sans', sans-serif;
-    font-size: 11.5px;
-    font-weight: 500;
-    letter-spacing: 0.4px;
-    opacity: 0.40;
-}
-
-.result-chart-legend {
-    opacity: 0.65;
-}
-
-.result-chart-legend-lbl {
-    font-family: 'Adwaita Sans', sans-serif;
-    font-size: 11px;
-    font-weight: 500;
-    opacity: 0.70;
 }
 
 /* Secondary Metrics: Typographic Columns */
@@ -392,26 +353,6 @@ window.pace-window,
 .stats-vital-sub {
     font-size: 11px;
     font-weight: 500;
-    margin-top: 2px;
-}
-
-.stats-card {
-    border-radius: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    padding: 14px 16px;
-}
-
-.stats-card-title {
-    font-size: 13px;
-    font-weight: 600;
-    text-transform: lowercase;
-    letter-spacing: 0.5px;
-}
-
-.stats-card-val {
-    font-size: 32px;
-    font-weight: 800;
-    letter-spacing: -0.5px;
     margin-top: 2px;
 }
 
