@@ -22,12 +22,11 @@ typedef struct {
     const char *res_prefix;
     int sample_count;
     PreloadedSample *samples;
-    gboolean loaded;
 } SoundPack;
 
 static SoundPack g_sound_packs[] = {
-    { "nk_creams", "/com/github/fahadshahbaz/pace/sounds/nk_creams", 6, NULL, FALSE },
-    { "akko_lavenders", "/com/github/fahadshahbaz/pace/sounds/akko_lavenders", 10, NULL, FALSE },
+    { "nk_creams", "/com/github/fahadshahbaz/pace/sounds/nk_creams", 6, NULL },
+    { "akko_lavenders", "/com/github/fahadshahbaz/pace/sounds/akko_lavenders", 10, NULL },
 };
 
 typedef struct {
@@ -46,7 +45,7 @@ static gboolean g_stream_corked = TRUE;
 static gboolean g_samples_loaded = FALSE;
 static guint64 g_idle_silence_frames = 0;
 
-static gboolean parse_wav (GBytes *bytes, const void **pcm_data, size_t *pcm_size, int *out_channels, int *out_rate) {
+static gboolean parse_wav (GBytes *bytes, const void **pcm_data, size_t *pcm_size, int *out_channels) {
     gsize total_size = 0;
     const guint8 *data = g_bytes_get_data (bytes, &total_size);
     if (total_size < 44 || memcmp (data, "RIFF", 4) != 0 || memcmp (data + 8, "WAVE", 4) != 0) {
@@ -93,7 +92,6 @@ static gboolean parse_wav (GBytes *bytes, const void **pcm_data, size_t *pcm_siz
     }
 
     if (out_channels) *out_channels = channels;
-    if (out_rate) *out_rate = rate;
     return TRUE;
 }
 
@@ -107,7 +105,6 @@ static void free_all_samples (void) {
             g_free (pack->samples);
             pack->samples = NULL;
         }
-        pack->loaded = FALSE;
     }
     g_samples_loaded = FALSE;
 }
@@ -133,8 +130,7 @@ static void load_all_samples (void) {
             const void *pcm = NULL;
             size_t pcm_size = 0;
             int channels = 2;
-            int rate = 44100;
-            if (parse_wav (bytes, &pcm, &pcm_size, &channels, &rate) && pcm_size > 0) {
+            if (parse_wav (bytes, &pcm, &pcm_size, &channels) && pcm_size > 0) {
                 PreloadedSample *s = &pack->samples[i - 1];
                 if (channels == 1) {
                     size_t mono_samples = pcm_size / sizeof (int16_t);
@@ -152,7 +148,6 @@ static void load_all_samples (void) {
             }
             g_bytes_unref (bytes);
         }
-        pack->loaded = TRUE;
     }
     g_samples_loaded = TRUE;
 }
@@ -361,7 +356,7 @@ void pace_sound_backend_play_click (const char *pack_name, double volume) {
     if (!pack) {
         pack = &g_sound_packs[0];
     }
-    if (!pack->loaded || pack->sample_count <= 0) return;
+    if (pack->samples == NULL || pack->sample_count <= 0) return;
 
     int idx = g_random_int_range (0, pack->sample_count);
     PreloadedSample *sample = &pack->samples[idx];
@@ -399,15 +394,10 @@ void pace_sound_backend_play_click (const char *pack_name, double volume) {
     }
 }
 
-gboolean pace_sound_backend_is_ready (void) {
-    return g_stream != NULL && pa_stream_get_state (g_stream) == PA_STREAM_READY;
-}
-
 #else
 
 void pace_sound_backend_init (void) {}
 void pace_sound_backend_cleanup (void) {}
 void pace_sound_backend_play_click (const char *pack_name, double volume) { (void)pack_name; (void)volume; }
-gboolean pace_sound_backend_is_ready (void) { return FALSE; }
 
 #endif

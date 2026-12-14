@@ -8,9 +8,6 @@ namespace Pace {
     [CCode (cname = "pace_sound_backend_play_click", cheader_filename = "sound_backend.h")]
     extern void sound_backend_play_click (string? pack_name, double volume);
 
-    [CCode (cname = "pace_sound_backend_is_ready", cheader_filename = "sound_backend.h")]
-    extern bool sound_backend_is_ready ();
-
     public class SoundManager : Object {
         private static SoundManager? default_instance = null;
 
@@ -19,10 +16,6 @@ namespace Pace {
                 default_instance = new SoundManager ();
             }
             return default_instance;
-        }
-
-        public static void set_default_instance (SoundManager? instance) {
-            default_instance = instance;
         }
 
         public bool enabled { get; set; default = true; }
@@ -73,10 +66,6 @@ namespace Pace {
 
         public void cleanup () {
             sound_backend_cleanup ();
-        }
-
-        public bool is_ready () {
-            return sound_backend_is_ready ();
         }
     }
 }
