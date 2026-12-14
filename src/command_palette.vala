@@ -11,7 +11,7 @@ namespace Pace {
         public CommandCallback? action;
         public CommandActive? active;
 
-        public CommandItem (string id, string title, string subtitle, string category, string badge = "",
+        public CommandItem (string id, string title, string subtitle, string category,
                             owned CommandCallback? action = null, owned CommandActive? active = null,
                             string? swatch = null) {
             this.id = id;
@@ -162,7 +162,6 @@ namespace Pace {
 
         public void add_command (CommandItem item) { items.add (item); }
         public GenericArray<CommandItem> get_all_commands () { return items; }
-        public void clear_commands () { items = new GenericArray<CommandItem> (); refilter (); }
         public void open () {
             is_open = true;
             visible = true;

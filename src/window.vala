@@ -142,13 +142,7 @@ namespace Pace {
             var cfg = ConfigStore.get_default ();
             cfg.mode = mode;
             cfg.save ();
-            int limit = (mode == TestMode.WORDS) ? current_word_limit : current_time_limit;
-            stop_timer_tick ();
-            engine.reset (current_mode, limit);
-            switch_to_typing ();
-            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled, engine.numbers_enabled);
-            update_hud ();
-            this.set_focus (null);
+            restart_test ();
         }
 
         private void set_word_limit (int limit) {
@@ -158,12 +152,7 @@ namespace Pace {
             cfg.mode = TestMode.WORDS;
             cfg.word_limit = limit;
             cfg.save ();
-            stop_timer_tick ();
-            engine.reset (TestMode.WORDS, limit);
-            switch_to_typing ();
-            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled, engine.numbers_enabled);
-            update_hud ();
-            this.set_focus (null);
+            restart_test ();
         }
 
         private void set_time_limit (int limit) {
@@ -173,12 +162,7 @@ namespace Pace {
             cfg.mode = TestMode.TIME;
             cfg.time_limit = limit;
             cfg.save ();
-            stop_timer_tick ();
-            engine.reset (TestMode.TIME, limit);
-            switch_to_typing ();
-            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled, engine.numbers_enabled);
-            update_hud ();
-            this.set_focus (null);
+            restart_test ();
         }
 
         public void toggle_punctuation () {
@@ -190,7 +174,6 @@ namespace Pace {
             var cfg = ConfigStore.get_default ();
             cfg.punctuation = enabled;
             cfg.save ();
-            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled, engine.numbers_enabled);
             restart_test ();
         }
 
@@ -203,8 +186,21 @@ namespace Pace {
             var cfg = ConfigStore.get_default ();
             cfg.numbers = enabled;
             cfg.save ();
-            mode_bar.update_mode_ui (current_mode, current_word_limit, current_time_limit, engine.punctuation_enabled, engine.numbers_enabled);
             restart_test ();
+        }
+
+        private static string format_language_label (string lang) {
+            return lang.replace ("_", " ");
+        }
+
+        private static string next_language (string current) {
+            string[] langs = { "english_200", "english_1k", "english_5k", "english_10k" };
+            for (int i = 0; i < langs.length; i++) {
+                if (langs[i] == current) {
+                    return langs[(i + 1) % langs.length];
+                }
+            }
+            return langs[0];
         }
 
         public void set_language (string lang) {
@@ -213,10 +209,7 @@ namespace Pace {
             cfg.language = lang;
             cfg.save ();
             if (language_badge_label != null) {
-                string display_lang = "english 200";
-                if (lang == "english_1k") display_lang = "english 1k";
-                else if (lang == "english_5k") display_lang = "english 5k";
-                language_badge_label.set_text (display_lang);
+                language_badge_label.set_text (format_language_label (lang));
             }
             restart_test ();
         }
@@ -319,7 +312,7 @@ namespace Pace {
             hud_progress.add_css_class ("ghost-hud");
             hud_progress.halign = Gtk.Align.START;
             hud_progress.xalign = 0.0f;
-            hud_progress.margin_start = (int) Math.round (canvas.get_effective_margin_x ());
+            hud_progress.margin_start = (int) Math.round (canvas.get_margin_x ());
             hud_progress.margin_bottom = 0;
             hud_box.height_request = 36;
             hud_box.margin_bottom = 60;
@@ -334,23 +327,12 @@ namespace Pace {
             var globe = new Gtk.Image.from_icon_name ("pace-globe-symbolic");
             globe.pixel_size = 16;
             language_badge.append (globe);
-            string initial_lang_text = "english 200";
-            if (engine.language == "english_1k") initial_lang_text = "english 1k";
-            else if (engine.language == "english_5k") initial_lang_text = "english 5k";
-            language_badge_label = new Gtk.Label (initial_lang_text);
+            language_badge_label = new Gtk.Label (format_language_label (engine.language));
             language_badge.append (language_badge_label);
 
             var badge_click = new Gtk.GestureClick ();
             badge_click.released.connect (() => {
-                string next_lang = "english_200";
-                if (engine.language == "english_200") {
-                    next_lang = "english_1k";
-                } else if (engine.language == "english_1k") {
-                    next_lang = "english_5k";
-                } else {
-                    next_lang = "english_200";
-                }
-                set_language (next_lang);
+                set_language (next_language (engine.language));
             });
             language_badge.add_controller (badge_click);
 
@@ -461,7 +443,6 @@ namespace Pace {
                     "Theme > " + t.name,
                     t.description,
                     "Theme",
-                    "Theme",
                     () => {
                         ThemeManager.get_default ().set_theme_by_id (tid);
                     },
@@ -478,7 +459,6 @@ namespace Pace {
                     "Mode > %d words".printf (limit),
                     "Switch to %d words typing test".printf (limit),
                     "Mode",
-                    "words",
                     () => {
                         set_word_limit (limit);
                     },
@@ -494,7 +474,6 @@ namespace Pace {
                     "Mode > %d seconds".printf (limit),
                     "Switch to %d seconds timed test".printf (limit),
                     "Mode",
-                    "time",
                     () => {
                         set_time_limit (limit);
                     },
@@ -503,41 +482,27 @@ namespace Pace {
             }
 
             // 4. Languages
-            command_palette.add_command (new CommandItem (
-                "lang-english-200",
-                "Language > english 200",
+            string[] lang_codes = { "english_200", "english_1k", "english_5k", "english_10k" };
+            string[] lang_ids = { "lang-english-200", "lang-english-1k", "lang-english-5k", "lang-english-10k" };
+            string[] lang_descs = {
                 "200 common English words (Monkeytype)",
-                "Language",
-                "200",
-                () => {
-                    set_language ("english_200");
-                },
-                () => engine.language == "english_200"
-            ));
-
-            command_palette.add_command (new CommandItem (
-                "lang-english-1k",
-                "Language > english 1k",
                 "1000 common English words (Monkeytype)",
-                "Language",
-                "1k",
-                () => {
-                    set_language ("english_1k");
-                },
-                () => engine.language == "english_1k"
-            ));
-
-            command_palette.add_command (new CommandItem (
-                "lang-english-5k",
-                "Language > english 5k",
                 "5000 common English words (Monkeytype)",
-                "Language",
-                "5k",
-                () => {
-                    set_language ("english_5k");
-                },
-                () => engine.language == "english_5k"
-            ));
+                "~10,000 common English words (Monkeytype)"
+            };
+            for (int i = 0; i < lang_codes.length; i++) {
+                string code = lang_codes[i];
+                command_palette.add_command (new CommandItem (
+                    lang_ids[i],
+                    "Language > " + format_language_label (code),
+                    lang_descs[i],
+                    "Language",
+                    () => {
+                        set_language (code);
+                    },
+                    () => engine.language == code
+                ));
+            }
 
             // Modifiers
             command_palette.add_command (new CommandItem (
@@ -545,7 +510,6 @@ namespace Pace {
                 "Typing > Punctuation",
                 "Toggle capitalization, periods, commas, and quotes",
                 "Typing",
-                "punc",
                 () => {
                     toggle_punctuation ();
                 },
@@ -557,7 +521,6 @@ namespace Pace {
                 "Typing > Numbers",
                 "Toggle digits and numbers intermixed with words",
                 "Typing",
-                "num",
                 () => {
                     toggle_numbers ();
                 },
@@ -577,7 +540,6 @@ namespace Pace {
                     title,
                     desc,
                     "Typing",
-                    "acc",
                     () => {
                         set_min_accuracy (acc);
                     },
@@ -590,7 +552,7 @@ namespace Pace {
                 command_palette.add_command (new CommandItem (
                     enabled ? "caret-smooth-on" : "caret-smooth-off",
                     "Smooth caret > " + (enabled ? "on" : "off"),
-                    "Glide or snap between characters", "Caret", "",
+                    "Glide or snap between characters", "Caret",
                     () => {
                         canvas.change_smooth_caret (enabled);
                         var cfg = ConfigStore.get_default ();
@@ -603,7 +565,7 @@ namespace Pace {
                 CaretStyle option = style;
                 string name = option == CaretStyle.BLOCK ? "block" : (option == CaretStyle.LINE ? "line" : "underline");
                 command_palette.add_command (new CommandItem (
-                    "caret-style-" + name, "Caret style > " + name, "Cursor shape", "Caret", "",
+                    "caret-style-" + name, "Caret style > " + name, "Cursor shape", "Caret",
                     () => {
                         canvas.change_caret_style (option);
                         var cfg = ConfigStore.get_default ();
@@ -614,7 +576,6 @@ namespace Pace {
             }
             // Font Size Settings (Monkeytype scale: 1, 1.25, 1.5, 2, 2.5)
             string[] font_scales = { "1", "1.25", "1.5", "2", "2.5" };
-            int[] font_pixels = { 26, 30, 36, 42, 52 };
             string[] font_titles = {
                 "Font size > 1 (26px)",
                 "Font size > 1.25 (30px - default)",
@@ -631,16 +592,12 @@ namespace Pace {
             };
 
             for (int i = 0; i < font_scales.length; i++) {
-                int option = font_pixels[i];
-                string scale_str = font_scales[i];
-                string title = font_titles[i];
-                string desc = font_descs[i];
+                int option = Canvas.PRESET_FONT_SIZES[i];
                 command_palette.add_command (new CommandItem (
-                    "font-" + scale_str,
-                    title,
-                    desc,
+                    "font-" + font_scales[i],
+                    font_titles[i],
+                    font_descs[i],
                     "Appearance",
-                    "",
                     () => set_font_size (option),
                     () => (option == Canvas.DEFAULT_FONT_SIZE && canvas.font_size == 0) || canvas.font_size == option
                 ));
@@ -669,15 +626,11 @@ namespace Pace {
 
             for (int i = 0; i < align_options.length; i++) {
                 TextAlign opt = align_options[i];
-                string aid = align_ids[i];
-                string title = align_titles[i];
-                string desc = align_descs[i];
                 command_palette.add_command (new CommandItem (
-                    "text-align-" + aid,
-                    title,
-                    desc,
+                    "text-align-" + align_ids[i],
+                    align_titles[i],
+                    align_descs[i],
                     "Appearance",
-                    "",
                     () => set_text_align (opt),
                     () => canvas.text_align == opt
                 ));
@@ -703,58 +656,44 @@ namespace Pace {
 
             for (int i = 0; i < width_options.length; i++) {
                 TestWidth opt = width_options[i];
-                string wid = width_ids[i];
-                string title = width_titles[i];
-                string desc = width_descs[i];
                 command_palette.add_command (new CommandItem (
-                    "test-width-" + wid,
-                    title,
-                    desc,
+                    "test-width-" + width_ids[i],
+                    width_titles[i],
+                    width_descs[i],
                     "Appearance",
-                    "",
                     () => set_test_width (opt),
                     () => canvas.test_width == opt
                 ));
             }
 
             // Sound Settings
-            command_palette.add_command (new CommandItem (
-                "sound-nk-creams",
+            string[] sound_packs = { "nk_creams", "akko_lavenders", "off" };
+            string[] sound_ids = { "sound-nk-creams", "sound-akko-lavenders", "sound-off" };
+            string[] sound_titles = {
                 "Sound > NK Creams (mechanical)",
-                "Play NovelKeys Cream mechanical switch sound on key press",
-                "Sound",
-                "",
-                () => {
-                    SoundManager.get_default ().sound_pack = "nk_creams";
-                    SoundManager.get_default ().play_click ();
-                },
-                () => SoundManager.get_default ().sound_pack == "nk_creams"
-            ));
-
-            command_palette.add_command (new CommandItem (
-                "sound-akko-lavenders",
                 "Sound > Akko Lavenders (mechanical)",
+                "Sound > Off"
+            };
+            string[] sound_descs = {
+                "Play NovelKeys Cream mechanical switch sound on key press",
                 "Play Akko Lavender Purple mechanical switch sound on key press",
-                "Sound",
-                "",
-                () => {
-                    SoundManager.get_default ().sound_pack = "akko_lavenders";
-                    SoundManager.get_default ().play_click ();
-                },
-                () => SoundManager.get_default ().sound_pack == "akko_lavenders"
-            ));
-
-            command_palette.add_command (new CommandItem (
-                "sound-off",
-                "Sound > Off",
-                "Disable key click sounds",
-                "Sound",
-                "",
-                () => {
-                    SoundManager.get_default ().sound_pack = "off";
-                },
-                () => SoundManager.get_default ().sound_pack == "off"
-            ));
+                "Disable key click sounds"
+            };
+            for (int i = 0; i < sound_packs.length; i++) {
+                string pack = sound_packs[i];
+                command_palette.add_command (new CommandItem (
+                    sound_ids[i],
+                    sound_titles[i],
+                    sound_descs[i],
+                    "Sound",
+                    () => {
+                        var sm = SoundManager.get_default ();
+                        sm.sound_pack = pack;
+                        if (pack != "off") sm.play_click ();
+                    },
+                    () => SoundManager.get_default ().sound_pack == pack
+                ));
+            }
 
             foreach (int vol in new int[] { 25, 50, 75, 100 }) {
                 int option = vol;
@@ -763,7 +702,6 @@ namespace Pace {
                     "Sound Volume > %d%%".printf (option),
                     "Adjust sound effects volume",
                     "Sound",
-                    "",
                     () => {
                         SoundManager.get_default ().volume = (double) option / 100.0;
                         SoundManager.get_default ().play_click ();
@@ -778,7 +716,6 @@ namespace Pace {
                 "Action > Next test",
                 "Start a new test with shuffled words",
                 "Action",
-                "esc",
                 () => {
                     restart_test ();
                 }
@@ -789,7 +726,6 @@ namespace Pace {
                 "Action > Repeat test",
                 "Repeat the same word test",
                 "Action",
-                "",
                 () => {
                     repeat_test ();
                 }
@@ -800,7 +736,6 @@ namespace Pace {
                 "Stats > View statistics & history",
                 "View all-time metrics, personal bests, and test history",
                 "Stats",
-                "s",
                 () => {
                     toggle_stats ();
                 }
@@ -1029,7 +964,7 @@ namespace Pace {
         }
 
         private void update_hud () {
-            int target_margin = (int) Math.round (canvas.get_effective_margin_x ());
+            int target_margin = (int) Math.round (canvas.get_margin_x ());
             if (hud_progress.margin_start != target_margin) {
                 hud_progress.margin_start = target_margin;
             }
@@ -1056,14 +991,12 @@ namespace Pace {
             hud_progress.remove_css_class ("hud-error");
             if (engine.mode == TestMode.WORDS) {
                 hud_progress.set_text ("%d/%d".printf (engine.current_word_index, engine.mode_limit));
-            } else if (engine.mode == TestMode.TIME) {
+            } else {
                 int remaining = (int) Math.ceil (engine.get_remaining_seconds ());
                 if (remaining < 0) {
                     remaining = 0;
                 }
                 hud_progress.set_text ("%d".printf (remaining));
-            } else {
-                hud_progress.set_text ("%d".printf (engine.current_word_index));
             }
         }
 

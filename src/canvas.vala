@@ -7,24 +7,20 @@ namespace Pace {
         public int start_word_index;
         public int end_word_index;
         public double width;
-        public int char_count;
 
         // Cached Layout & Metrics (Ticket 01)
         public Pango.Layout? cached_layout = null;
         public Pango.Layout? cached_layout_inverted = null;
         public int caret_byte_in_line = -1;
-        public double caret_pos_x = 0.0;
-        public double caret_pos_y = 0.0;
         public double caret_char_width = 0.0;
         public int active_char_byte_start = -1;
         public int active_char_byte_end = -1;
 
-        public CanvasLine (int line_index, int start_word_index, int end_word_index, double width, int char_count) {
+        public CanvasLine (int line_index, int start_word_index, int end_word_index, double width) {
             this.line_index = line_index;
             this.start_word_index = start_word_index;
             this.end_word_index = end_word_index;
             this.width = width;
-            this.char_count = char_count;
         }
 
         public inline bool contains_word (int word_idx) {
@@ -35,8 +31,6 @@ namespace Pace {
             cached_layout = null;
             cached_layout_inverted = null;
             caret_byte_in_line = -1;
-            caret_pos_x = 0.0;
-            caret_pos_y = 0.0;
             caret_char_width = 0.0;
             active_char_byte_start = -1;
             active_char_byte_end = -1;
@@ -150,11 +144,15 @@ namespace Pace {
             }
         }
 
+        private void snap_caret_to_target () {
+            current_caret_x = target_caret_x;
+            current_caret_y = target_caret_y;
+        }
+
         public void change_smooth_caret (bool enabled) {
             smooth_caret = enabled;
             if (!enabled) {
-                current_caret_x = target_caret_x;
-                current_caret_y = target_caret_y;
+                snap_caret_to_target ();
             }
             queue_draw ();
         }
@@ -170,8 +168,7 @@ namespace Pace {
             invalidate_layout_cache ();
             update_caret_target ();
             if (!smooth_caret || engine.state == EngineState.IDLE) {
-                current_caret_x = target_caret_x;
-                current_caret_y = target_caret_y;
+                snap_caret_to_target ();
             }
             queue_draw ();
         }
@@ -215,8 +212,7 @@ namespace Pace {
                 update_scroll_target ();
                 update_caret_target ();
                 if (!smooth_caret || engine.state == EngineState.IDLE) {
-                    current_caret_x = target_caret_x;
-                    current_caret_y = target_caret_y;
+                    snap_caret_to_target ();
                 }
             }
             queue_resize ();
@@ -246,14 +242,6 @@ namespace Pace {
             color_caret_inverted = theme.color_caret_inverted;
             invalidate_layout_cache ();
             queue_draw ();
-        }
-
-        ~Canvas () {
-            stop_blinking ();
-            if (tick_id != 0) {
-                remove_tick_callback (tick_id);
-                tick_id = 0;
-            }
         }
 
         public override void realize () {
@@ -293,8 +281,7 @@ namespace Pace {
             update_caret_target ();
             if (engine.state == EngineState.IDLE) {
                 current_scroll_y = target_scroll_y;
-                current_caret_x = target_caret_x;
-                current_caret_y = target_caret_y;
+                snap_caret_to_target ();
             } else {
                 start_glide ();
             }
@@ -371,8 +358,7 @@ namespace Pace {
                     partition_lines (compute_available_width (w));
                 }
                 update_caret_target ();
-                current_caret_x = target_caret_x;
-                current_caret_y = target_caret_y;
+                snap_caret_to_target ();
                 start_blinking ();
             } else if (state == EngineState.RUNNING) {
                 stop_blinking ();
@@ -464,8 +450,7 @@ namespace Pace {
             target_caret_x = line_x + ((double) char_offset * char_width) + extra_caret_x;
 
             if (!smooth_caret || Math.fabs (target_caret_y - current_caret_y) > 1.0 || engine.state == EngineState.IDLE) {
-                current_caret_x = target_caret_x;
-                current_caret_y = target_caret_y;
+                snap_caret_to_target ();
             }
         }
 
@@ -574,7 +559,6 @@ namespace Pace {
             int line_idx = 0;
             int line_start = 0;
             double cur_w = 0.0;
-            int cur_c = 0;
 
             for (int i = 0; i < total_words; i++) {
                 var w = engine.words[i];
@@ -583,27 +567,24 @@ namespace Pace {
 
                 if (i == line_start) {
                     cur_w = w_width;
-                    cur_c = w_len;
                     word_to_line[i] = line_idx;
                 } else {
                     double needed = char_width + w_width;
                     if (cur_w + needed <= available_width) {
                         cur_w += needed;
-                        cur_c += 1 + w_len;
                         word_to_line[i] = line_idx;
                     } else {
-                        lines.add (new CanvasLine (line_idx, line_start, i - 1, cur_w, cur_c));
+                        lines.add (new CanvasLine (line_idx, line_start, i - 1, cur_w));
                         line_idx++;
                         line_start = i;
                         cur_w = w_width;
-                        cur_c = w_len;
                         word_to_line[i] = line_idx;
                     }
                 }
             }
 
             if (line_start < total_words) {
-                lines.add (new CanvasLine (line_idx, line_start, total_words - 1, cur_w, cur_c));
+                lines.add (new CanvasLine (line_idx, line_start, total_words - 1, cur_w));
             }
 
             // Optically center the text block within the canvas:
@@ -665,6 +646,28 @@ namespace Pace {
             snapshot.pop ();
         }
 
+        private int append_overflow (WordItem w, StringBuilder text_builder, Pango.AttrList attr_list) {
+            int of_start = (int) text_builder.len;
+            text_builder.append (w.get_overflow_string ());
+            int of_end = (int) text_builder.len;
+            add_color_attr (attr_list, color_text_overflow, of_start, of_end);
+            return of_end;
+        }
+
+        private void append_space (StringBuilder text_builder, Pango.AttrList attr_list,
+                                   bool justify_line, double space_add,
+                                   out int sp_start, out int sp_end) {
+            sp_start = (int) text_builder.len;
+            text_builder.append (" ");
+            sp_end = (int) text_builder.len;
+            if (justify_line) {
+                var sp_attr = Pango.attr_letter_spacing_new ((int)(space_add * Pango.SCALE));
+                sp_attr.start_index = (uint) sp_start;
+                sp_attr.end_index = (uint) sp_end;
+                attr_list.insert ((owned) sp_attr);
+            }
+        }
+
         private void ensure_line_layout (CanvasLine line, bool is_active_line) {
             if (line.cached_layout != null) {
                 return;
@@ -710,27 +713,15 @@ namespace Pace {
                         }
 
                         if (w.has_overflow ()) {
-                            int of_start = (int) text_builder.len;
-                            string ov = w.get_overflow_string ();
-                            text_builder.append (ov);
-                            int of_end = (int) text_builder.len;
-                            add_color_attr (attr_list, color_text_overflow, of_start, of_end);
+                            append_overflow (w, text_builder, attr_list);
                         }
 
-                        int word_end_byte = (int) text_builder.len;
-                        add_error_underline (attr_list, word_start_byte, word_end_byte);
+                        add_error_underline (attr_list, word_start_byte, (int) text_builder.len);
                     }
 
                     if (i < line.end_word_index) {
-                        int sp_start = (int) text_builder.len;
-                        text_builder.append (" ");
-                        int sp_end = (int) text_builder.len;
-                        if (justify_line) {
-                            var sp_attr = Pango.attr_letter_spacing_new ((int)(space_add * Pango.SCALE));
-                            sp_attr.start_index = (uint) sp_start;
-                            sp_attr.end_index = (uint) sp_end;
-                            attr_list.insert ((owned) sp_attr);
-                        }
+                        int sp_start, sp_end;
+                        append_space (text_builder, attr_list, justify_line, space_add, out sp_start, out sp_end);
                     }
                 } else if (i == engine.current_word_index) {
                     // Active word currently being typed
@@ -762,56 +753,34 @@ namespace Pace {
 
                     // Overflow characters
                     if (typed_len > text_len) {
-                        int of_start = (int) text_builder.len;
-                        string ov = w.get_overflow_string ();
-                        text_builder.append (ov);
-                        int of_end = (int) text_builder.len;
-                        add_color_attr (attr_list, color_text_overflow, of_start, of_end);
-                        caret_byte_in_line = of_end;
+                        caret_byte_in_line = append_overflow (w, text_builder, attr_list);
                     }
 
                     // Trailing space handling
                     if (i < line.end_word_index) {
-                        int sp_start = (int) text_builder.len;
-                        text_builder.append (" ");
-                        int sp_end = (int) text_builder.len;
-                        if (justify_line) {
-                            var sp_attr = Pango.attr_letter_spacing_new ((int)(space_add * Pango.SCALE));
-                            sp_attr.start_index = (uint) sp_start;
-                            sp_attr.end_index = (uint) sp_end;
-                            attr_list.insert ((owned) sp_attr);
-                        }
+                        int sp_start, sp_end;
+                        append_space (text_builder, attr_list, justify_line, space_add, out sp_start, out sp_end);
                         if (typed_len == text_len) {
                             caret_byte_in_line = sp_start; // Caret sits over trailing space
                             active_char_byte_start = sp_start;
                             active_char_byte_end = sp_end;
                         }
-                    } else {
-                        if (typed_len == text_len) {
-                            int sp_start = (int) text_builder.len;
-                            text_builder.append (" ");
-                            caret_byte_in_line = sp_start;
-                            active_char_byte_start = sp_start;
-                            active_char_byte_end = (int) text_builder.len;
-                        }
+                    } else if (typed_len == text_len) {
+                        int sp_start, sp_end;
+                        append_space (text_builder, attr_list, false, 0.0, out sp_start, out sp_end);
+                        caret_byte_in_line = sp_start;
+                        active_char_byte_start = sp_start;
+                        active_char_byte_end = sp_end;
                     }
                 } else {
                     // Future word
                     int f_start = (int) text_builder.len;
                     text_builder.append (w.text);
-                    int f_end = (int) text_builder.len;
-                    add_color_attr (attr_list, color_text_default, f_start, f_end);
+                    add_color_attr (attr_list, color_text_default, f_start, (int) text_builder.len);
 
                     if (i < line.end_word_index) {
-                        int sp_start = (int) text_builder.len;
-                        text_builder.append (" ");
-                        int sp_end = (int) text_builder.len;
-                        if (justify_line) {
-                            var sp_attr = Pango.attr_letter_spacing_new ((int)(space_add * Pango.SCALE));
-                            sp_attr.start_index = (uint) sp_start;
-                            sp_attr.end_index = (uint) sp_end;
-                            attr_list.insert ((owned) sp_attr);
-                        }
+                        int sp_start, sp_end;
+                        append_space (text_builder, attr_list, justify_line, space_add, out sp_start, out sp_end);
                     }
                 }
             }
@@ -845,8 +814,6 @@ namespace Pace {
 
             if (is_active_line && caret_byte_in_line >= 0) {
                 Pango.Rectangle pos = layout.index_to_pos (caret_byte_in_line);
-                line.caret_pos_x = pos.x / (double) Pango.SCALE;
-                line.caret_pos_y = pos.y / (double) Pango.SCALE;
                 line.caret_char_width = pos.width / (double) Pango.SCALE;
             }
         }
@@ -944,11 +911,8 @@ namespace Pace {
         public double get_target_scroll_y () { return target_scroll_y; }
         public double get_current_scroll_y () { return current_scroll_y; }
         public double get_margin_x () { return effective_margin_x; }
-        public double get_effective_margin_x () { return effective_margin_x; }
-        public double get_base_margin_x () { return margin_x; }
         public double get_line_pitch () { return line_pitch; }
         public double get_char_width () { return char_width; }
-        public double get_line_height () { return line_height; }
         public unowned GenericArray<CanvasLine> get_lines () { return lines; }
         public int get_line_for_word (int word_index) {
             if (word_to_line != null && word_index >= 0 && word_index < word_to_line.length) {
@@ -957,7 +921,6 @@ namespace Pace {
             return -1;
         }
         public Gdk.RGBA get_caret_color () { return color_caret; }
-        public Gdk.RGBA get_correct_color () { return color_text_correct; }
         public bool is_gliding () { return tick_id != 0; }
     }
 }

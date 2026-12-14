@@ -57,7 +57,6 @@ namespace Pace.CanvasTests {
             int line_idx = 0;
             int line_start = 0;
             double cur_w = 0.0;
-            int cur_c = 0;
 
             for (int i = 0; i < total_words; i++) {
                 var w = words[i];
@@ -66,27 +65,24 @@ namespace Pace.CanvasTests {
 
                 if (i == line_start) {
                     cur_w = w_width;
-                    cur_c = w_len;
                     word_to_line[i] = line_idx;
                 } else {
                     double needed = char_width + w_width;
                     if (cur_w + needed <= available_width) {
                         cur_w += needed;
-                        cur_c += 1 + w_len;
                         word_to_line[i] = line_idx;
                     } else {
-                        lines.add (new CanvasLine (line_idx, line_start, i - 1, cur_w, cur_c));
+                        lines.add (new CanvasLine (line_idx, line_start, i - 1, cur_w));
                         line_idx++;
                         line_start = i;
                         cur_w = w_width;
-                        cur_c = w_len;
                         word_to_line[i] = line_idx;
                     }
                 }
             }
 
             if (line_start < total_words) {
-                lines.add (new CanvasLine (line_idx, line_start, total_words - 1, cur_w, cur_c));
+                lines.add (new CanvasLine (line_idx, line_start, total_words - 1, cur_w));
             }
         }
 

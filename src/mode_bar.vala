@@ -13,7 +13,6 @@ namespace Pace {
         private Gtk.Button btn_mode_time;
         private Gtk.Button btn_modifier_punctuation;
         private Gtk.Button btn_modifier_numbers;
-        private Gtk.Separator sep;
         private Gtk.Stack limits_stack;
         private Gtk.Button[] word_buttons;
         private Gtk.Button[] time_buttons;
@@ -53,7 +52,7 @@ namespace Pace {
             append (cat_box);
 
             // Separator divider
-            sep = new Gtk.Separator (Gtk.Orientation.VERTICAL);
+            var sep = new Gtk.Separator (Gtk.Orientation.VERTICAL);
             sep.add_css_class ("mode-separator");
             sep.valign = Gtk.Align.CENTER;
             sep.height_request = 14;
@@ -63,35 +62,11 @@ namespace Pace {
             limits_stack = new Gtk.Stack ();
             limits_stack.transition_type = Gtk.StackTransitionType.NONE;
 
-            // Word limits: 10, 25, 50, 100
-            var words_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
-            int num_words = WORD_LIMITS.length;
-            word_buttons = new Gtk.Button[num_words];
-            for (int i = 0; i < num_words; i++) {
-                int limit = WORD_LIMITS[i];
-                var btn = create_mode_button ("%d".printf (limit), "%d words".printf (limit));
-                btn.clicked.connect (() => {
-                    word_limit_selected (limit);
-                });
-                word_buttons[i] = btn;
-                words_box.append (btn);
-            }
-            limits_stack.add_named (words_box, "words");
+            word_buttons = new Gtk.Button[WORD_LIMITS.length];
+            limits_stack.add_named (build_limit_box (WORD_LIMITS, "words", word_buttons, true), "words");
 
-            // Time limits: 15, 30, 60, 120
-            var time_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
-            int num_times = TIME_LIMITS.length;
-            time_buttons = new Gtk.Button[num_times];
-            for (int i = 0; i < num_times; i++) {
-                int limit = TIME_LIMITS[i];
-                var btn = create_mode_button ("%d".printf (limit), "%d seconds".printf (limit));
-                btn.clicked.connect (() => {
-                    time_limit_selected (limit);
-                });
-                time_buttons[i] = btn;
-                time_box.append (btn);
-            }
-            limits_stack.add_named (time_box, "time");
+            time_buttons = new Gtk.Button[TIME_LIMITS.length];
+            limits_stack.add_named (build_limit_box (TIME_LIMITS, "seconds", time_buttons, false), "time");
 
             append (limits_stack);
 
@@ -143,6 +118,31 @@ namespace Pace {
             return btn;
         }
 
+        private Gtk.Box build_limit_box (int[] limits, string unit, Gtk.Button[] out_buttons, bool is_words) {
+            var box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
+            for (int i = 0; i < limits.length; i++) {
+                int limit = limits[i];
+                var btn = create_mode_button ("%d".printf (limit), "%d %s".printf (limit, unit));
+                btn.clicked.connect (() => {
+                    if (is_words) word_limit_selected (limit);
+                    else time_limit_selected (limit);
+                });
+                out_buttons[i] = btn;
+                box.append (btn);
+            }
+            return box;
+        }
+
+        private static void sync_limit_buttons (Gtk.Button[] buttons, int[] limits, int active_limit) {
+            for (int i = 0; i < limits.length; i++) {
+                if (limits[i] == active_limit) {
+                    buttons[i].add_css_class ("active");
+                } else {
+                    buttons[i].remove_css_class ("active");
+                }
+            }
+        }
+
         public void update_mode_ui (TestMode mode, int word_limit, int time_limit, bool punctuation = false, bool numbers = false) {
             current_mode = mode;
             current_word_limit = word_limit;
@@ -156,35 +156,14 @@ namespace Pace {
 
             if (current_mode == TestMode.WORDS) {
                 btn_mode_words.add_css_class ("active");
-                limits_stack.visible = true;
-                sep.visible = true;
                 limits_stack.visible_child_name = "words";
             } else {
                 btn_mode_time.add_css_class ("active");
-                limits_stack.visible = true;
-                sep.visible = true;
                 limits_stack.visible_child_name = "time";
             }
 
-            // Word Limit Buttons Active State
-            int num_words = WORD_LIMITS.length;
-            for (int i = 0; i < num_words; i++) {
-                if (WORD_LIMITS[i] == current_word_limit) {
-                    word_buttons[i].add_css_class ("active");
-                } else {
-                    word_buttons[i].remove_css_class ("active");
-                }
-            }
-
-            // Time Limit Buttons Active State
-            int num_times = TIME_LIMITS.length;
-            for (int i = 0; i < num_times; i++) {
-                if (TIME_LIMITS[i] == current_time_limit) {
-                    time_buttons[i].add_css_class ("active");
-                } else {
-                    time_buttons[i].remove_css_class ("active");
-                }
-            }
+            sync_limit_buttons (word_buttons, WORD_LIMITS, current_word_limit);
+            sync_limit_buttons (time_buttons, TIME_LIMITS, current_time_limit);
 
             // Modifier Buttons Active State
             if (current_punctuation) {

@@ -858,17 +858,17 @@ namespace Pace.WindowTests {
             f.window.present ();
             while (GLib.MainContext.default ().iteration (false)) {}
 
-            int expected_margin = (int) Math.round (f.canvas.get_effective_margin_x ());
+            int expected_margin = (int) Math.round (f.canvas.get_margin_x ());
             assert (f.hud_progress.margin_start == expected_margin);
 
             // Start typing and verify alignment is preserved
             f.type_word_and_space (f.engine.words[0].text);
-            expected_margin = (int) Math.round (f.canvas.get_effective_margin_x ());
+            expected_margin = (int) Math.round (f.canvas.get_margin_x ());
             assert (f.hud_progress.margin_start == expected_margin);
 
             // Change mode and verify alignment is updated to new effective_margin_x
             f.word_buttons[0].clicked (); // 10 words
-            expected_margin = (int) Math.round (f.canvas.get_effective_margin_x ());
+            expected_margin = (int) Math.round (f.canvas.get_margin_x ());
             assert (f.hud_progress.margin_start == expected_margin);
         });
 
@@ -1587,9 +1587,9 @@ namespace Pace.WindowTests {
         Test.add_func ("/window/command_palette/ranking_and_limit", () => {
             var palette = new CommandPalette ();
             for (int i = 0; i < 20; i++) {
-                palette.add_command (new CommandItem ("item-%d".printf (i), "Other command", "needle", "Action", ""));
+                palette.add_command (new CommandItem ("item-%d".printf (i), "Other command", "needle", "Action"));
             }
-            palette.add_command (new CommandItem ("best", "Needle > first", "", "Action", ""));
+            palette.add_command (new CommandItem ("best", "Needle > first", "", "Action"));
             palette.open ();
             var card = palette.get_first_child ();
             var entry = card.get_first_child ().get_first_child ().get_next_sibling () as Gtk.Entry;
@@ -1897,6 +1897,7 @@ namespace Pace.WindowTests {
             bool found_200 = false;
             bool found_1k = false;
             bool found_5k = false;
+            bool found_10k = false;
 
             foreach (var item in items) {
                 if (item.id == "lang-english-200") {
@@ -1909,6 +1910,11 @@ namespace Pace.WindowTests {
                     item.action ();
                     assert (f.engine.language == "english_5k");
                     assert (f.engine.get_dictionary_size () == 5000);
+                } else if (item.id == "lang-english-10k") {
+                    found_10k = true;
+                    item.action ();
+                    assert (f.engine.language == "english_10k");
+                    assert (f.engine.get_dictionary_size () == 9944);
                 } else if (item.id == "lang-english-1k") {
                     found_1k = true;
                     item.action ();
@@ -1920,6 +1926,7 @@ namespace Pace.WindowTests {
             assert (found_200);
             assert (found_1k);
             assert (found_5k);
+            assert (found_10k);
 
             f.window.destroy ();
         });
