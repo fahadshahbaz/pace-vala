@@ -12,8 +12,6 @@ namespace Pace {
 
         // Hover tracking
         private int hovered_index = -1;
-        private double hover_x = 0.0;
-        private double hover_y = 0.0;
 
         public ResultChart () {
             Object (
@@ -46,13 +44,6 @@ namespace Pace {
             theme_signal_id = ThemeManager.get_default ().theme_changed.connect (() => {
                 chart_area.queue_draw ();
             });
-
-            unrealize.connect (() => {
-                if (theme_signal_id != 0) {
-                    ThemeManager.get_default ().disconnect (theme_signal_id);
-                    theme_signal_id = 0;
-                }
-            });
         }
 
         public override void dispose () {
@@ -70,10 +61,24 @@ namespace Pace {
             chart_area.queue_draw ();
         }
 
-        private void on_mouse_motion (double x, double y) {
-            hover_x = x;
-            hover_y = y;
+        private static double sample_x (int sec, int min_sec, int max_sec,
+                                       double left_m, double side_pad, double plot_inner_w) {
+            double progress = (max_sec > min_sec)
+                ? ((double) (sec - min_sec) / (double) (max_sec - min_sec))
+                : 0.5;
+            return left_m + side_pad + progress * plot_inner_w;
+        }
 
+        private static void draw_rounded_rect (Cairo.Context cr, double x, double y, double w, double h, double r) {
+            cr.new_sub_path ();
+            cr.arc (x + w - r, y + r, r, -Math.PI / 2.0, 0);
+            cr.arc (x + w - r, y + h - r, r, 0, Math.PI / 2.0);
+            cr.arc (x + r, y + h - r, r, Math.PI / 2.0, Math.PI);
+            cr.arc (x + r, y + r, r, Math.PI, 3.0 * Math.PI / 2.0);
+            cr.close_path ();
+        }
+
+        private void on_mouse_motion (double x, double y) {
             if (samples == null || samples.length == 0) {
                 if (hovered_index != -1) {
                     hovered_index = -1;
@@ -109,10 +114,7 @@ namespace Pace {
             int closest = 0;
             double min_dist = 99999.0;
             for (int i = 0; i < n; i++) {
-                double progress = (max_sec > min_sec)
-                    ? ((double) (samples[i].second - min_sec) / (double) (max_sec - min_sec))
-                    : 0.5;
-                double sx = left_m + side_pad + progress * plot_inner_w;
+                double sx = sample_x (samples[i].second, min_sec, max_sec, left_m, side_pad, plot_inner_w);
                 double d = Math.fabs (x - sx);
                 if (d < min_dist) {
                     min_dist = d;
@@ -133,7 +135,7 @@ namespace Pace {
             }
         }
 
-        private void draw_spline (Cairo.Context cr, ChartPoint[] pts, bool fill, double base_y) {
+        private void draw_spline (Cairo.Context cr, ChartPoint[] pts) {
             int n = pts.length;
             if (n == 0) return;
             if (n == 1) {
@@ -144,11 +146,6 @@ namespace Pace {
             if (n == 2) {
                 cr.move_to (pts[0].x, pts[0].y);
                 cr.line_to (pts[1].x, pts[1].y);
-                if (fill) {
-                    cr.line_to (pts[1].x, base_y);
-                    cr.line_to (pts[0].x, base_y);
-                    cr.close_path ();
-                }
                 return;
             }
 
@@ -167,12 +164,6 @@ namespace Pace {
                 double cp2y = p2.y - (p3.y - p1.y) * tension;
 
                 cr.curve_to (cp1x, cp1y, cp2x, cp2y, p2.x, p2.y);
-            }
-
-            if (fill) {
-                cr.line_to (pts[n - 1].x, base_y);
-                cr.line_to (pts[0].x, base_y);
-                cr.close_path ();
             }
         }
 
@@ -301,10 +292,7 @@ namespace Pace {
             if (tick_step < 1) tick_step = 1;
 
             for (int s = min_sec; s <= max_sec; s++) {
-                double progress = (max_sec > min_sec)
-                    ? ((double) (s - min_sec) / (double) (max_sec - min_sec))
-                    : 0.5;
-                double x = left_m + side_pad + progress * plot_inner_w;
+                double x = sample_x (s, min_sec, max_sec, left_m, side_pad, plot_inner_w);
 
                 // Subtle vertical inner grid line
                 if (s > min_sec && s < max_sec) {
@@ -348,10 +336,7 @@ namespace Pace {
 
             for (int i = 0; i < n; i++) {
                 var s = samples[i];
-                double progress = (max_sec > min_sec)
-                    ? ((double) (s.second - min_sec) / (double) (max_sec - min_sec))
-                    : 0.5;
-                double x = left_m + side_pad + progress * plot_inner_w;
+                double x = sample_x (s.second, min_sec, max_sec, left_m, side_pad, plot_inner_w);
                 double y_raw = top_m + plot_h - (s.raw_wpm / max_wpm) * plot_h;
                 double y_net = top_m + plot_h - (s.wpm / max_wpm) * plot_h;
                 raw_pts[i] = ChartPoint () { x = x, y = y_raw };
@@ -364,7 +349,7 @@ namespace Pace {
             cr.set_line_width (1.8);
             cr.set_line_cap (Cairo.LineCap.ROUND);
             cr.set_line_join (Cairo.LineJoin.ROUND);
-            draw_spline (cr, raw_pts, false, top_m + plot_h);
+            draw_spline (cr, raw_pts);
             cr.stroke ();
 
             // Small circular dots on raw curve
@@ -380,7 +365,7 @@ namespace Pace {
             cr.set_line_width (2.6);
             cr.set_line_cap (Cairo.LineCap.ROUND);
             cr.set_line_join (Cairo.LineJoin.ROUND);
-            draw_spline (cr, net_pts, false, top_m + plot_h);
+            draw_spline (cr, net_pts);
             cr.stroke ();
 
             // Small circular dots on net WPM curve
@@ -394,10 +379,7 @@ namespace Pace {
             for (int i = 0; i < n; i++) {
                 var s = samples[i];
                 if (s.errors > 0) {
-                    double progress = (max_sec > min_sec)
-                        ? ((double) (s.second - min_sec) / (double) (max_sec - min_sec))
-                        : 0.5;
-                    double x = left_m + side_pad + progress * plot_inner_w;
+                    double x = sample_x (s.second, min_sec, max_sec, left_m, side_pad, plot_inner_w);
                     double err_y = top_m + plot_h - ((double) s.errors / (double) max_errors) * plot_h;
 
                     // Subtle outer glow halo
@@ -421,10 +403,7 @@ namespace Pace {
             // 5. Draw Interactive Hover Crosshair & Floating Tooltip
             if (samples != null && samples.length > 0 && hovered_index >= 0 && hovered_index < (int) samples.length) {
                 var s = samples[hovered_index];
-                double progress = (max_sec > min_sec)
-                    ? ((double) (s.second - min_sec) / (double) (max_sec - min_sec))
-                    : 0.5;
-                double hx = left_m + side_pad + progress * plot_inner_w;
+                double hx = sample_x (s.second, min_sec, max_sec, left_m, side_pad, plot_inner_w);
                 double hy_net = top_m + plot_h - (s.wpm / max_wpm) * plot_h;
                 double hy_raw = top_m + plot_h - (s.raw_wpm / max_wpm) * plot_h;
 
@@ -485,12 +464,7 @@ namespace Pace {
                 var surf = theme.color_surface;
                 var brd = theme.color_border;
                 cr.set_source_rgba (surf.red, surf.green, surf.blue, 0.94);
-                cr.new_sub_path ();
-                cr.arc (tip_x + tip_w - 6.0, tip_y + 6.0, 6.0, -Math.PI / 2.0, 0);
-                cr.arc (tip_x + tip_w - 6.0, tip_y + tip_h - 6.0, 6.0, 0, Math.PI / 2.0);
-                cr.arc (tip_x + 6.0, tip_y + tip_h - 6.0, 6.0, Math.PI / 2.0, Math.PI);
-                cr.arc (tip_x + 6.0, tip_y + 6.0, 6.0, Math.PI, 3.0 * Math.PI / 2.0);
-                cr.close_path ();
+                draw_rounded_rect (cr, tip_x, tip_y, tip_w, tip_h, 6.0);
                 cr.fill_preserve ();
 
                 cr.set_source_rgba (brd.red, brd.green, brd.blue, Math.fmax (brd.alpha, 0.30));
@@ -545,14 +519,8 @@ namespace Pace {
             if (badge_y < top_m + 2.0) badge_y = top_m + 2.0;
             if (badge_y + badge_h > top_m + plot_h - 2.0) badge_y = top_m + plot_h - badge_h - 2.0;
 
-            double r = 4.0;
             cr.set_source_rgba (muted.red, muted.green, muted.blue, 0.92);
-            cr.new_sub_path ();
-            cr.arc (badge_x + badge_w - r, badge_y + r, r, -Math.PI / 2.0, 0);
-            cr.arc (badge_x + badge_w - r, badge_y + badge_h - r, r, 0, Math.PI / 2.0);
-            cr.arc (badge_x + r, badge_y + badge_h - r, r, Math.PI / 2.0, Math.PI);
-            cr.arc (badge_x + r, badge_y + r, r, Math.PI, 3.0 * Math.PI / 2.0);
-            cr.close_path ();
+            draw_rounded_rect (cr, badge_x, badge_y, badge_w, badge_h, 4.0);
             cr.fill ();
 
             cr.set_source_rgba (bg.red, bg.green, bg.blue, 1.0);

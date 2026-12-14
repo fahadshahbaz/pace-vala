@@ -505,25 +505,23 @@ namespace Pace {
                 }
             }
 
-            foreach (int wl in word_limits) {
-                string k = "words_%d".printf (wl);
-                if (bests_map.contains (k)) {
-                    pbs.add (bests_map.get (k));
-                } else {
-                    pbs.add (new PersonalBestItem ("words", wl, 0.0, 0.0));
-                }
-            }
-
-            foreach (int tl in time_limits) {
-                string k = "time_%d".printf (tl);
-                if (bests_map.contains (k)) {
-                    pbs.add (bests_map.get (k));
-                } else {
-                    pbs.add (new PersonalBestItem ("time", tl, 0.0, 0.0));
-                }
-            }
+            append_personal_bests (pbs, bests_map, "words", word_limits);
+            append_personal_bests (pbs, bests_map, "time", time_limits);
 
             return pbs;
+        }
+
+        private static void append_personal_bests (GenericArray<PersonalBestItem> pbs,
+                                                   HashTable<string, PersonalBestItem> bests_map,
+                                                   string mode, int[] limits) {
+            foreach (int limit in limits) {
+                string k = "%s_%d".printf (mode, limit);
+                if (bests_map.contains (k)) {
+                    pbs.add (bests_map.get (k));
+                } else {
+                    pbs.add (new PersonalBestItem (mode, limit, 0.0, 0.0));
+                }
+            }
         }
 
         public double get_best_wpm_for (string mode, int mode_limit, string? language = null, bool punctuation = false, bool numbers = false) {
@@ -564,18 +562,11 @@ namespace Pace {
             var list = new GenericArray<TestResultItem> ();
             if (db == null) return list;
 
-            string count_sql;
-            string query_sql;
-            if (filter_mode == "words") {
-                count_sql = "SELECT COUNT(*) FROM test_results WHERE mode = 'words';";
-                query_sql = "SELECT id, timestamp, mode, mode_limit, language, wpm, raw_wpm, accuracy, consistency, elapsed_seconds, correct_chars, incorrect_chars, extra_chars, missed_chars, punctuation, numbers FROM test_results WHERE mode = 'words' ORDER BY id DESC LIMIT ? OFFSET ?;";
-            } else if (filter_mode == "time") {
-                count_sql = "SELECT COUNT(*) FROM test_results WHERE mode = 'time';";
-                query_sql = "SELECT id, timestamp, mode, mode_limit, language, wpm, raw_wpm, accuracy, consistency, elapsed_seconds, correct_chars, incorrect_chars, extra_chars, missed_chars, punctuation, numbers FROM test_results WHERE mode = 'time' ORDER BY id DESC LIMIT ? OFFSET ?;";
-            } else {
-                count_sql = "SELECT COUNT(*) FROM test_results;";
-                query_sql = "SELECT id, timestamp, mode, mode_limit, language, wpm, raw_wpm, accuracy, consistency, elapsed_seconds, correct_chars, incorrect_chars, extra_chars, missed_chars, punctuation, numbers FROM test_results ORDER BY id DESC LIMIT ? OFFSET ?;";
-            }
+            string where_clause = (filter_mode == "words" || filter_mode == "time")
+                ? " WHERE mode = '%s'".printf (filter_mode)
+                : "";
+            string count_sql = "SELECT COUNT(*) FROM test_results%s;".printf (where_clause);
+            string query_sql = "SELECT id, timestamp, mode, mode_limit, language, wpm, raw_wpm, accuracy, consistency, elapsed_seconds, correct_chars, incorrect_chars, extra_chars, missed_chars, punctuation, numbers FROM test_results%s ORDER BY id DESC LIMIT ? OFFSET ?;".printf (where_clause);
 
             Statement c_stmt;
             if (db.prepare_v2 (count_sql, -1, out c_stmt) == Sqlite.OK && c_stmt.step () == Sqlite.ROW) {

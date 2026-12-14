@@ -34,7 +34,6 @@ namespace Pace {
         // History Table & Controls
         private string history_filter = "all";
         private int history_limit = 25;
-        private int total_history_count = 0;
         private Gtk.Button btn_filter_all;
         private Gtk.Button btn_filter_words;
         private Gtk.Button btn_filter_time;
@@ -297,27 +296,10 @@ namespace Pace {
             var header = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 16);
             header.add_css_class ("momentum-header");
 
-            var c_metric = new Gtk.Label ("metric");
-            c_metric.width_request = 260;
-            c_metric.hexpand = true;
-            c_metric.xalign = 0;
-
-            var c_best = new Gtk.Label ("all-time peak");
-            c_best.width_request = 180;
-            c_best.xalign = 0;
-
-            var c_avg = new Gtk.Label ("lifetime avg");
-            c_avg.width_request = 180;
-            c_avg.xalign = 0;
-
-            var c_rec = new Gtk.Label ("recent form (last 10)");
-            c_rec.width_request = 200;
-            c_rec.xalign = 0;
-
-            header.append (c_metric);
-            header.append (c_best);
-            header.append (c_avg);
-            header.append (c_rec);
+            header.append (make_momentum_cell ("metric", 260, null, true));
+            header.append (make_momentum_cell ("all-time peak", 180));
+            header.append (make_momentum_cell ("lifetime avg", 180));
+            header.append (make_momentum_cell ("recent form (last 10)", 200));
             box.append (header);
 
             // Row 1: Net Speed (WPM)
@@ -332,32 +314,24 @@ namespace Pace {
             return box;
         }
 
+        private static Gtk.Label make_momentum_cell (string text, int width, string? css_class = null, bool expand = false) {
+            var lbl = new Gtk.Label (text);
+            lbl.width_request = width;
+            lbl.hexpand = expand;
+            lbl.xalign = 0;
+            if (css_class != null) lbl.add_css_class (css_class);
+            return lbl;
+        }
+
         private Gtk.Widget make_momentum_row (string metric_name, out Gtk.Label best_lbl, out Gtk.Label avg_lbl, out Gtk.Label rec_lbl) {
             var row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 16);
             row.add_css_class ("momentum-row");
 
-            var lbl_name = new Gtk.Label (metric_name);
-            lbl_name.add_css_class ("momentum-lbl");
-            lbl_name.width_request = 260;
-            lbl_name.hexpand = true;
-            lbl_name.xalign = 0;
+            best_lbl = make_momentum_cell ("--", 180, "momentum-best");
+            avg_lbl = make_momentum_cell ("--", 180, "momentum-avg");
+            rec_lbl = make_momentum_cell ("--", 200, "momentum-recent");
 
-            best_lbl = new Gtk.Label ("--");
-            best_lbl.add_css_class ("momentum-best");
-            best_lbl.width_request = 180;
-            best_lbl.xalign = 0;
-
-            avg_lbl = new Gtk.Label ("--");
-            avg_lbl.add_css_class ("momentum-avg");
-            avg_lbl.width_request = 180;
-            avg_lbl.xalign = 0;
-
-            rec_lbl = new Gtk.Label ("--");
-            rec_lbl.add_css_class ("momentum-recent");
-            rec_lbl.width_request = 200;
-            rec_lbl.xalign = 0;
-
-            row.append (lbl_name);
+            row.append (make_momentum_cell (metric_name, 260, "momentum-lbl", true));
             row.append (best_lbl);
             row.append (avg_lbl);
             row.append (rec_lbl);
@@ -411,52 +385,26 @@ namespace Pace {
             reload_history ();
         }
 
+        private static Gtk.Label make_history_cell (string text, int width, string? css_class = null) {
+            var lbl = new Gtk.Label (text);
+            lbl.width_request = width;
+            lbl.hexpand = true;
+            lbl.xalign = 0;
+            if (css_class != null) lbl.add_css_class (css_class);
+            return lbl;
+        }
+
         private Gtk.Widget make_history_header () {
             var row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 16);
             row.add_css_class ("stats-history-header");
 
-            var c_date = new Gtk.Label ("date");
-            c_date.width_request = 140;
-            c_date.hexpand = true;
-            c_date.xalign = 0;
-
-            var c_mode = new Gtk.Label ("mode");
-            c_mode.width_request = 105;
-            c_mode.hexpand = true;
-            c_mode.xalign = 0;
-
-            var c_wpm = new Gtk.Label ("wpm");
-            c_wpm.width_request = 75;
-            c_wpm.hexpand = true;
-            c_wpm.xalign = 0;
-
-            var c_raw = new Gtk.Label ("raw");
-            c_raw.width_request = 70;
-            c_raw.hexpand = true;
-            c_raw.xalign = 0;
-
-            var c_acc = new Gtk.Label ("acc");
-            c_acc.width_request = 75;
-            c_acc.hexpand = true;
-            c_acc.xalign = 0;
-
-            var c_con = new Gtk.Label ("consistency");
-            c_con.width_request = 105;
-            c_con.hexpand = true;
-            c_con.xalign = 0;
-
-            var c_chars = new Gtk.Label ("chars (ok/err/ext/miss)");
-            c_chars.width_request = 146;
-            c_chars.hexpand = true;
-            c_chars.xalign = 0;
-
-            row.append (c_date);
-            row.append (c_mode);
-            row.append (c_wpm);
-            row.append (c_raw);
-            row.append (c_acc);
-            row.append (c_con);
-            row.append (c_chars);
+            row.append (make_history_cell ("date", 140));
+            row.append (make_history_cell ("mode", 105));
+            row.append (make_history_cell ("wpm", 75));
+            row.append (make_history_cell ("raw", 70));
+            row.append (make_history_cell ("acc", 75));
+            row.append (make_history_cell ("consistency", 105));
+            row.append (make_history_cell ("chars (ok/err/ext/miss)", 146));
             return row;
         }
 
@@ -573,21 +521,15 @@ namespace Pace {
                 lbl_mom_con_avg.set_text ("%.0f%%".printf (mom.avg_con));
                 lbl_mom_con_rec.set_text ("%.0f%%".printf (mom.recent_con));
             } else {
-                lbl_mom_wpm_best.set_text ("--");
-                lbl_mom_wpm_avg.set_text ("--");
-                lbl_mom_wpm_rec.set_text ("--");
-
-                lbl_mom_raw_best.set_text ("--");
-                lbl_mom_raw_avg.set_text ("--");
-                lbl_mom_raw_rec.set_text ("--");
-
-                lbl_mom_acc_best.set_text ("--");
-                lbl_mom_acc_avg.set_text ("--");
-                lbl_mom_acc_rec.set_text ("--");
-
-                lbl_mom_con_best.set_text ("--");
-                lbl_mom_con_avg.set_text ("--");
-                lbl_mom_con_rec.set_text ("--");
+                Gtk.Label[] mom_labels = {
+                    lbl_mom_wpm_best, lbl_mom_wpm_avg, lbl_mom_wpm_rec,
+                    lbl_mom_raw_best, lbl_mom_raw_avg, lbl_mom_raw_rec,
+                    lbl_mom_acc_best, lbl_mom_acc_avg, lbl_mom_acc_rec,
+                    lbl_mom_con_best, lbl_mom_con_avg, lbl_mom_con_rec
+                };
+                foreach (var lbl in mom_labels) {
+                    lbl.set_text ("--");
+                }
             }
 
             // 4. Personal Bests Grid
@@ -648,7 +590,7 @@ namespace Pace {
                 h_child = next;
             }
 
-            total_history_count = 0;
+            int total_history_count = 0;
             var recents = store.get_filtered_results (history_filter, history_limit, 0, out total_history_count);
 
             if (recents.length == 0) {
@@ -679,60 +621,18 @@ namespace Pace {
             row.add_css_class ("stats-history-row");
 
             var dt = new GLib.DateTime.from_unix_local (r.timestamp);
-            string date_str = dt.format ("%b %d, %H:%M");
-            var c_date = new Gtk.Label (date_str);
-            c_date.width_request = 140;
-            c_date.hexpand = true;
-            c_date.xalign = 0;
-            c_date.add_css_class ("hist-col-date");
-
             string mode_str = (r.mode == "words")
                 ? "words %d".printf (r.mode_limit)
                 : "time %ds".printf (r.mode_limit);
-            var c_mode = new Gtk.Label (mode_str);
-            c_mode.width_request = 105;
-            c_mode.hexpand = true;
-            c_mode.xalign = 0;
-            c_mode.add_css_class ("hist-col-mode");
-
-            var c_wpm = new Gtk.Label ("%d".printf ((int) Math.round (r.wpm)));
-            c_wpm.width_request = 75;
-            c_wpm.hexpand = true;
-            c_wpm.xalign = 0;
-            c_wpm.add_css_class ("hist-col-wpm");
-
-            var c_raw = new Gtk.Label ("%d".printf ((int) Math.round (r.raw_wpm)));
-            c_raw.width_request = 70;
-            c_raw.hexpand = true;
-            c_raw.xalign = 0;
-            c_raw.add_css_class ("hist-col-raw");
-
-            var c_acc = new Gtk.Label ("%.0f%%".printf (r.accuracy));
-            c_acc.width_request = 75;
-            c_acc.hexpand = true;
-            c_acc.xalign = 0;
-            c_acc.add_css_class ("hist-col-acc");
-
-            var c_con = new Gtk.Label ("%.0f%%".printf (r.consistency));
-            c_con.width_request = 105;
-            c_con.hexpand = true;
-            c_con.xalign = 0;
-            c_con.add_css_class ("hist-col-con");
-
             string chars_str = "%d/%d/%d/%d".printf (r.correct_chars, r.incorrect_chars, r.extra_chars, r.missed_chars);
-            var c_chars = new Gtk.Label (chars_str);
-            c_chars.width_request = 146;
-            c_chars.hexpand = true;
-            c_chars.xalign = 0;
-            c_chars.add_css_class ("hist-col-chars");
 
-            row.append (c_date);
-            row.append (c_mode);
-            row.append (c_wpm);
-            row.append (c_raw);
-            row.append (c_acc);
-            row.append (c_con);
-            row.append (c_chars);
+            row.append (make_history_cell (dt.format ("%b %d, %H:%M"), 140, "hist-col-date"));
+            row.append (make_history_cell (mode_str, 105, "hist-col-mode"));
+            row.append (make_history_cell ("%d".printf ((int) Math.round (r.wpm)), 75, "hist-col-wpm"));
+            row.append (make_history_cell ("%d".printf ((int) Math.round (r.raw_wpm)), 70, "hist-col-raw"));
+            row.append (make_history_cell ("%.0f%%".printf (r.accuracy), 75, "hist-col-acc"));
+            row.append (make_history_cell ("%.0f%%".printf (r.consistency), 105, "hist-col-con"));
+            row.append (make_history_cell (chars_str, 146, "hist-col-chars"));
             return row;
         }
     }
