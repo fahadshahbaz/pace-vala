@@ -15,7 +15,7 @@ Pace builds upon and benefits from wonderful open-source projects, datasets, and
    - NovelKeys Cream keypress audio profiles (`data/sounds/nk_creams/`)
    - Akko Lavender Purple keypress audio profiles (`data/sounds/akko_lavenders/`)
 2. **Wordlist Dictionaries:**
-   - `english_200.txt`, `english_1k.txt`, and `english_5k.txt` (`data/words/`)
+   - `english_200.txt`, `english_1k.txt`, `english_5k.txt`, and `english_10k.txt` (`data/words/`)
 3. **Calculation Formulas:**
    - Net WPM (correct word credit + trailing space)
    - Keystroke-based non-penalizing accuracy model

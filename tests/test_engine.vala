@@ -69,6 +69,13 @@ namespace Pace.Tests {
             assert (engine.get_dictionary_size () == 5000);
         });
 
+        Test.add_func ("/tier1/dictionary/switch_to_english_10k", () => {
+            var engine = new Engine ();
+            engine.change_language ("english_10k");
+            assert (engine.language == "english_10k");
+            assert (engine.get_dictionary_size () == 9944);
+        });
+
         // --- 1. Keystroke Matching ---
         Test.add_func ("/tier1/keystroke_matching/01_single_correct_char", () => {
             var engine = new Engine ();

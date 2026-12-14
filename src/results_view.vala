@@ -195,7 +195,7 @@ namespace Pace {
             append (footer);
         }
 
-        public void show_results (Engine engine, bool is_personal_best = false, double pb_wpm_override = -1.0) {
+        public void show_results (Engine engine, bool is_personal_best = false, double pb_wpm_override = 0.0) {
             int net_wpm = (int) Math.round (engine.get_net_wpm ());
             int raw_wpm = (int) Math.round (engine.get_raw_wpm ());
             int acc = (int) Math.round (engine.get_accuracy ());
@@ -209,12 +209,9 @@ namespace Pace {
 
             pb_badge.visible = is_personal_best;
 
-            string lang_label = "english";
-            if (engine.language == "english_1k") {
-                lang_label = "english 1k";
-            } else if (engine.language == "english_5k") {
-                lang_label = "english 5k";
-            }
+            string lang_label = (engine.language == "english_200")
+                ? "english"
+                : engine.language.replace ("_", " ");
 
             string mod_suffix = "";
             if (engine.punctuation_enabled) {
@@ -255,17 +252,7 @@ namespace Pace {
 
             result_time_value.set_text ("%.0fs".printf (elapsed));
 
-            double pb_wpm = 0.0;
-            if (!engine.is_practice) {
-                if (pb_wpm_override >= 0.0) {
-                    pb_wpm = pb_wpm_override;
-                } else {
-                    string query_mode = (engine.mode == TestMode.WORDS) ? "words" : "time";
-                    pb_wpm = StatsStore.get_default ().get_best_wpm_for (
-                        query_mode, engine.mode_limit, engine.language, engine.punctuation_enabled, engine.numbers_enabled
-                    );
-                }
-            }
+            double pb_wpm = (!engine.is_practice && pb_wpm_override > 0.0) ? pb_wpm_override : 0.0;
 
             // Populate Cairo timeline curve with PB reference
             result_chart.set_timeline (engine.get_timeline (), pb_wpm);

@@ -58,7 +58,6 @@ namespace Pace {
 
     public struct CharacterBreakdown {
         public int correct;
-        public int correct_word;
         public int incorrect;
         public int extra;
         public int missed;
@@ -130,18 +129,33 @@ namespace Pace {
         private bool open_quote = false;
         private int words_since_last_number = 0;
 
-        private static string[]? cached_words_200 = null;
-        private static string[]? cached_words_1k = null;
-        private static string[]? cached_words_5k = null;
+        private class DictCache {
+            public string[] words;
+            public DictCache (owned string[] words) {
+                this.words = (owned) words;
+            }
+        }
+
+        private const string[] SUPPORTED_LANGUAGES = {
+            "english_200", "english_1k", "english_5k", "english_10k"
+        };
+        private static DictCache?[] cached_dicts = new DictCache?[4];
 
         public Engine (string initial_language = "english_1k") {
-            if (initial_language == "english_200" || initial_language == "english_1k" || initial_language == "english_5k") {
+            if (find_language_index (initial_language) >= 0) {
                 language = initial_language;
             }
             words = new GenericArray<WordItem> ();
             timeline = new GenericArray<TimelineSample> ();
             raw_per_second = new GenericArray<double?> ();
             load_dictionary ();
+        }
+
+        private static int find_language_index (string lang) {
+            for (int i = 0; i < (int) SUPPORTED_LANGUAGES.length; i++) {
+                if (SUPPORTED_LANGUAGES[i] == lang) return i;
+            }
+            return -1;
         }
 
         public void set_punctuation (bool enabled, bool should_reset = true) {
@@ -157,7 +171,7 @@ namespace Pace {
         }
 
         public void change_language (string lang, bool should_reset = true) {
-            if (lang != "english_200" && lang != "english_1k" && lang != "english_5k") return;
+            if (find_language_index (lang) < 0) return;
             if (language == lang && dictionary != null && dictionary.length > 0) return;
             language = lang;
             load_dictionary ();
@@ -169,26 +183,16 @@ namespace Pace {
         }
 
         private void load_dictionary () {
-            if (language == "english_200" && cached_words_200 != null) {
-                dictionary = cached_words_200;
-                return;
-            }
-            if (language == "english_1k" && cached_words_1k != null) {
-                dictionary = cached_words_1k;
-                return;
-            }
-            if (language == "english_5k" && cached_words_5k != null) {
-                dictionary = cached_words_5k;
+            int lang_idx = find_language_index (language);
+            if (lang_idx < 0) lang_idx = 1; // english_1k
+
+            if (cached_dicts[lang_idx] != null) {
+                dictionary = cached_dicts[lang_idx].words;
                 return;
             }
 
             try {
-                string res_path = "/com/github/fahadshahbaz/pace/words/english_1k.txt";
-                if (language == "english_200") {
-                    res_path = "/com/github/fahadshahbaz/pace/words/english_200.txt";
-                } else if (language == "english_5k") {
-                    res_path = "/com/github/fahadshahbaz/pace/words/english_5k.txt";
-                }
+                string res_path = "/com/github/fahadshahbaz/pace/words/%s.txt".printf (SUPPORTED_LANGUAGES[lang_idx]);
                 var bytes = resources_lookup_data (res_path, ResourceLookupFlags.NONE);
                 size_t size = bytes.get_size ();
                 unowned uint8[] data = bytes.get_data ();
@@ -205,16 +209,8 @@ namespace Pace {
                 for (int i = 0; i < clean.length; i++) {
                     loaded[i] = clean[i];
                 }
-                if (language == "english_200") {
-                    cached_words_200 = (owned) loaded;
-                    dictionary = cached_words_200;
-                } else if (language == "english_5k") {
-                    cached_words_5k = (owned) loaded;
-                    dictionary = cached_words_5k;
-                } else {
-                    cached_words_1k = (owned) loaded;
-                    dictionary = cached_words_1k;
-                }
+                cached_dicts[lang_idx] = new DictCache ((owned) loaded);
+                dictionary = cached_dicts[lang_idx].words;
             } catch (Error e) {
                 warning ("Failed to load embedded dictionary: %s", e.message);
                 dictionary = fallback_dict;
@@ -262,6 +258,13 @@ namespace Pace {
             }
         }
 
+        private static string random_sentence_terminator () {
+            int term_p = Random.int_range (0, 10);
+            if (term_p < 7) return ".";
+            if (term_p < 9) return "?";
+            return "!";
+        }
+
         private string format_word_punctuated (string base_word, bool is_last_word) {
             string w = base_word;
             sentence_word_count++;
@@ -298,38 +301,18 @@ namespace Pace {
                 next_word_capitalize = true;
                 sentence_word_count = 0;
             } else if (open_quote && sentence_word_count >= 3 && Random.int_range (0, 3) == 0) {
-                // Close quote
-                w += "\"";
+                // Close quote and terminate sentence
+                w += "\"" + random_sentence_terminator ();
                 open_quote = false;
-                // Sentence terminator after quote
-                int term_p = Random.int_range (0, 10);
-                if (term_p < 7) {
-                    w += ".";
-                    next_word_capitalize = true;
-                    sentence_word_count = 0;
-                } else if (term_p < 9) {
-                    w += "?";
-                    next_word_capitalize = true;
-                    sentence_word_count = 0;
-                } else {
-                    w += "!";
-                    next_word_capitalize = true;
-                    sentence_word_count = 0;
-                }
+                next_word_capitalize = true;
+                sentence_word_count = 0;
             } else if (sentence_word_count >= 4) {
                 // Potential sentence terminator (~22% chance) or mid-sentence pause (~18% chance)
                 int r = Random.int_range (0, 100);
                 if (r < 22) {
                     // End sentence
                     if (!w.has_suffix (".") && !w.has_suffix ("?") && !w.has_suffix ("!")) {
-                        int term_type = Random.int_range (0, 10);
-                        if (term_type < 7) {
-                            w += ".";
-                        } else if (term_type < 9) {
-                            w += "?";
-                        } else {
-                            w += "!";
-                        }
+                        w += random_sentence_terminator ();
                         next_word_capitalize = true;
                         sentence_word_count = 0;
                     }
@@ -352,10 +335,7 @@ namespace Pace {
             return w;
         }
 
-        public void reset (TestMode mode = TestMode.WORDS, int limit = 25) {
-            this.mode = mode;
-            this.mode_limit = limit;
-            this.is_practice = false;
+        private void reset_session_state () {
             state = EngineState.IDLE;
             current_word_index = 0;
             start_time_us = 0;
@@ -374,23 +354,19 @@ namespace Pace {
             chars_in_current_second = 0;
             last_sampled_second = 0;
             errors_in_current_second = 0;
+        }
 
-            next_word_capitalize = true;
-            sentence_word_count = 0;
-            open_quote = false;
-            words_since_last_number = 0;
-
-            words = new GenericArray<WordItem> ();
-            int count = (mode == TestMode.WORDS) ? limit : 80;
+        private void append_generated_words (int count, bool allow_number_on_first, bool terminate_last) {
             if (dictionary.length == 0) return;
 
-            string last_word = "";
+            string last_word = words.length > 0 ? words[words.length - 1].text : "";
             for (int i = 0; i < count; i++) {
                 string pick = "";
                 bool is_number = false;
                 if (numbers_enabled) {
                     words_since_last_number++;
-                    if (i > 0 && words_since_last_number >= 5 && (Random.int_range (0, 4) == 0 || words_since_last_number >= 9)) {
+                    if ((allow_number_on_first || i > 0) && words_since_last_number >= 5 &&
+                        (Random.int_range (0, 4) == 0 || words_since_last_number >= 9)) {
                         is_number = true;
                         words_since_last_number = 0;
                     }
@@ -409,43 +385,40 @@ namespace Pace {
                 }
 
                 last_word = pick;
-                string final_text = punctuation_enabled ? format_word_punctuated (pick, i == count - 1) : pick.down ();
+                bool is_last = terminate_last && (i == count - 1);
+                string final_text = punctuation_enabled ? format_word_punctuated (pick, is_last) : pick.down ();
                 words.add (new WordItem (final_text));
             }
+        }
+
+        public void reset (TestMode mode = TestMode.WORDS, int limit = 25) {
+            this.mode = mode;
+            this.mode_limit = limit;
+            this.is_practice = false;
+            reset_session_state ();
+
+            next_word_capitalize = true;
+            sentence_word_count = 0;
+            open_quote = false;
+            words_since_last_number = 0;
+
+            words = new GenericArray<WordItem> ();
+            int count = (mode == TestMode.WORDS) ? limit : 80;
+            append_generated_words (count, false, true);
 
             state_changed (state);
             text_changed ();
         }
 
         public void repeat () {
-            state = EngineState.IDLE;
-            current_word_index = 0;
-            start_time_us = 0;
-            end_time_us = 0;
-            paused_at_us = 0;
-            total_keystrokes = 0;
-            correct_keystrokes = 0;
-            error_keystrokes = 0;
-            acc_correct_keystrokes = 0;
-            acc_incorrect_keystrokes = 0;
+            reset_session_state ();
             for (int i = 0; i < words.length; i++) {
                 words[i].typed = "";
                 words[i].completed = false;
                 words[i].had_error = false;
             }
-            last_keystroke_us = 0;
-            keystroke_intervals_count = 0;
-            timeline = new GenericArray<TimelineSample> ();
-            raw_per_second = new GenericArray<double?> ();
-            chars_in_current_second = 0;
-            last_sampled_second = 0;
-            errors_in_current_second = 0;
             state_changed (state);
             text_changed ();
-        }
-
-        public void change_mode (TestMode mode, int limit) {
-            reset (mode, limit);
         }
 
         public WordItem? get_current_word () {
@@ -453,6 +426,15 @@ namespace Pace {
                 return words[current_word_index];
             }
             return null;
+        }
+
+        private bool check_min_accuracy_failed () {
+            int total_acc = acc_correct_keystrokes + acc_incorrect_keystrokes;
+            if (min_accuracy > 0 && total_acc > 0 && get_accuracy () < (double) min_accuracy) {
+                fail_test ();
+                return true;
+            }
+            return false;
         }
 
         public void handle_key (unichar c) {
@@ -486,14 +468,7 @@ namespace Pace {
                     } else {
                         acc_incorrect_keystrokes++;
                     }
-                    int total_acc = acc_correct_keystrokes + acc_incorrect_keystrokes;
-                    if (min_accuracy > 0 && total_acc > 0) {
-                        double current_acc = get_accuracy ();
-                        if (current_acc < (double) min_accuracy) {
-                            fail_test ();
-                            return;
-                        }
-                    }
+                    if (check_min_accuracy_failed ()) return;
                     commit_word_and_advance ();
                 }
                 return;
@@ -532,14 +507,7 @@ namespace Pace {
             last_keystroke_us = now;
             text_changed ();
 
-            int total_acc_after = acc_correct_keystrokes + acc_incorrect_keystrokes;
-            if (min_accuracy > 0 && total_acc_after > 0) {
-                double current_acc = get_accuracy ();
-                if (current_acc < (double) min_accuracy) {
-                    fail_test ();
-                    return;
-                }
-            }
+            if (check_min_accuracy_failed ()) return;
 
             if (mode == TestMode.WORDS && current_word_index == mode_limit - 1) {
                 if (current.typed == current.text) {
@@ -633,34 +601,20 @@ namespace Pace {
         }
 
         private void extend_words (int additional) {
-            string last_word = words.length > 0 ? words[words.length - 1].text : "";
-            for (int i = 0; i < additional; i++) {
-                string pick = "";
-                bool is_number = false;
-                if (numbers_enabled) {
-                    words_since_last_number++;
-                    if (words_since_last_number >= 5 && (Random.int_range (0, 4) == 0 || words_since_last_number >= 9)) {
-                        is_number = true;
-                        words_since_last_number = 0;
-                    }
-                }
+            append_generated_words (additional, true, false);
+        }
 
-                if (is_number) {
-                    pick = generate_number_token ();
-                } else {
-                    do {
-                        int idx = Random.int_range (0, dictionary.length);
-                        pick = dictionary[idx];
-                        if (!punctuation_enabled && pick == "I") {
-                            continue;
-                        }
-                    } while (pick == last_word && dictionary.length > 1);
-                }
-
-                last_word = pick;
-                string final_text = punctuation_enabled ? format_word_punctuated (pick, false) : pick.down ();
-                words.add (new WordItem (final_text));
-            }
+        private void record_timeline_sample (int second, double interval) {
+            double burst_raw = Math.round (calculate_wpm ((double) chars_in_current_second, interval));
+            raw_per_second.add (burst_raw);
+            timeline.add (new TimelineSample (
+                second,
+                get_net_wpm (),
+                get_raw_wpm (),
+                errors_in_current_second
+            ));
+            chars_in_current_second = 0;
+            errors_in_current_second = 0;
         }
 
         public void tick () {
@@ -670,16 +624,7 @@ namespace Pace {
             int current_sec = (int) Math.floor (elapsed);
             while (last_sampled_second < current_sec) {
                 last_sampled_second++;
-                double burst_raw = Math.round (calculate_wpm ((double) chars_in_current_second, 1.0));
-                raw_per_second.add (burst_raw);
-                timeline.add (new TimelineSample (
-                    last_sampled_second,
-                    get_net_wpm (),
-                    get_raw_wpm (),
-                    errors_in_current_second
-                ));
-                chars_in_current_second = 0;
-                errors_in_current_second = 0;
+                record_timeline_sample (last_sampled_second, 1.0);
             }
 
             if (mode == TestMode.TIME) {
@@ -713,16 +658,7 @@ namespace Pace {
             if (timeline.length == 0 || (timeline[timeline.length - 1].second < final_sec && has_unrecorded)) {
                 double interval = elapsed - (double) last_sampled_second;
                 if (interval < 0.1) interval = 1.0;
-                double burst_raw = Math.round (calculate_wpm ((double) chars_in_current_second, interval));
-                raw_per_second.add (burst_raw);
-                timeline.add (new TimelineSample (
-                    final_sec,
-                    get_net_wpm (),
-                    get_raw_wpm (),
-                    errors_in_current_second
-                ));
-                chars_in_current_second = 0;
-                errors_in_current_second = 0;
+                record_timeline_sample (final_sec, interval);
             }
 
             state_changed (state);
@@ -784,43 +720,36 @@ namespace Pace {
             return res;
         }
 
-        public double get_consistency () {
-            if (raw_per_second.length >= 2) {
-                double sum = 0.0;
-                for (int i = 0; i < (int) raw_per_second.length; i++) {
-                    sum += raw_per_second[i];
-                }
-                double mean = sum / raw_per_second.length;
-                if (mean <= 0.0001) return 0.0;
-
-                double variance = 0.0;
-                for (int i = 0; i < (int) raw_per_second.length; i++) {
-                    double diff = raw_per_second[i] - mean;
-                    variance += diff * diff;
-                }
-                variance /= raw_per_second.length;
-                double stddev = Math.sqrt (variance);
-                double cov = stddev / mean;
-                return Math.round (kogasa (cov) * 100.0) / 100.0;
-            }
-
-            if (keystroke_intervals_count < 2) return 100.0;
+        private static double compute_consistency_from_values (double[] values, int count, double zero_mean_default) {
+            if (count < 2) return zero_mean_default;
             double sum = 0.0;
-            for (int i = 0; i < keystroke_intervals_count; i++) {
-                sum += keystroke_intervals[i];
+            for (int i = 0; i < count; i++) {
+                sum += values[i];
             }
-            double mean = sum / keystroke_intervals_count;
-            if (mean <= 0.0001) return 100.0;
+            double mean = sum / count;
+            if (mean <= 0.0001) return zero_mean_default;
 
             double variance = 0.0;
-            for (int i = 0; i < keystroke_intervals_count; i++) {
-                double diff = keystroke_intervals[i] - mean;
+            for (int i = 0; i < count; i++) {
+                double diff = values[i] - mean;
                 variance += diff * diff;
             }
-            variance /= keystroke_intervals_count;
+            variance /= count;
             double stddev = Math.sqrt (variance);
             double cov = stddev / mean;
             return Math.round (kogasa (cov) * 100.0) / 100.0;
+        }
+
+        public double get_consistency () {
+            if (raw_per_second.length >= 2) {
+                var vals = new double[raw_per_second.length];
+                for (int i = 0; i < (int) raw_per_second.length; i++) {
+                    vals[i] = raw_per_second[i];
+                }
+                return compute_consistency_from_values (vals, (int) raw_per_second.length, 0.0);
+            }
+
+            return compute_consistency_from_values (keystroke_intervals, keystroke_intervals_count, 100.0);
         }
 
         public int get_keystroke_intervals_count () {
@@ -899,7 +828,6 @@ namespace Pace {
         public CharacterBreakdown get_character_breakdown () {
             var breakdown = CharacterBreakdown ();
             breakdown.correct = 0;
-            breakdown.correct_word = get_correct_word_chars ();
             breakdown.incorrect = 0;
             breakdown.extra = 0;
             breakdown.missed = 0;
@@ -956,23 +884,7 @@ namespace Pace {
             this.mode = TestMode.WORDS;
             this.mode_limit = (int) practice_words.length;
             this.is_practice = true;
-            state = EngineState.IDLE;
-            current_word_index = 0;
-            start_time_us = 0;
-            end_time_us = 0;
-            paused_at_us = 0;
-            total_keystrokes = 0;
-            correct_keystrokes = 0;
-            error_keystrokes = 0;
-            acc_correct_keystrokes = 0;
-            acc_incorrect_keystrokes = 0;
-            last_keystroke_us = 0;
-            keystroke_intervals_count = 0;
-            timeline = new GenericArray<TimelineSample> ();
-            raw_per_second = new GenericArray<double?> ();
-            chars_in_current_second = 0;
-            last_sampled_second = 0;
-            errors_in_current_second = 0;
+            reset_session_state ();
 
             words = new GenericArray<WordItem> ();
             for (int i = 0; i < (int) practice_words.length; i++) {
