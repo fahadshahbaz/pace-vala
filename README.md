@@ -1,12 +1,16 @@
 <div align="center">
   <img src="data/dev.fahadshahbaz.pace.png" alt="Pace" width="128" height="128" />
 
-  # Pace
+  # Pace (Vala / GTK4 — Legacy)
 
   **A minimalistic, keyboard-centric typing experience**
 
-  Native GTK4 and Libadwaita desktop app written in Vala, inspired by [Monkeytype](https://monkeytype.com).
+  Original GTK4 and Libadwaita desktop app written in Vala, inspired by [Monkeytype](https://monkeytype.com).
 </div>
+
+> **Moved to Rust + Rune:** Active development has moved to **[github.com/fahadshahbaz/pace](https://github.com/fahadshahbaz/pace)** — rebuilt in Rust with [Rune](https://github.com/anomalyco/rune) for GPU-accelerated rendering and cross-platform support across **Linux, macOS, and Windows** (without GTK4/Libadwaita lock-in).
+>
+> This repository is preserved as the original Linux GTK4/Vala version. Your existing `~/.config/pace/config.ini` and `~/.local/share/pace/pace.db` carry over directly to the new version.
 
 ## Features
 
